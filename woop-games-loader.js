@@ -5,7 +5,7 @@ const snapshot = [
   {
     "id": "wooploop",
     "title": "WoopLoop",
-    "version": "1.0.0",
+    "version": "1.0.3",
     "status": "public",
     "category": "arcade",
     "featuredRank": 1,
