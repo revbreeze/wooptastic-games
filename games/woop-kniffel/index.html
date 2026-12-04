@@ -1,0 +1,2128 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="author" content="Bernhard Stiegler / Wooptastic Entertainment">
+<meta name="version" content="0.1.2">
+<!-- Bernhard Stiegler / Wooptastic Entertainment -->
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>WOOP-KNIFFEL · Bernhard Stiegler / Wooptastic Entertainment</title>
+<style>
+  :root{
+    --anthrazit-1:#23272E;
+    --anthrazit-2:#2E3440;
+    --parchment:#F4E9D8;
+    --parchment-2:#ECEFF4;
+    --accent:#D98F3B;
+    --accent-dim:#b9772c;
+    --ink:#2B2017;
+    --ink-soft:#5a4d3e;
+    --ok:#5AA9A3;
+    --line:#d9c9ad;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--anthrazit-2);
+    color:var(--ink);
+    overflow:hidden;
+  }
+  #app{
+    display:flex;
+    flex-direction:column;
+    height:100vh;
+    width:100vw;
+  }
+  /* ---------- Topbar ---------- */
+  #topbar{
+    background:linear-gradient(180deg,var(--anthrazit-1),var(--anthrazit-2));
+    color:var(--parchment);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:8px 12px;
+    gap:8px;
+    min-height:52px;
+    flex-shrink:0;
+    border-bottom:2px solid #11141a;
+    z-index:20;
+  }
+  #btnMenu{
+    background:transparent;
+    border:1px solid #454c58;
+    color:var(--parchment);
+    padding:8px 12px;
+    border-radius:8px;
+    font-size:14px;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  #btnMenu:active{background:#3a414d;}
+  #titleblock{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    flex:1;
+    justify-content:center;
+    min-width:0;
+  }
+  #logoSvg{flex-shrink:0;}
+  #logoSvg svg{display:block;height:26px;width:26px;}
+  /* ---------- v0.1.2 b004: Titel/Logo überlappten die Icons bei schmaler Topbar –
+     jetzt sauber begrenzt (min-width:0 + Ellipsis) statt visuell über die Icons zu laufen. ---------- */
+  #titleTextWrap{display:flex;flex-direction:column;align-items:center;min-width:0;overflow:hidden;width:100%;}
+  #gameTitle{font-weight:700;font-size:15px;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
+  #statusText{font-size:11.5px;color:#c9cdd6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;min-height:14px;}
+  #iconCluster{display:flex;gap:4px;flex-shrink:0;}
+  .iconbtn{
+    background:transparent;
+    border:1px solid #454c58;
+    color:var(--parchment);
+    width:38px;height:38px;
+    border-radius:8px;
+    font-size:16px;
+    cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .iconbtn:active{background:#3a414d;}
+  .iconbtn.active{background:var(--accent);border-color:var(--accent);color:#2a1c05;}
+  .iconbtn:disabled{opacity:.35;cursor:default;}
+  /* ---------- v0.1.2: schmale Handy-Displays – Topbar entzerren ---------- */
+  @media (max-width:380px){
+    #topbar{padding:7px 8px;gap:5px;}
+    #btnMenu{padding:7px 9px;font-size:12.5px;}
+    #iconCluster{gap:3px;}
+    .iconbtn{width:33px;height:33px;font-size:14px;}
+    #gameTitle{font-size:13.5px;}
+    #statusText{font-size:10.5px;max-width:38vw;}
+    #logoSvg svg{height:22px;width:22px;}
+  }
+
+  /* ---------- Main ---------- */
+  #main{flex:1;min-height:0;position:relative;background:var(--anthrazit-2);}
+  section{height:100%;}
+  .hidden{display:none !important;}
+
+  /* ---------- Menu screen ---------- */
+  #menuScreen{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:14px;padding:24px;overflow:auto;
+  }
+  #menuScreen h1{color:var(--parchment);font-size:20px;margin:0 0 4px;text-align:center;}
+  #menuScreen p.sub{color:#aab0bc;font-size:13px;margin:0 0 10px;text-align:center;max-width:420px;}
+  .modeBtn{
+    width:min(360px,86vw);
+    background:var(--parchment);
+    border:none;
+    border-radius:12px;
+    padding:14px 16px;
+    text-align:left;
+    cursor:pointer;
+    box-shadow:0 2px 0 #c9b998;
+  }
+  .modeBtn:active{transform:translateY(1px);box-shadow:0 1px 0 #c9b998;}
+  .modeBtn b{display:block;font-size:15px;color:var(--ink);}
+  .modeBtn span{display:block;font-size:12px;color:var(--ink-soft);margin-top:2px;}
+  #kinderToggleWrap{
+    width:min(360px,86vw);
+    background:#1b1e24;
+    border:1px solid #3a414d;
+    border-radius:10px;
+    padding:10px 12px;
+    color:var(--parchment);
+    display:none;
+    align-items:center;
+    gap:8px;
+    font-size:13px;
+  }
+  #kinderToggleWrap.show{display:flex;}
+  #kinderToggleWrap input{width:18px;height:18px;}
+
+  /* ---------- Game screen ---------- */
+  /* v0.1.2 b004: nicht mehr die ganze Seite scrollen lassen (das schob den
+     Würfelbereich aus dem sichtbaren Bereich) – der Würfelbereich bleibt fix
+     sichtbar, nur die Punktetabelle (#scorePanel) scrollt innerhalb ihres
+     eigenen Bereichs. */
+  #gameScreen{
+    display:flex;
+    flex-direction:row;
+    height:100%;
+    overflow:hidden;
+  }
+  @media (max-width:760px){
+    #gameScreen{flex-direction:column;}
+  }
+  #dicePanel{
+    flex:0 0 auto;
+    width:46%;
+    min-width:300px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:14px;
+    gap:10px;
+    border-right:2px solid #11141a;
+  }
+  /* ---------- v0.1.2 b005: Dice-/Aktionsbereich auf Mobilgeräten kompakter,
+     damit darunter mehr Platz für die Scorecard ohne Scrollen bleibt. ---------- */
+  @media (max-width:760px){
+    #dicePanel{width:100%;max-height:34vh;border-right:none;border-bottom:2px solid #11141a;padding:5px 8px;gap:3px;}
+    #diceControls{gap:6px;}
+    #btnRoll{padding:8px 13px;font-size:12.5px;}
+    #btnUndo{padding:8px 10px;font-size:11.5px;}
+    #turnHint{min-height:18px;font-size:10.5px;}
+    #onlineActionStatus{min-height:18px;font-size:11px;}
+  }
+  #diceCanvas{touch-action:manipulation;max-width:100%;height:auto;}
+  #diceControls{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;}
+  #btnRoll{
+    background:var(--accent);
+    border:none;color:#2a1c05;font-weight:700;
+    padding:12px 18px;border-radius:10px;font-size:14px;cursor:pointer;
+    box-shadow:0 2px 0 var(--accent-dim);
+  }
+  #btnRoll:active{transform:translateY(1px);box-shadow:none;}
+  #btnRoll:disabled{opacity:.4;cursor:default;box-shadow:none;}
+  #btnUndo{
+    background:#1b1e24;color:var(--parchment);border:1px solid #454c58;
+    padding:12px 14px;border-radius:10px;font-size:13px;cursor:pointer;
+  }
+  /* ---------- v0.1.2: feste Texthöhe – kein Springen bei 1-/2-zeiligen Hinweisen ---------- */
+  #turnHint{color:#c9cdd6;font-size:12px;text-align:center;min-height:32px;line-height:1.3;display:flex;align-items:center;justify-content:center;}
+
+  /* v0.1.2 b004: min-height:0 fehlte – dadurch konnte der Flex-Container in
+     der Spalten-Anordnung (Handy) nicht schrumpfen und die GANZE Seite
+     scrollte statt nur der Punktetabelle (Würfelbereich verschwand dabei
+     aus dem Bild). Jetzt bleibt der Würfelbereich fix, nur hier wird gescrollt. */
+  /* ---------- v0.1.2 b005: statt mehrerer großer Einzel-Karten teilen sich
+     Spieler 1 & 2/KI jetzt EINE kompakte Scorecard mit 2 Score-Spalten –
+     spart deutlich Platz und vermeidet das Scrollen auf Handy-Displays. ---------- */
+  #scorePanel{
+    flex:1;min-width:0;min-height:0;
+    display:flex;gap:10px;padding:10px;overflow:auto;
+    align-items:flex-start;
+    justify-content:center;
+  }
+  .scorecard{
+    background:var(--parchment);
+    border-radius:12px;
+    padding:10px;
+    width:min(360px,96%);
+    flex-shrink:0;
+  }
+  .turnDot{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block;margin-left:5px;vertical-align:middle;}
+  table.scoretable{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed;}
+  table.scoretable td{padding:4px 5px;border-bottom:1px solid var(--line);}
+  table.scoretable tr.sectionHead td{font-weight:700;color:var(--ink-soft);padding-top:7px;border-bottom:none;font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;}
+  tr.scoreHeadRow td{font-weight:700;color:var(--ink);font-size:12.5px;padding-bottom:6px;border-bottom:2px solid var(--ink-soft);}
+  tr.scoreHeadRow td.catLabel{font-weight:400;}
+  .catLabel{color:var(--ink);width:auto;}
+  .catScore{text-align:center;font-variant-numeric:tabular-nums;font-weight:600;width:30%;}
+  .catScore.filled{color:var(--ink);}
+  .catScore.preview{color:#8a7a5e;font-weight:500;}
+  .catRow{cursor:default;}
+  .catScore.selectable{cursor:pointer;}
+  .catScore.selectable:active{background:#eadfc5;}
+  .catScore.hint,.catScore.justScored{background:#f6d9ab;border-radius:6px;}
+  /* ---------- v0.1.2: große, ruhige Touch-Fläche (>=44px) für wählbare Kategorie-Zeilen ---------- */
+  .catScore.selectable{padding:13px 6px;line-height:18px;}
+  tr.sumRow td{font-weight:700;border-top:2px solid var(--ink-soft);border-bottom:none;}
+  tr.sumRow.grand td{font-size:14px;color:var(--accent-dim);}
+  /* ---------- v0.1.2 b005: auf schmalen Displays Zeilen/Schrift weiter verdichten,
+     damit Würfel + Aktionen + komplette Scorecard gleichzeitig sichtbar bleiben. ---------- */
+  @media (max-width:760px){
+    #scorePanel{padding:4px;}
+    .scorecard{padding:5px;}
+    table.scoretable{font-size:11px;}
+    table.scoretable td{padding:2px 4px;}
+    table.scoretable tr.sectionHead td{padding-top:3px;font-size:9px;}
+    tr.scoreHeadRow td{padding-bottom:3px;}
+    .catScore.selectable{padding:8px 5px;line-height:14px;}
+    tr.sumRow.grand td{font-size:12px;}
+  }
+  /* ---------- v0.1.2 b005: auf niedrigeren Handy-Displays (z.B. iPhone SE)
+     zusätzlich verdichten, damit möglichst wenig gescrollt werden muss. ---------- */
+  @media (max-height:780px){
+    #dicePanel{max-height:24vh;padding:4px 8px;gap:2px;}
+    .catScore.selectable{padding:6px 5px;line-height:12.5px;}
+    table.scoretable tr.sectionHead td{padding-top:2px;}
+    tr.scoreHeadRow td{padding-bottom:2px;}
+  }
+
+  /* ---------- Overlays ---------- */
+  .overlay{
+    position:fixed;inset:0;background:rgba(14,16,20,.72);
+    display:flex;align-items:center;justify-content:center;z-index:50;padding:16px;
+  }
+  .overlayCard{
+    background:var(--parchment);border-radius:14px;max-width:520px;width:100%;
+    max-height:86vh;overflow:auto;padding:18px 20px;
+  }
+  .overlayCard h2{margin:0 0 10px;font-size:17px;color:var(--ink);}
+  .overlayCard h4{margin:14px 0 4px;font-size:13px;color:var(--ink-soft);}
+  .overlayCard p, .overlayCard li{font-size:13.5px;line-height:1.5;color:var(--ink);}
+  .overlayCard .miniDiagram{display:flex;align-items:center;justify-content:center;gap:4px;margin:10px 0;flex-wrap:wrap;}
+  .overlayCard .miniDiagram .step{background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:11px;}
+  .overlayCard .miniDiagram .arrow{font-size:14px;color:var(--ink-soft);}
+  .overlayCloseBtn{
+    margin-top:14px;background:var(--accent);border:none;color:#2a1c05;font-weight:700;
+    padding:10px 16px;border-radius:9px;cursor:pointer;width:100%;font-size:14px;
+  }
+  .settingRow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0;font-size:13.5px;}
+  .settingRow input[type=checkbox]{width:18px;height:18px;}
+  textarea.stateArea{width:100%;height:84px;font-family:monospace;font-size:11px;border:1px solid var(--line);border-radius:8px;padding:6px;}
+  .smallBtn{background:#1b1e24;color:var(--parchment);border:none;padding:8px 10px;border-radius:7px;font-size:12px;cursor:pointer;margin-top:6px;}
+
+  #subtitleToast{
+    position:fixed;left:50%;bottom:18px;transform:translateX(-50%);
+    background:var(--anthrazit-1);color:var(--parchment);padding:9px 16px;border-radius:20px;
+    font-size:13px;z-index:60;max-width:88vw;text-align:center;border:1px solid var(--accent);
+  }
+
+  #resultOverlay .overlayCard{text-align:center;}
+  #resultOverlay .finalScore{font-size:30px;font-weight:700;color:var(--accent-dim);margin:6px 0;}
+
+  #onlinePanel textarea{width:100%;height:70px;font-family:monospace;font-size:10.5px;}
+  #onlinePanel .ioRow{display:flex;gap:6px;margin:6px 0;}
+  #onlinePanel .ioRow input{flex:1;padding:6px;border-radius:6px;border:1px solid var(--line);}
+  #onlineStatus{font-size:12px;color:var(--ink-soft);}
+  .p2pRoleRow{display:flex;gap:8px;margin:10px 0;}
+  .p2pRoleRow button{flex:1;}
+  .footer-credit{margin-top:12px;font-size:10px;color:var(--ink-soft);text-align:center;opacity:.7;}
+
+  /* ---------- v0.1.1: direkte Reaktion (touch-action + kein 300ms-Delay) ---------- */
+  .modeBtn, .iconbtn, #btnRoll, #btnUndo, .smallBtn, .overlayCloseBtn,
+  .catScore.selectable, .p2pRoleRow button, #diceCanvas{
+    touch-action:manipulation;
+  }
+  /* ---------- v0.1.2: feste Texthöhe – kein Springen bei wechselnden Online-Meldungen ---------- */
+  #onlineActionStatus{
+    color:var(--accent-dim);font-size:12.5px;text-align:center;min-height:32px;line-height:1.25;
+    font-weight:600;display:flex;align-items:center;justify-content:center;
+  }
+  /* ---------- v0.1.2: stufenloser Lautstärkeregler ---------- */
+  .volumeRow{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:13.5px;}
+  .volumeRow input[type=range]{flex:1;accent-color:var(--accent);height:22px;touch-action:manipulation;}
+  .volumeRow #volumeValue{min-width:38px;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink-soft);}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header id="topbar">
+    <button id="btnMenu" class="iconbtn" style="width:auto;" title="Menü">← Menü</button>
+    <div id="titleblock">
+      <span id="logoSvg">
+        <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <g>
+            <rect x="2" y="20" width="14" height="14" rx="3" transform="rotate(-10 9 27)" fill="#F4E9D8" stroke="#2B2017" stroke-width="1.6"/>
+            <circle cx="9" cy="27" r="1.6" fill="#2B2017"/>
+            <rect x="17" y="8" width="14" height="14" rx="3" transform="rotate(6 24 15)" fill="#F4E9D8" stroke="#2B2017" stroke-width="1.6"/>
+            <circle cx="21" cy="12" r="1.3" fill="#2B2017"/><circle cx="27" cy="18" r="1.3" fill="#2B2017"/>
+            <rect x="32" y="20" width="14" height="14" rx="3" transform="rotate(10 39 27)" fill="#D98F3B" stroke="#2B2017" stroke-width="1.6"/>
+            <circle cx="36" cy="24" r="1.3" fill="#2B2017"/><circle cx="42" cy="24" r="1.3" fill="#2B2017"/><circle cx="36" cy="30" r="1.3" fill="#2B2017"/><circle cx="42" cy="30" r="1.3" fill="#2B2017"/>
+            <rect x="12" y="30" width="13" height="13" rx="3" fill="#F4E9D8" stroke="#2B2017" stroke-width="1.6"/>
+            <circle cx="15.5" cy="33.5" r="1.2" fill="#2B2017"/><circle cx="21.5" cy="33.5" r="1.2" fill="#2B2017"/>
+            <circle cx="15.5" cy="39.5" r="1.2" fill="#2B2017"/><circle cx="21.5" cy="39.5" r="1.2" fill="#2B2017"/>
+            <rect x="24" y="30" width="13" height="13" rx="3" fill="#F4E9D8" stroke="#2B2017" stroke-width="1.6"/>
+            <circle cx="30.5" cy="36.5" r="1.4" fill="#2B2017"/>
+          </g>
+        </svg>
+      </span>
+      <div id="titleTextWrap">
+        <span id="gameTitle">WOOP-KNIFFEL</span>
+        <span id="statusText">Wähle einen Spielmodus</span>
+      </div>
+    </div>
+    <div id="iconCluster">
+      <button id="btnRules" class="iconbtn" title="Regeln">❓</button>
+      <button id="btnHint" class="iconbtn" title="Tipp" disabled>💡</button>
+      <button id="btnMute" class="iconbtn" title="Ton">🔊</button>
+      <button id="btnRestart" class="iconbtn" title="Neu">↻</button>
+      <button id="btnSettings" class="iconbtn" title="Einstellungen">⚙</button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section id="menuScreen">
+      <h1>WOOP-KNIFFEL</h1>
+      <p class="sub">5 Würfel, bis zu 3 Würfe, 13 Wertungszeilen. Wähle einen Modus, um loszulegen.</p>
+
+      <button class="modeBtn" data-mode="solo">
+        <b>🎯 Solo (Highscore)</b>
+        <span>Spiele allein und knacke deinen persönlichen Rekord.</span>
+      </button>
+
+      <button class="modeBtn" data-mode="vsAI">
+        <b>Gegen Computer</b>
+        <span>Ein freundlicher Computer-Gegner würfelt mit.</span>
+      </button>
+
+      <div id="kinderToggleWrap">
+        <input type="checkbox" id="kinderModeCheck" />
+        <label for="kinderModeCheck">Kindermodus: nachsichtiger Gegner + „1 Zug zurück"</label>
+      </div>
+
+      <button class="modeBtn" data-mode="local2p">
+        <b>👥 2 Spieler (lokal)</b>
+        <span>Abwechselnd am selben Gerät spielen (Pass &amp; Play).</span>
+      </button>
+
+      <button class="modeBtn" data-mode="online">
+        <b>🌐 Online-Raum (WoopRoomP2P)</b>
+        <span>Direktverbindung per Code, z. B. im selben WLAN.</span>
+      </button>
+    </section>
+
+    <section id="gameScreen" class="hidden">
+      <div id="dicePanel">
+        <canvas id="diceCanvas" width="480" height="120"></canvas>
+        <div id="diceControls">
+          <button id="btnRoll">🎲 Würfeln (<span id="rollsLeftLabel">3</span> übrig)</button>
+          <button id="btnUndo" class="hidden">↶ 1 Zug zurück</button>
+        </div>
+        <div id="turnHint">Tippe auf „Würfeln", um zu starten.</div>
+        <div id="onlineActionStatus" class="hidden"></div>
+      </div>
+      <div id="scorePanel"></div>
+    </section>
+  </main>
+
+  <div id="subtitleToast" class="hidden"></div>
+
+  <!-- Rules overlay -->
+  <div id="rulesOverlay" class="overlay hidden">
+    <div class="overlayCard">
+      <h2>❓ Spielregeln in 30 Sekunden</h2>
+      <h4>1. Ziel des Spiels</h4>
+      <p>Erziele nach 13 Runden die höchste Gesamtpunktzahl, indem du mit 5 Würfeln passende Wertungszeilen triffst.</p>
+      <h4>2. So bist du dran</h4>
+      <ul>
+        <li>Würfle bis zu 3-mal pro Zug.</li>
+        <li>Tippe Würfel an, um sie zu halten (🔒) – gehaltene Würfel werden nicht neu gewürfelt.</li>
+        <li>Wähle danach eine freie Wertungszeile – die Vorschau zeigt dir live die möglichen Punkte.</li>
+      </ul>
+      <div class="miniDiagram">
+        <span class="step">Wurf 1</span><span class="arrow">→</span>
+        <span class="step">Halten 🔒</span><span class="arrow">→</span>
+        <span class="step">Wurf 2-3</span><span class="arrow">→</span>
+        <span class="step">Zeile wählen</span>
+      </div>
+      <h4>3. Sonderregel &amp; Profi-Tipp</h4>
+      <p><b>Bonus:</b> Mindestens 63 Punkte im oberen Block (Einser–Sechser) bringen 35 Bonuspunkte extra.<br/>
+      <b>Profi-Tipp:</b> Trage seltene Zeilen wie „Kniffel" oder „Große Straße" nicht zu früh mit 0 Punkten ein – hebe sie dir für einen guten Wurf auf.</p>
+      <button class="overlayCloseBtn" id="closeRules">Verstanden</button>
+    </div>
+  </div>
+
+  <!-- Settings overlay -->
+  <div id="settingsOverlay" class="overlay hidden">
+    <div class="overlayCard">
+      <h2>⚙ Einstellungen</h2>
+      <div class="settingRow">
+        <label for="reducedMotionCheck">Bewegungen reduzieren (reducedMotion)</label>
+        <input type="checkbox" id="reducedMotionCheck"/>
+      </div>
+      <div class="settingRow">
+        <label for="muteCheck2">Ton stummschalten</label>
+        <input type="checkbox" id="muteCheck2"/>
+      </div>
+      <div class="volumeRow">
+        <label for="volumeRange">🔊 Lautstärke</label>
+        <input type="range" id="volumeRange" min="0" max="100" value="100" />
+        <span id="volumeValue">100%</span>
+      </div>
+      <h4>Spielstand exportieren</h4>
+      <textarea class="stateArea" id="exportArea" readonly></textarea>
+      <button class="smallBtn" id="btnExport">In Feld aktualisieren</button>
+      <h4>Spielstand importieren</h4>
+      <textarea class="stateArea" id="importArea" placeholder="JSON hier einfügen..."></textarea>
+      <button class="smallBtn" id="btnImport">Übernehmen</button>
+      <button class="overlayCloseBtn" id="closeSettings">Schließen</button>
+      <div class="footer-credit">Bernhard Stiegler / Wooptastic Entertainment</div>
+    </div>
+  </div>
+
+  <!-- Online room overlay -->
+  <div id="onlineOverlay" class="overlay hidden">
+    <div class="overlayCard" id="onlinePanel">
+      <h2>🌐 WoopRoomP2P – Online-Raum</h2>
+      <p>Direktverbindung ohne externen Server (Copy-Paste-Code, WOOP1:...). Wähle deine Rolle, um den Verbindungsaufbau zu starten.</p>
+      <p id="onlineStatus">Noch nicht verbunden.</p>
+
+      <div class="p2pRoleRow" id="onlineRoleChoice">
+        <button class="smallBtn" id="btnOnlineRoleHost">🖥️ Host<br/>Code erstellen</button>
+        <button class="smallBtn" id="btnOnlineRoleGuest">🚪 Gast<br/>Code einfügen</button>
+      </div>
+
+      <div id="onlineHostFlow" class="hidden">
+        <h4>Schritt 1: Einladungscode erstellen</h4>
+        <button class="smallBtn" id="btnCreateRoom">📋 Code erstellen &amp; kopieren</button>
+        <div class="ioRow"><textarea id="hostOfferOut" readonly placeholder="Dein Code erscheint hier – an Freund senden"></textarea></div>
+        <h4>Schritt 2: Antwortcode vom Gast einfügen</h4>
+        <div class="ioRow"><input id="hostAnswerIn" placeholder="WOOP1:..."/><button class="smallBtn" id="btnHostConnect">✅ Verbinden</button></div>
+      </div>
+
+      <div id="onlineGuestFlow" class="hidden">
+        <h4>Host-Code einfügen</h4>
+        <div class="ioRow"><input id="joinOfferIn" placeholder="WOOP1:..."/><button class="smallBtn" id="btnJoinRoom">📋 Antwortcode erzeugen</button></div>
+        <div class="ioRow"><textarea id="joinAnswerOut" readonly placeholder="Dein Antwort-Code erscheint hier"></textarea></div>
+        <p style="font-size:12px;color:var(--ink-soft);">Sende diesen Code an den Host.</p>
+      </div>
+
+      <button class="overlayCloseBtn" id="closeOnline">Zurück zum Menü</button>
+      <div class="footer-credit">Bernhard Stiegler / Wooptastic Entertainment</div>
+    </div>
+  </div>
+
+  <!-- Result overlay -->
+  <div id="resultOverlay" class="overlay hidden">
+    <div class="overlayCard">
+      <h2 id="resultTitle">Partie beendet</h2>
+      <div class="finalScore" id="resultScore">0</div>
+      <p id="resultSub"></p>
+      <button class="overlayCloseBtn" id="closeResult">Neue Partie</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ============================================================
+   WOOP-KNIFFEL v0.1.2 b004
+   Wooptastic Entertainment – Single-File HTML5/Canvas/WebAudio
+   0% Ads/MTX/Tracker · 100% Offline · 100% Phobieschutz
+   v0.1.1: WoopP2PCopyPaste-Online-Modus (WOOP1:-Copy/Paste, serverlos,
+   Host-Sync-Autorität, Rollback bei Versandfehlern) ersetzt den
+   bisherigen WoopRoomP2P-Platzhalter.
+   v0.1.2 b003: Wooptastic 1.00-UI-/UX-Standard (WOOPTASTIC-BRAIN-01):
+   einheitliche Anthrazit-/Bernstein-/Pergament-Topbar auch auf schmalen
+   Handy-Displays (<380px), feste Texthöhen gegen Layout-Springen bei
+   Status-/Zug-Hinweisen, große ruhige Touch-Flächen (>=44px) für
+   wählbare Kategorie-Zeilen, menschlicheres KI-Tempo (450–900ms statt
+   150–220ms) und ein stufenloser Lautstärkeregler (0–100%) neben dem
+   Mute-Button.
+   v0.1.2 b004: Titel/Logo überlappten bei schmaler Topbar die Icons – jetzt
+   sauber begrenzt (Ellipsis statt Überlauf). Die ganze Seite scrollte statt
+   nur der Punktetabelle, wodurch der Würfelbereich aus dem Bild rutschte –
+   jetzt bleibt der Würfelbereich fix sichtbar, nur #scorePanel scrollt für
+   sich. Würfel sehen echter aus (Glanz-Farbverlauf, Schlagschatten,
+   Perlen-Pins) und taumeln/hüpfen beim Rollen statt nur die Zahl zu
+   wechseln. Alle bestehenden Modi (Solo, Gegen KI inkl. Kindermodus,
+   2 Spieler lokal, Online WoopRoomP2P, Regeln/Audio/Settings) bleiben
+   unverändert erhalten.
+   v0.1.2 b005: Natürlicheres, weniger robotisches Würfeln – jeder Würfel
+   taumelt jetzt mit eigenem Dreh-Impuls/Timing (ca. 850–1050ms, Ease-out)
+   und rastet nacheinander statt im starren Gleichtakt ein. Ruhigeres,
+   nachvollziehbares Weiterschalten: nach einem Eintrag gibt es eine kurze
+   Lesepause (~650–850ms) mit sichtbarer Hervorhebung der gerade
+   eingetragenen Zeile, bevor der nächste Spieler/die KI dran ist; das
+   KI-Tempo wurde auf ~850–1350ms verlangsamt und hebt gehaltene Würfel wie
+   gewählte Wertungszeile sichtbar hervor. Spieler 1 & 2/KI teilen sich jetzt
+   eine einzige, kompakte Scorecard mit 2 Spalten statt zwei großer
+   Karten untereinander, Dice-/Aktionsbereich wurde auf Mobilgeräten
+   verschlankt – alle wichtigen Infos passen ohne Scrollen auf den Screen.
+   Anthrazit-/Bernstein-/Pergament-Optik, Lautstärkeregler, Solo/Gegen KI
+   (Kindermodus)/2 Spieler lokal/WoopRoomP2P und alle Selbsttests bleiben
+   unverändert erhalten.
+   ============================================================ */
+const GAME_VERSION = 'v0.1.2 #005';
+
+/* =========================================================================
+   window.WoopP2PCopyPaste — geprüftes P2P-Modul (unverändert übernommen aus
+   4-IN-A-ROW-DUEL_v0.1.4_b005.html, Wooptastic Entertainment)
+   ========================================================================= */
+window.WoopP2PCopyPaste = (function(){
+
+
+  const PREFIX = "WOOP1:";
+  const MAX_CODE_LENGTH = 20000;        // Längenlimit gegen Missbrauch
+  // von 3500ms auf 1400ms verkürzt (siehe waitForIceGathering() unten,
+  // die zusätzlich frühzeitig beendet, sobald ein nutzbarer Kandidat vorliegt) -
+  // spürbar schnellerer Verbindungsaufbau statt stures Warten auf das volle Timeout.
+  const ICE_GATHER_TIMEOUT_MS = 1400;   // Timeout-Fallback fuers ICE-Gathering
+  const DANGEROUS_KEYS = ["__proto__", "constructor", "prototype"];
+  const BASE64_CHARSET_RE = /^[A-Za-z0-9+/=]+$/;
+
+  let pc = null;
+  let dataChannel = null;
+  let role = null;           // 'host' | 'guest' | null
+  let currentState = "idle";
+  let onMoveCb = null;
+  let onStateChangeCb = null;
+
+
+  function setState(next){
+    currentState = next;
+    if (typeof onStateChangeCb === "function") {
+      try { onStateChangeCb(next); } catch(e){ /* consumer error, ignore */ }
+    }
+  }
+
+  // --- Codierung (Base64 + Praefix) -----------------------------------
+
+  function encode(obj){
+    const json = JSON.stringify(obj);
+    const b64 = btoa(unescape(encodeURIComponent(json)));
+    return PREFIX + b64;
+  }
+
+  function assertSafeObject(value, depth){
+    depth = depth || 0;
+    if (depth > 12) throw new Error("payload_too_deep");
+    if (value === null || typeof value !== "object") return;
+    const keys = Object.keys(value);
+    for (let i = 0; i < keys.length; i++){
+      if (DANGEROUS_KEYS.indexOf(keys[i]) !== -1){
+        throw new Error("prototype_pollution_key:" + keys[i]);
+      }
+      assertSafeObject(value[keys[i]], depth + 1);
+    }
+  }
+
+  function decode(input){
+    if (typeof input !== "string") throw new Error("invalid_type");
+    const trimmed = input.trim();
+    if (trimmed.length === 0) throw new Error("empty_input");
+    if (trimmed.length > MAX_CODE_LENGTH) throw new Error("code_too_long");
+    if (trimmed.indexOf(PREFIX) !== 0) throw new Error("missing_prefix");
+    const b64 = trimmed.slice(PREFIX.length);
+    if (b64.length === 0) throw new Error("empty_payload");
+    if (!BASE64_CHARSET_RE.test(b64)) throw new Error("invalid_base64_charset");
+    let json;
+    try {
+      json = decodeURIComponent(escape(atob(b64)));
+    } catch(e){
+      throw new Error("invalid_base64_decode");
+    }
+    let parsed;
+    try {
+      parsed = JSON.parse(json);
+    } catch(e){
+      throw new Error("invalid_json");
+    }
+    assertSafeObject(parsed);
+    return parsed;
+  }
+
+  // --- ICE-Gathering mit Timeout-Fallback -----------------------------
+
+  function waitForIceGathering(peerConnection){
+    return new Promise(function(resolve){
+      if (peerConnection.iceGatheringState === "complete"){
+        resolve();
+        return;
+      }
+      let finished = false;
+      const finish = function(){
+        if (finished) return;
+        finished = true;
+        peerConnection.removeEventListener("icegatheringstatechange", onChange);
+        peerConnection.removeEventListener("icecandidate", onCandidate);
+        resolve();
+      };
+      const onChange = function(){
+        if (peerConnection.iceGatheringState === "complete") finish();
+      };
+      // frühzeitiger Ausstieg, sobald mindestens ein nutzbarer (srflx-
+      // oder host-)Kandidat gesammelt wurde, statt immer auf "complete" oder das
+      // volle Timeout zu warten - das genügt für eine funktionsfähige Verbindung
+      // und verkürzt den Verbindungsaufbau spürbar.
+      const onCandidate = function(ev){
+        if (ev && ev.candidate && typeof ev.candidate.candidate === "string"
+            && /\btyp (host|srflx)\b/.test(ev.candidate.candidate)){
+          finish();
+        }
+      };
+      peerConnection.addEventListener("icegatheringstatechange", onChange);
+      peerConnection.addEventListener("icecandidate", onCandidate);
+      setTimeout(finish, ICE_GATHER_TIMEOUT_MS);
+    });
+  }
+  function getIceGatherTimeoutMs(){ return ICE_GATHER_TIMEOUT_MS; }
+
+  // --- Peer-Connection / DataChannel Verdrahtung ----------------------
+
+  // "connected_<role>" wird NUR vom DataChannel-"open"-Event ausgeloest
+  // (das ist der einzige verlaessliche Zeitpunkt, an dem sendMove() tatsaechlich
+  // funktioniert). connectionstatechange dient nur der Verbindungsabbruch-Erkennung.
+  function createPeerConnection(){
+    const conn = new RTCPeerConnection({ iceServers: [] });
+    conn.addEventListener("connectionstatechange", function(){
+      if (conn.connectionState === "disconnected" ||
+          conn.connectionState === "failed" ||
+          conn.connectionState === "closed"){
+        setState("disconnected");
+      }
+    });
+    return conn;
+  }
+
+  function isChannelOpen(){
+    return !!dataChannel && dataChannel.readyState === "open";
+  }
+
+  function wireDataChannel(channel){
+    const markOpen = function(){ setState("connected_" + role); };
+    channel.addEventListener("open", markOpen);
+    // Verteidigung gegen eine Race Condition: falls das "open"-Event bereits
+    // gefeuert hat, BEVOR wir hier unsere Listener angehaengt haben (kann beim
+    // Gast passieren), pruefen wir den Zustand direkt synchron nach.
+    if (channel.readyState === "open"){ markOpen(); }
+    channel.addEventListener("close", function(){
+      setState("disconnected");
+    });
+    channel.addEventListener("message", function(ev){
+      let data;
+      try {
+        data = JSON.parse(ev.data);
+        assertSafeObject(data);
+      } catch(e){
+        return; // fehlerhafte/boesartige Nachricht stillschweigend verwerfen
+      }
+      if (typeof onMoveCb === "function"){
+        try { onMoveCb(data); } catch(e){ /* consumer error, ignore */ }
+      }
+    });
+  }
+
+  // --- Oeffentliche API ------------------------------------------------
+
+  async function createHostOffer(){
+    role = "host";
+    setState("creating_offer");
+    pc = createPeerConnection();
+    dataChannel = pc.createDataChannel("woop");
+    wireDataChannel(dataChannel);
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    await waitForIceGathering(pc);
+    setState("offer_ready");
+    return encode({ type: "offer", sdp: pc.localDescription.sdp });
+  }
+
+  async function joinWithOffer(offerCode){
+    const parsed = decode(offerCode);
+    if (parsed.type !== "offer" || typeof parsed.sdp !== "string"){
+      throw new Error("invalid_offer_payload");
+    }
+    role = "guest";
+    setState("joining");
+    pc = createPeerConnection();
+    pc.addEventListener("datachannel", function(ev){
+      dataChannel = ev.channel;
+      wireDataChannel(dataChannel);
+    });
+    await pc.setRemoteDescription({ type: "offer", sdp: parsed.sdp });
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+    await waitForIceGathering(pc);
+    setState("answer_ready");
+    return encode({ type: "answer", sdp: pc.localDescription.sdp });
+  }
+
+  async function completeHostHandshake(answerCode){
+    if (role !== "host" || !pc) throw new Error("not_host_or_no_offer");
+    const parsed = decode(answerCode);
+    if (parsed.type !== "answer" || typeof parsed.sdp !== "string"){
+      throw new Error("invalid_answer_payload");
+    }
+    setState("connecting");
+    await pc.setRemoteDescription({ type: "answer", sdp: parsed.sdp });
+  }
+
+  function sendMove(moveObj){
+    if (!dataChannel || dataChannel.readyState !== "open"){
+      throw new Error("channel_not_open");
+    }
+    dataChannel.send(JSON.stringify(moveObj));
+  }
+
+  function onMove(cb){ onMoveCb = cb; }
+  function onStateChange(cb){ onStateChangeCb = cb; }
+
+  function disconnect(){
+    if (dataChannel){ try { dataChannel.close(); } catch(e){} }
+    if (pc){ try { pc.close(); } catch(e){} }
+    dataChannel = null;
+    pc = null;
+    role = null;
+    setState("idle");
+  }
+
+  function getState(){ return currentState; }
+  function getRole(){ return role; }
+
+  // --- Selbsttests (keine Netzwerkvoraussetzung) ----------------------
+
+
+  return {
+    createHostOffer: createHostOffer,
+    joinWithOffer: joinWithOffer,
+    completeHostHandshake: completeHostHandshake,
+    sendMove: sendMove,
+    onMove: onMove,
+    onStateChange: onStateChange,
+    disconnect: disconnect,
+    getState: getState,
+    getRole: getRole,
+    isChannelOpen: isChannelOpen,
+    getIceGatherTimeoutMs: getIceGatherTimeoutMs
+  };
+})();
+
+/* ---------------- Schutz gegen Doppel-Auslösung (pointerdown) ---------------- */
+// Verhindert, dass ein echtes Doppel-Feuern derselben Interaktion (z.B. durch
+// gleichzeitige Touch-/Pointer-Events oder einen hängenden Finger) dieselbe
+// Aktion zweimal auslöst. Bewusst kurzes Intervall, damit rasch aufeinander-
+// folgende, aber unterschiedliche Taps (z.B. zwei verschiedene Würfel) NICHT
+// verschluckt werden.
+function guardDoubleFire(fn, minIntervalMs){
+  minIntervalMs = minIntervalMs || 60;
+  let lastTs = 0;
+  return function(ev){
+    const now = (ev && typeof ev.timeStamp === 'number') ? ev.timeStamp : performance.now();
+    if (now - lastTs < minIntervalMs) return;
+    lastTs = now;
+    return fn.apply(this, arguments);
+  };
+}
+
+/* ---------------- VoiceBank ---------------- */
+const VoiceBank = {
+  slots: {
+    greet_01:   { audio:'', subtitle:'Willkommen zur Partie!' },
+    greet_02:   { audio:'', subtitle:'Auf ein gutes Spiel!' },
+    turn_player:{ audio:'', subtitle:'Du bist am Zug.' },
+    turn_ai:    { audio:'', subtitle:'Der Computer überlegt...' },
+    win_01:     { audio:'', subtitle:'Hervorragend gewonnen!' },
+    win_02:     { audio:'', subtitle:'Glückwunsch zum Sieg!' },
+    loss_01:    { audio:'', subtitle:'Gutes Spiel! Neuer Versuch?' },
+    loss_02:    { audio:'', subtitle:'Knappe Partie!' },
+    draw_01:    { audio:'', subtitle:'Unentschieden!' },
+    draw_02:    { audio:'', subtitle:'Remis – ausgeglichenes Duell.' },
+    hint_01:    { audio:'', subtitle:'Achte auf die Mitte.' },
+    hint_02:    { audio:'', subtitle:'Guter Zug möglich!' },
+    undo_01:    { audio:'', subtitle:'Zug zurückgenommen.' },
+    special_01: { audio:'', subtitle:'Tolle Kombination!' },
+    special_02: { audio:'', subtitle:'Sonderregel angewendet!' },
+    error_01:   { audio:'', subtitle:'Hier nicht möglich.' }
+  },
+  muted:false,
+  volume:1, // v0.1.2: stufenloser Lautstärkeregler (0.0–1.0), unabhängig vom Mute-Schalter
+  play(slotId){
+    const slot = this.slots[slotId];
+    if(!slot) return;
+    // 100% offline via Data-URI; randomisierte playbackRate 0.95-1.05 waere hier anzuwenden,
+    // sobald echte Audiodaten hinterlegt sind. Aktuell: synchroner, blockfreier Untertitel-Fallback.
+    if(slot.audio && !this.muted){
+      try{
+        const a = new Audio(slot.audio);
+        a.playbackRate = 0.95 + Math.random()*0.10;
+        a.volume = this.volume;
+        a.play().catch(()=>{});
+      }catch(e){/* Audio optional */}
+    }
+    showSubtitle(slot.subtitle);
+  }
+};
+
+function showSubtitle(text){
+  const el = document.getElementById('subtitleToast');
+  el.textContent = text;
+  el.classList.remove('hidden');
+  clearTimeout(showSubtitle._t);
+  showSubtitle._t = setTimeout(()=>el.classList.add('hidden'), 2400);
+}
+
+/* ---------------- Scoring logic (Kniffel) ---------------- */
+const CATEGORIES = [
+  {key:'ones',   label:'Einser',  section:'upper', calc:d=>sumOf(d,1)},
+  {key:'twos',   label:'Zweier',  section:'upper', calc:d=>sumOf(d,2)},
+  {key:'threes', label:'Dreier',  section:'upper', calc:d=>sumOf(d,3)},
+  {key:'fours',  label:'Vierer',  section:'upper', calc:d=>sumOf(d,4)},
+  {key:'fives',  label:'Fünfer',  section:'upper', calc:d=>sumOf(d,5)},
+  {key:'sixes',  label:'Sechser', section:'upper', calc:d=>sumOf(d,6)},
+  {key:'threeKind',    label:'Dreierpasch',  section:'lower', calc:d=>hasCount(d,3)?sumAll(d):0},
+  {key:'fourKind',     label:'Viererpasch',  section:'lower', calc:d=>hasCount(d,4)?sumAll(d):0},
+  {key:'fullHouse',    label:'Full House',   section:'lower', calc:d=>isFullHouse(d)?25:0},
+  {key:'smallStraight',label:'Kleine Straße',section:'lower', calc:d=>isStraight(d,4)?30:0},
+  {key:'largeStraight',label:'Große Straße', section:'lower', calc:d=>isStraight(d,5)?40:0},
+  {key:'kniffel',      label:'Kniffel',      section:'lower', calc:d=>hasCount(d,5)?50:0},
+  {key:'chance',       label:'Chance',       section:'lower', calc:d=>sumAll(d)}
+];
+
+function countsOf(dice){ const c=[0,0,0,0,0,0,0]; dice.forEach(v=>c[v]++); return c; }
+function sumOf(dice,n){ return dice.filter(v=>v===n).reduce((a,b)=>a+b,0); }
+function sumAll(dice){ return dice.reduce((a,b)=>a+b,0); }
+function hasCount(dice,n){ return countsOf(dice).some(c=>c>=n); }
+function isFullHouse(dice){ const c=countsOf(dice).slice(1); return c.includes(3)&&c.includes(2); }
+function isStraight(dice,len){
+  const uniq = Array.from(new Set(dice)).sort((a,b)=>a-b);
+  const windows = len===4 ? [[1,2,3,4],[2,3,4,5],[3,4,5,6]] : [[1,2,3,4,5],[2,3,4,5,6]];
+  return windows.some(w=>w.every(v=>uniq.includes(v)));
+}
+function newScorecard(){
+  const sc = {};
+  CATEGORIES.forEach(c=>sc[c.key]=null);
+  return sc;
+}
+function upperSum(sc){
+  return CATEGORIES.filter(c=>c.section==='upper').reduce((s,c)=>s+(sc[c.key]||0),0);
+}
+function bonusOf(sc){ return upperSum(sc)>=63 ? 35 : 0; }
+function lowerSum(sc){
+  return CATEGORIES.filter(c=>c.section==='lower').reduce((s,c)=>s+(sc[c.key]||0),0);
+}
+function totalOf(sc){ return upperSum(sc)+bonusOf(sc)+lowerSum(sc); }
+function isComplete(sc){ return CATEGORIES.every(c=>sc[c.key]!==null); }
+
+/* ---------------- Global app state ---------------- */
+const state = {
+  mode:null,              // 'solo' | 'vsAI' | 'local2p' | 'online'
+  players:[],             // {name, scorecard, isAI, kindermodus}
+  currentPlayerIndex:0,
+  dice:[1,1,1,1,1],
+  held:[false,false,false,false,false],
+  rollsLeft:3,
+  hasRolledThisTurn:false,
+  animating:false,
+  reducedMotion:false,
+  lastAction:null,        // undo snapshot {playerIndex, categoryKey, prevScore}
+  justScored:null,        // v0.1.2 b005: {playerIndex, categoryKey} waehrend der kurzen Lesepause nach einem Eintrag
+  turnToken:0,
+  gameOver:false,
+  localRole:null,         // 'host' | 'guest' for online mode
+  // --- v0.1.1: WoopP2PCopyPaste Online-Modus ---
+  p2pConnected:false,
+  p2pRole:null,           // 'host' | 'guest' | null
+  p2pMyIndex:null,        // 0 (Host) oder 1 (Gast) – welcher Spieler-Index ist "ich"
+  p2pActionCounter:0      // fortlaufender Zähler für Roll-/Score-Nachrichten (Desync-Erkennung)
+};
+
+/* ---------------- DOM refs ---------------- */
+const $ = id=>document.getElementById(id);
+const menuScreen=$('menuScreen'), gameScreen=$('gameScreen');
+const statusText=$('statusText');
+const rollsLeftLabel=$('rollsLeftLabel');
+const btnRoll=$('btnRoll'), btnUndo=$('btnUndo'), turnHint=$('turnHint');
+const scorePanel=$('scorePanel');
+const diceCanvas=$('diceCanvas'), ctx=diceCanvas.getContext('2d');
+const btnHint=$('btnHint'), btnMute=$('btnMute'), btnRestart=$('btnRestart');
+
+/* ---------------- Persistence (best-effort) ---------------- */
+function lsGet(key){ try{ return localStorage.getItem(key);}catch(e){return null;} }
+function lsSet(key,val){ try{ localStorage.setItem(key,val);}catch(e){/* offline fallback: ignore */} }
+
+/* ---------------- Mode selection ---------------- */
+document.querySelectorAll('.modeBtn').forEach(btn=>{
+  btn.addEventListener('pointerdown', ()=>startMode(btn.dataset.mode));
+});
+document.querySelector('[data-mode="vsAI"]').addEventListener('pointerdown', ()=>{
+  $('kinderToggleWrap').classList.add('show');
+});
+document.querySelectorAll('.modeBtn').forEach(btn=>{
+  if(btn.dataset.mode!=='vsAI'){
+    btn.addEventListener('pointerdown', ()=>$('kinderToggleWrap').classList.remove('show'));
+  }
+});
+
+function startMode(mode){
+  state.mode = mode;
+  state.gameOver=false;
+  state.lastAction=null;
+  state.turnToken++;
+  const kinder = $('kinderModeCheck').checked;
+
+  if(mode==='solo'){
+    state.players=[{name:'Du',scorecard:newScorecard(),isAI:false,kindermodus:false}];
+  } else if(mode==='vsAI'){
+    state.players=[
+      {name:'Du',scorecard:newScorecard(),isAI:false,kindermodus:kinder},
+      {name:'Computer',scorecard:newScorecard(),isAI:true,kindermodus:kinder}
+    ];
+  } else if(mode==='local2p'){
+    state.players=[
+      {name:'Spieler 1',scorecard:newScorecard(),isAI:false,kindermodus:false},
+      {name:'Spieler 2',scorecard:newScorecard(),isAI:false,kindermodus:false}
+    ];
+  } else if(mode==='online'){
+    state.p2pConnected=false;
+    state.p2pRole=null;
+    state.p2pMyIndex=null;
+    state.p2pActionCounter=0;
+    state.players=[
+      {name:'Host',scorecard:newScorecard(),isAI:false,kindermodus:false},
+      {name:'Gast',scorecard:newScorecard(),isAI:false,kindermodus:false}
+    ];
+    openOnlineOverlay();
+  }
+
+  state.currentPlayerIndex=0;
+  resetTurn();
+  menuScreen.classList.add('hidden');
+  gameScreen.classList.remove('hidden');
+  btnHint.disabled=false;
+  renderScorecards();
+  updateStatus();
+  updateRollButton();
+  setOnlineActionStatus(mode==='online' ? 'Verbindungsaufbau läuft...' : '');
+  if(mode!=='online'){ VoiceBank.play('greet_01'); }
+  maybeAiTurn();
+}
+
+function backToMenu(){
+  if(!state.gameOver && state.players.length){
+    if(!confirm('Laufende Partie wirklich verlassen und ins Menü zurückkehren?')) return;
+  }
+  if(state.mode==='online'){
+    try{ window.WoopP2PCopyPaste.disconnect(); }catch(e){}
+    state.p2pConnected=false; state.p2pRole=null; state.p2pMyIndex=null;
+  }
+  state.turnToken++;
+  gameScreen.classList.add('hidden');
+  menuScreen.classList.remove('hidden');
+  btnHint.disabled=true;
+  statusText.textContent='Wähle einen Spielmodus';
+  setOnlineActionStatus('');
+}
+$('btnMenu').addEventListener('pointerdown', backToMenu);
+
+/* ---------------- Turn management ---------------- */
+function resetTurn(){
+  // Kindermodus-Undo-Fenster endet genau dann, wenn der betroffene Spieler
+  // selbst wieder am Zug ist (neue eigene Runde beginnt) — davor bleibt es
+  // ueber gegnerische/KI-Zuege hinweg "jederzeit" nutzbar.
+  if(state.lastAction && state.lastAction.playerIndex===state.currentPlayerIndex){
+    state.lastAction=null;
+  }
+  state.dice=[1,1,1,1,1];
+  state.held=[false,false,false,false,false];
+  state.rollsLeft=3;
+  state.hasRolledThisTurn=false;
+  drawDice(false);
+  updateRollButton();
+}
+
+function currentPlayer(){ return state.players[state.currentPlayerIndex]; }
+
+function isMyOnlineTurn(){
+  return state.mode==='online' && state.p2pConnected && state.currentPlayerIndex===state.p2pMyIndex;
+}
+
+function updateStatus(){
+  const p=currentPlayer();
+  if(!p){ statusText.textContent=''; return; }
+
+  if(state.mode==='online'){
+    if(!state.p2pConnected){
+      statusText.textContent='Verbindungsaufbau läuft...';
+      turnHint.textContent='Warte auf Verbindung zum Mitspieler...';
+    } else if(isMyOnlineTurn()){
+      statusText.textContent='Du bist dran — Wurf '+(3-state.rollsLeft)+'/3';
+      turnHint.textContent = state.hasRolledThisTurn
+        ? 'Würfel antippen zum Halten, dann erneut würfeln oder eine Zeile wählen.'
+        : 'Tippe auf „Würfeln", um zu starten.';
+    } else {
+      statusText.textContent = p.name+' ist dran...';
+      turnHint.textContent = 'Warte auf Mitspieler...';
+    }
+    btnUndo.classList.add('hidden'); // kein Kindermodus-Undo im Online-Modus
+    btnHint.disabled = !isMyOnlineTurn() || !state.hasRolledThisTurn || state.gameOver;
+    return;
+  }
+
+  if(p.isAI){
+    statusText.textContent = p.name+' überlegt... (Wurf '+(3-state.rollsLeft+ (state.hasRolledThisTurn?0:1))+'/3)';
+  } else {
+    statusText.textContent = p.name+' ist dran — Wurf '+(3-state.rollsLeft)+'/3';
+  }
+  turnHint.textContent = state.hasRolledThisTurn
+    ? 'Würfel antippen zum Halten, dann erneut würfeln oder eine Zeile wählen.'
+    : 'Tippe auf „Würfeln", um zu starten.';
+  const la=state.lastAction;
+  const undoAvailable = !!(la && state.players[la.playerIndex] && state.players[la.playerIndex].kindermodus);
+  btnUndo.classList.toggle('hidden', !undoAvailable);
+  btnHint.disabled = !p || p.isAI || !state.hasRolledThisTurn || state.gameOver;
+}
+
+function updateRollButton(){
+  rollsLeftLabel.textContent=state.rollsLeft;
+  const p=currentPlayer();
+  if(state.mode==='online'){
+    btnRoll.disabled = state.animating || state.rollsLeft<=0 || state.gameOver || !state.p2pConnected || !isMyOnlineTurn();
+    return;
+  }
+  btnRoll.disabled = state.animating || state.rollsLeft<=0 || (p&&p.isAI) || state.gameOver;
+}
+
+/* ---------------- Dice rendering ---------------- */
+function layoutDice(){
+  const w=diceCanvas.width, h=diceCanvas.height;
+  const n=5, gap=14, size=Math.min((w-gap*(n+1))/n, h-28);
+  const totalW = n*size+(n-1)*gap;
+  const startX=(w-totalW)/2;
+  const y=(h-size)/2;
+  const rects=[];
+  for(let i=0;i<n;i++) rects.push({x:startX+i*(size+gap), y, size});
+  return rects;
+}
+
+function pipPositions(value, size){
+  const pad=size*0.22, c=size/2, lo=pad, hi=size-pad;
+  const map={
+    1:[[c,c]],
+    2:[[lo,lo],[hi,hi]],
+    3:[[lo,lo],[c,c],[hi,hi]],
+    4:[[lo,lo],[hi,lo],[lo,hi],[hi,hi]],
+    5:[[lo,lo],[hi,lo],[c,c],[lo,hi],[hi,hi]],
+    6:[[lo,lo],[hi,lo],[lo,c],[hi,c],[lo,hi],[hi,hi]]
+  };
+  return map[value]||[];
+}
+
+// v0.1.2 b004: echter aussehende Würfel – dezenter Schlagschatten, Glanz-
+// Farbverlauf auf der Fläche und perlenartige Pins mit kleinem Lichtpunkt,
+// statt flacher Einfarbflächen. `bounce` (optional, px) simuliert beim
+// Würfeln ein leichtes Hüpfen/Taumeln statt reinem Zahlenwechsel.
+function drawDice(animatedValues, wiggle, bounce){
+  const rects=layoutDice();
+  ctx.clearRect(0,0,diceCanvas.width,diceCanvas.height);
+  rects.forEach((r,i)=>{
+    const val = animatedValues ? animatedValues[i] : state.dice[i];
+    const held = state.held[i];
+    const wig = wiggle ? wiggle[i]||0 : 0;
+    const bnc = bounce ? (bounce[i]||0) : 0;
+    ctx.save();
+    ctx.translate(r.x+r.size/2, r.y+r.size/2+bnc);
+    ctx.rotate(wig);
+    ctx.translate(-r.size/2,-r.size/2);
+
+    // Schlagschatten (gibt dem Würfel Tiefe/Abstand vom Hintergrund)
+    ctx.save();
+    ctx.shadowColor='rgba(10,8,4,0.38)';
+    ctx.shadowBlur=r.size*0.14;
+    ctx.shadowOffsetY=r.size*0.07 - bnc*0.3;
+    roundRect(ctx,0,0,r.size,r.size,r.size*0.18);
+    ctx.fillStyle='rgba(0,0,0,0.001)'; // nur Schatten zeichnen, Form kommt gleich glänzend darüber
+    ctx.fill();
+    ctx.restore();
+
+    // Würfelfläche mit sanftem Glanz-Farbverlauf (hell oben-links, wärmer unten-rechts)
+    const grad=ctx.createLinearGradient(0,0,r.size,r.size);
+    if(held){
+      grad.addColorStop(0,'#ffe9bf'); grad.addColorStop(1,'#eab45e');
+    } else {
+      grad.addColorStop(0,'#fffaf0'); grad.addColorStop(1,'#e8dcc3');
+    }
+    roundRect(ctx,0,0,r.size,r.size,r.size*0.18);
+    ctx.fillStyle=grad;
+    ctx.fill();
+    ctx.lineWidth=2;
+    ctx.strokeStyle = held ? '#D98F3B' : '#2B2017';
+    ctx.stroke();
+
+    // dezente Glanzkante oben links
+    ctx.save();
+    ctx.globalAlpha=0.5;
+    ctx.beginPath();
+    ctx.moveTo(r.size*0.14,r.size*0.12);
+    ctx.lineTo(r.size*0.5,r.size*0.12);
+    ctx.strokeStyle='#ffffff';
+    ctx.lineWidth=r.size*0.05;
+    ctx.lineCap='round';
+    ctx.stroke();
+    ctx.restore();
+
+    const pipR=r.size*0.08;
+    pipPositions(val,r.size).forEach(([px,py])=>{
+      const pg=ctx.createRadialGradient(px-pipR*0.3,py-pipR*0.3,pipR*0.1,px,py,pipR);
+      pg.addColorStop(0,'#4a3a26');
+      pg.addColorStop(1,'#2B2017');
+      ctx.fillStyle=pg;
+      ctx.beginPath();
+      ctx.arc(px,py,pipR,0,Math.PI*2);
+      ctx.fill();
+      // winziger Lichtpunkt für den Perlen-Effekt
+      ctx.fillStyle='rgba(255,255,255,0.55)';
+      ctx.beginPath();
+      ctx.arc(px-pipR*0.3,py-pipR*0.3,pipR*0.28,0,Math.PI*2);
+      ctx.fill();
+    });
+    ctx.restore();
+    if(held){
+      ctx.fillStyle='#D98F3B';
+      ctx.font='bold 11px sans-serif';
+      ctx.textAlign='center';
+      ctx.fillText('🔒', r.x+r.size/2, r.y+r.size+13+bnc);
+    }
+  });
+}
+function roundRect(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+
+diceCanvas.addEventListener('pointerdown', guardDoubleFire((ev)=>{
+  const p=currentPlayer();
+  if(!p || p.isAI || state.animating || !state.hasRolledThisTurn || state.gameOver) return;
+  if(state.mode==='online' && !isMyOnlineTurn()) return;
+  const rect=diceCanvas.getBoundingClientRect();
+  const scaleX=diceCanvas.width/rect.width, scaleY=diceCanvas.height/rect.height;
+  const x=(ev.clientX-rect.left)*scaleX, y=(ev.clientY-rect.top)*scaleY;
+  const rects=layoutDice();
+  let changed=false;
+  rects.forEach((r,i)=>{
+    if(x>=r.x&&x<=r.x+r.size&&y>=r.y-16&&y<=r.y+r.size+16){
+      state.held[i]=!state.held[i];
+      changed=true;
+    }
+  });
+  if(!changed) return;
+  drawDice(false);
+  // v0.1.1: Halten-Zustand im Online-Modus live an den Mitspieler senden
+  // (rein kosmetisch/Vorschau – die massgebliche Übernahme erfolgt beim
+  // naechsten 'roll'; ein Sendefehler hier erfordert daher kein Rollback).
+  if(state.mode==='online' && state.p2pConnected && window.WoopP2PCopyPaste.isChannelOpen()){
+    const now = performance.now();
+    if(now - (diceCanvas._lastHoldSendTs||0) >= 80){
+      diceCanvas._lastHoldSendTs = now;
+      try{ window.WoopP2PCopyPaste.sendMove({ kind:'hold', held: state.held }); }
+      catch(e){ /* kosmetisch, Fehler ignorierbar */ }
+    }
+  }
+}));
+
+/* ---------------- Rolling ---------------- */
+// v0.1.2 b005: natürlicheres, weniger robotisches Würfeln – jeder nicht
+// gehaltene Würfel bekommt eine eigene Rolldauer + Dreh-Impuls (statt alle
+// im exakt gleichen starren Takt zu wackeln) und läuft über eine kurze
+// Ease-out-Landephase sanft aus, sodass die Würfel nacheinander/leicht
+// versetzt einrasten statt gleichzeitig abrupt zu stoppen. Gesamtlaufzeit
+// pro Würfel liegt bei ca. 850-1050ms.
+function performRoll(onDone){
+  if(state.rollsLeft<=0||state.animating) return;
+  state.animating=true;
+  state.rollsLeft--;
+  state.hasRolledThisTurn=true;
+  const myToken=state.turnToken;
+  updateRollButton();
+
+  const finalVals = state.dice.map((v,i)=>state.held[i]?v:(1+Math.floor(Math.random()*6)));
+
+  if(state.reducedMotion){
+    state.dice=finalVals;
+    drawDice(false);
+    finishRoll();
+    return;
+  }
+
+  const startTs=performance.now();
+  const dieTiming = state.held.map(()=>({
+    rollDur: 700+Math.random()*150,   // 700-850ms chaotisches Taumeln
+    landDur: 150+Math.random()*50,    // 150-200ms sanftes Ausklingen/Einrasten
+    spin: (Math.random()<0.5?-1:1)*(1.4+Math.random()*0.8),
+    bounceAmp: 6+Math.random()*4,
+    phase: Math.random()*Math.PI*2
+  }));
+
+  const interval=setInterval(()=>{
+    if(myToken!==state.turnToken){ clearInterval(interval); state.animating=false; updateRollButton(); return; }
+    const elapsed=performance.now()-startTs;
+    const temp=state.dice.slice();
+    const wobble=[]; const bounce=[];
+    let allSettled=true;
+
+    state.held.forEach((h,i)=>{
+      if(h){ temp[i]=state.dice[i]; wobble[i]=0; bounce[i]=0; return; }
+      const t=dieTiming[i];
+      if(elapsed<t.rollDur){
+        allSettled=false;
+        const progress=elapsed/t.rollDur;
+        const ease=1-Math.pow(1-progress,3); // Ease-out: schnell anfangs, beruhigt zum Ende
+        const settle=1-ease;
+        temp[i]=1+Math.floor(Math.random()*6);
+        wobble[i]=settle*0.24*Math.sin(elapsed*0.02*t.spin+t.phase);
+        bounce[i]=-Math.abs(Math.sin(elapsed*0.018*Math.abs(t.spin)+t.phase))*settle*t.bounceAmp;
+      } else if(elapsed<t.rollDur+t.landDur){
+        allSettled=false;
+        const landElapsed=elapsed-t.rollDur;
+        const decay=1-(landElapsed/t.landDur);
+        temp[i]=finalVals[i];
+        wobble[i]=decay*decay*0.1*Math.sin(landElapsed*0.25+t.phase);
+        bounce[i]=decay*decay*t.bounceAmp*0.6*Math.abs(Math.cos(landElapsed*0.25+t.phase));
+      } else {
+        temp[i]=finalVals[i];
+        wobble[i]=0; bounce[i]=0;
+      }
+    });
+
+    drawDice(temp, wobble, bounce);
+
+    if(allSettled){
+      clearInterval(interval);
+      state.dice=finalVals;
+      drawDice(false);
+      finishRoll();
+    }
+  }, 40);
+
+  function finishRoll(){
+    state.animating=false;
+    updateRollButton();
+    updateStatus();
+    renderScorecards();
+    if(typeof onDone==='function') onDone();
+  }
+}
+
+btnRoll.addEventListener('pointerdown', guardDoubleFire(()=>{
+  if(state.mode==='online'){ onlineAttemptRoll(); return; }
+  const p=currentPlayer();
+  if(!p||p.isAI) return;
+  performRoll();
+}));
+
+/* ---------------- Scorecard rendering ----------------
+   v0.1.2 b005: Spieler 1 & 2/KI teilen sich jetzt EINE gemeinsame, kompakte
+   Scorecard mit einer Spalte pro Spieler statt je einer eigenen großen
+   Karte untereinander – spart deutlich vertikalen Platz. */
+function renderScorecards(){
+  scorePanel.innerHTML='';
+  if(!state.players.length) return;
+
+  const card=document.createElement('div');
+  card.className='scorecard';
+  const table=document.createElement('table');
+  table.className='scoretable';
+  const colCount=1+state.players.length;
+
+  const headTr=document.createElement('tr'); headTr.className='scoreHeadRow';
+  const tdBlank=document.createElement('td'); tdBlank.className='catLabel';
+  headTr.appendChild(tdBlank);
+  state.players.forEach((p,pi)=>{
+    const td=document.createElement('td'); td.className='catScore';
+    td.innerHTML = p.name + (pi===state.currentPlayerIndex && !state.gameOver ? '<span class="turnDot"></span>' : '');
+    headTr.appendChild(td);
+  });
+  table.appendChild(headTr);
+
+  function addSectionHead(label){
+    const tr=document.createElement('tr'); tr.className='sectionHead';
+    const td=document.createElement('td'); td.colSpan=colCount; td.textContent=label;
+    tr.appendChild(td); table.appendChild(tr);
+  }
+  function addRow(cat){
+    const tr=document.createElement('tr');
+    tr.className='catRow';
+    const tdL=document.createElement('td'); tdL.className='catLabel'; tdL.textContent=cat.label;
+    tr.appendChild(tdL);
+
+    state.players.forEach((p,pi)=>{
+      const filled = p.scorecard[cat.key]!==null;
+      const onlineGate = state.mode!=='online' || (state.p2pConnected && pi===state.p2pMyIndex);
+      const canSelect = pi===state.currentPlayerIndex && !p.isAI && state.hasRolledThisTurn && !filled && !state.gameOver && onlineGate;
+
+      const tdS=document.createElement('td');
+      if(filled){
+        tdS.className='catScore filled';
+        tdS.textContent=p.scorecard[cat.key];
+      } else if(canSelect){
+        tdS.className='catScore preview selectable';
+        tdS.textContent=cat.calc(state.dice);
+      } else {
+        tdS.className='catScore'; tdS.textContent='–';
+      }
+      if(canSelect && renderScorecards._hintCat===cat.key && pi===state.currentPlayerIndex) tdS.classList.add('hint');
+      if(state.justScored && state.justScored.playerIndex===pi && state.justScored.categoryKey===cat.key) tdS.classList.add('justScored');
+      if(canSelect){
+        tdS.addEventListener('pointerdown', guardDoubleFire(()=>{
+          if(state.mode==='online'){ attemptScoreOnline(pi,cat.key); }
+          else { attemptScore(pi,cat.key); }
+        }));
+      }
+      tr.appendChild(tdS);
+    });
+    table.appendChild(tr);
+  }
+  function addSumRow(label, cls, valueFn){
+    const tr=document.createElement('tr'); tr.className=cls;
+    const tdL=document.createElement('td'); tdL.textContent=label; tr.appendChild(tdL);
+    state.players.forEach(p=>{
+      const td=document.createElement('td'); td.className='catScore'; td.textContent=valueFn(p.scorecard);
+      tr.appendChild(td);
+    });
+    table.appendChild(tr);
+  }
+
+  addSectionHead('Oberer Block');
+  CATEGORIES.filter(c=>c.section==='upper').forEach(addRow);
+  addSumRow('Summe','sumRow',upperSum);
+  addSumRow('Bonus (ab 63)','sumRow',bonusOf);
+
+  addSectionHead('Unterer Block');
+  CATEGORIES.filter(c=>c.section==='lower').forEach(addRow);
+  addSumRow('Gesamt','sumRow grand',totalOf);
+
+  card.appendChild(table);
+  scorePanel.appendChild(card);
+}
+renderScorecards._hintCat=null;
+
+/* ---------------- Scoring an entry ---------------- */
+function attemptScore(playerIndex, categoryKey){
+  if(playerIndex!==state.currentPlayerIndex||state.gameOver) return;
+  const p=state.players[playerIndex];
+  if(p.isAI||!state.hasRolledThisTurn) return;
+  const cat=CATEGORIES.find(c=>c.key===categoryKey);
+  if(!cat||p.scorecard[categoryKey]!==null) return;
+
+  const value=cat.calc(state.dice);
+  p.scorecard[categoryKey]=value;
+
+  if(p.kindermodus){
+    state.lastAction={playerIndex, categoryKey, prevScore:null};
+  } else {
+    state.lastAction=null;
+  }
+
+  if(value>=25) VoiceBank.play('special_01'); else VoiceBank.play('turn_player');
+  renderScorecards._hintCat=null;
+
+  // v0.1.2 b005: kurze, ruhige Lesepause (~650-850ms) mit sichtbarer
+  // Hervorhebung der gerade eingetragenen Zeile, bevor es weitergeht -
+  // statt sofort hart zum naechsten Spieler/zur KI umzuschalten.
+  const myToken=state.turnToken;
+  state.justScored={playerIndex, categoryKey};
+  renderScorecards();
+  setTimeout(()=>{
+    if(myToken!==state.turnToken) return;
+    state.justScored=null;
+    advanceTurn();
+  }, 650+Math.random()*200);
+}
+
+btnUndo.addEventListener('pointerdown', ()=>{
+  const la=state.lastAction;
+  if(!la) return;
+  const p=state.players[la.playerIndex];
+  if(!p||!p.kindermodus) return;
+  p.scorecard[la.categoryKey]=null;
+  state.lastAction=null;
+  // shortcut: bricht einen evtl. laufenden KI-/Gegner-Zug sofort ab (Kindermodus
+  // erlaubt Undo "jederzeit", auch waehrend die KI schon weiterspielt)
+  state.turnToken++;
+  state.currentPlayerIndex=la.playerIndex;
+  state.gameOver=false;
+  VoiceBank.play('undo_01');
+  resetTurn();
+  renderScorecards();
+  updateStatus();
+});
+
+function advanceTurn(){
+  state.justScored=null;
+  const n=state.players.length;
+  let next=(state.currentPlayerIndex+1)%n;
+  let loops=0;
+  while(isComplete(state.players[next].scorecard) && loops<n){
+    next=(next+1)%n; loops++;
+  }
+  if(state.players.every(pl=>isComplete(pl.scorecard))){
+    endGame();
+    return;
+  }
+  state.currentPlayerIndex=next;
+  resetTurn();
+  renderScorecards();
+  updateStatus();
+  maybeAiTurn();
+}
+
+/* ---------------- Hint ---------------- */
+btnHint.addEventListener('pointerdown', ()=>{
+  const p=currentPlayer();
+  if(!p||p.isAI||!state.hasRolledThisTurn||state.gameOver) return;
+  const open=CATEGORIES.filter(c=>p.scorecard[c.key]===null);
+  if(!open.length) return;
+  let best=open[0], bestVal=-1;
+  open.forEach(c=>{
+    const v=c.calc(state.dice);
+    if(v>bestVal){ bestVal=v; best=c; }
+  });
+  renderScorecards._hintCat=best.key;
+  renderScorecards();
+  VoiceBank.play(Math.random()<0.5?'hint_01':'hint_02');
+});
+
+/* ---------------- AI logic ---------------- */
+// v0.1.2 b005: nochmals spürbar verlangsamtes, menschlicheres KI-Tempo
+// (~850–1350ms statt vorheriger 450–900ms) – jeder KI-Wurf/Zug bleibt
+// gut nachvollziehbar, ohne unnatürlich hektisch zu wirken.
+function randDelay(){ return 850+Math.random()*500; }
+
+function aiChooseHolds(){
+  const dice=state.dice;
+  const counts=countsOf(dice);
+  const hold=[false,false,false,false,false];
+
+  let bestFace=-1, bestCount=0;
+  for(let f=1;f<=6;f++){ if(counts[f]>bestCount){bestCount=counts[f]; bestFace=f;} }
+
+  if(bestCount>=3){
+    dice.forEach((v,i)=>{ if(v===bestFace) hold[i]=true; });
+    // if full-house potential, also hold a pair of a different face
+    if(bestCount===3){
+      for(let f=1;f<=6;f++){
+        if(f!==bestFace && counts[f]===2){
+          dice.forEach((v,i)=>{ if(v===f) hold[i]=true; });
+        }
+      }
+    }
+    return hold;
+  }
+
+  if(bestCount===2){
+    // consider straight potential vs pair potential
+    const uniq=Array.from(new Set(dice));
+    if(uniq.length>=4){
+      // hold unique values for straight building
+      const seen=new Set();
+      dice.forEach((v,i)=>{ if(!seen.has(v)){ seen.add(v); hold[i]=true; } });
+      return hold;
+    }
+    dice.forEach((v,i)=>{ if(v===bestFace) hold[i]=true; });
+    return hold;
+  }
+
+  // no pairs: check straight potential
+  const uniqSorted=Array.from(new Set(dice)).sort((a,b)=>a-b);
+  if(uniqSorted.length>=4){
+    const seen=new Set();
+    dice.forEach((v,i)=>{ if(!seen.has(v)){ seen.add(v); hold[i]=true; } });
+    return hold;
+  }
+
+  // fallback: hold the two highest dice for chance/upper potential
+  const idxSorted=dice.map((v,i)=>i).sort((a,b)=>dice[b]-dice[a]);
+  hold[idxSorted[0]]=true;
+  if(dice[idxSorted[1]]>=4) hold[idxSorted[1]]=true;
+  return hold;
+}
+
+function aiPickCategory(){
+  const p=currentPlayer();
+  const open=CATEGORIES.filter(c=>p.scorecard[c.key]===null);
+  const scored=open.map(c=>({c, v:c.calc(state.dice)}));
+  scored.sort((a,b)=>b.v-a.v);
+
+  if(p.kindermodus && scored.length>1 && Math.random()<0.2){
+    return scored[1].c.key; // gentle: occasionally not optimal
+  }
+  if(scored[0].v>0) return scored[0].c.key;
+
+  // nothing scores: sacrifice least valuable open category
+  const priority=['chance','ones','twos','threes','fourKind','threeKind','fours','fives','sixes','fullHouse','smallStraight','largeStraight','kniffel'];
+  for(const key of priority){
+    if(open.find(c=>c.key===key)) return key;
+  }
+  return open[0].c.key;
+}
+
+function maybeAiTurn(){
+  const p=currentPlayer();
+  if(!p||!p.isAI||state.gameOver) return;
+  const myToken=state.turnToken;
+  updateStatus();
+  VoiceBank.play('turn_ai');
+
+  function step(){
+    if(myToken!==state.turnToken) return;
+    if(state.rollsLeft>0){
+      performRoll(()=>{
+        if(myToken!==state.turnToken) return;
+        setTimeout(()=>{
+          if(myToken!==state.turnToken) return;
+          const hold=aiChooseHolds();
+          state.held=hold;
+          drawDice(false);
+          const allHeld=hold.every(h=>h);
+          if(state.rollsLeft>0 && !allHeld){
+            setTimeout(step, randDelay());
+          } else {
+            setTimeout(finish, randDelay());
+          }
+        }, randDelay());
+      });
+    } else {
+      finish();
+    }
+  }
+  function finish(){
+    if(myToken!==state.turnToken) return;
+    const key=aiPickCategory();
+    const cat=CATEGORIES.find(c=>c.key===key);
+    const value=cat.calc(state.dice);
+    p.scorecard[key]=value;
+    // v0.1.2 b005: gewählte Wertungszeile kurz sichtbar hervorheben, damit
+    // der KI-Zug menschlich nachvollziehbar bleibt (gehaltene Würfel sind
+    // bereits amberfarben markiert).
+    state.justScored={playerIndex:state.currentPlayerIndex, categoryKey:key};
+    renderScorecards();
+    if(value>=25) VoiceBank.play('special_02');
+    setTimeout(()=>{
+      if(myToken===state.turnToken){ state.justScored=null; advanceTurn(); }
+    }, randDelay());
+  }
+  setTimeout(step, randDelay());
+}
+
+/* ---------------- End of game ---------------- */
+function endGame(){
+  state.gameOver=true;
+  renderScorecards();
+  updateRollButton();
+  const results=state.players.map(p=>({name:p.name,total:totalOf(p.scorecard)}));
+  results.sort((a,b)=>b.total-a.total);
+
+  const resultOverlay=$('resultOverlay');
+  const resultTitle=$('resultTitle');
+  const resultScore=$('resultScore');
+  const resultSub=$('resultSub');
+
+  if(state.mode==='solo'){
+    const prevHigh=parseInt(lsGet('woopkniffel_highscore')||'0',10);
+    const total=results[0].total;
+    const isNew=total>prevHigh;
+    if(isNew) lsSet('woopkniffel_highscore', String(total));
+    resultTitle.textContent='Partie beendet';
+    resultScore.textContent=total+' Punkte';
+    resultSub.textContent = isNew
+      ? 'Neuer persönlicher Rekord! (vorher '+prevHigh+')'
+      : 'Bisheriger Rekord: '+Math.max(prevHigh,total)+' Punkte.';
+    VoiceBank.play(isNew?'win_01':'loss_01');
+  } else {
+    const winner=results[0];
+    const tie = results.length>1 && results[0].total===results[1].total;
+    resultTitle.textContent = tie ? 'Unentschieden!' : (winner.name+' gewinnt!');
+    resultScore.textContent = results.map(r=>r.name+': '+r.total).join('  ·  ');
+    resultSub.textContent='';
+    VoiceBank.play(tie?'draw_01':'win_02');
+  }
+  resultOverlay.classList.remove('hidden');
+}
+$('closeResult').addEventListener('pointerdown', guardDoubleFire(()=>{
+  if(state.mode==='online' && state.p2pConnected){
+    onlineSendRematch();
+    return;
+  }
+  $('resultOverlay').classList.add('hidden');
+  backToMenu();
+}));
+
+/* ---------------- Topbar buttons ---------------- */
+$('btnRules').addEventListener('pointerdown', ()=>$('rulesOverlay').classList.remove('hidden'));
+$('closeRules').addEventListener('pointerdown', ()=>$('rulesOverlay').classList.add('hidden'));
+
+$('btnMute').addEventListener('pointerdown', ()=>{
+  VoiceBank.muted=!VoiceBank.muted;
+  $('btnMute').textContent = VoiceBank.muted ? '🔇':'🔊';
+  $('btnMute').classList.toggle('active', VoiceBank.muted);
+  $('muteCheck2').checked=VoiceBank.muted;
+});
+
+$('btnRestart').addEventListener('pointerdown', ()=>{
+  if(!state.mode) return;
+  if(state.mode==='online'){
+    if(!state.p2pConnected) return;
+    if(!confirm('Neue Partie mit dem aktuellen Mitspieler starten?')) return;
+    onlineSendRematch();
+    return;
+  }
+  if(!confirm('Aktuelle Partie neu starten?')) return;
+  startMode(state.mode);
+});
+
+$('btnSettings').addEventListener('pointerdown', ()=>{
+  $('reducedMotionCheck').checked=state.reducedMotion;
+  $('muteCheck2').checked=VoiceBank.muted;
+  $('settingsOverlay').classList.remove('hidden');
+});
+$('closeSettings').addEventListener('pointerdown', ()=>$('settingsOverlay').classList.add('hidden'));
+$('reducedMotionCheck').addEventListener('change', e=>state.reducedMotion=e.target.checked);
+$('muteCheck2').addEventListener('change', e=>{
+  VoiceBank.muted=e.target.checked;
+  $('btnMute').textContent = VoiceBank.muted ? '🔇':'🔊';
+  $('btnMute').classList.toggle('active', VoiceBank.muted);
+});
+
+/* ---------------- v0.1.2: stufenloser Lautstärkeregler (0–100%) ---------------- */
+(function initVolumeControl(){
+  const stored = parseInt(lsGet('woopkniffel_volume')||'100',10);
+  const startVol = (typeof stored==='number' && stored>=0 && stored<=100) ? stored : 100;
+  VoiceBank.volume = startVol/100;
+  $('volumeRange').value=startVol;
+  $('volumeValue').textContent=startVol+'%';
+  $('volumeRange').addEventListener('input', e=>{
+    const v=Math.max(0,Math.min(100,parseInt(e.target.value,10)||0));
+    VoiceBank.volume=v/100;
+    $('volumeValue').textContent=v+'%';
+    lsSet('woopkniffel_volume', String(v));
+  });
+})();
+
+$('btnExport').addEventListener('pointerdown', ()=>{
+  const dump={
+    mode:state.mode,
+    players:state.players,
+    currentPlayerIndex:state.currentPlayerIndex,
+    dice:state.dice,
+    rollsLeft:state.rollsLeft,
+    hasRolledThisTurn:state.hasRolledThisTurn
+  };
+  $('exportArea').value=JSON.stringify(dump);
+});
+$('btnImport').addEventListener('pointerdown', ()=>{
+  try{
+    const obj=JSON.parse($('importArea').value);
+    if(!obj||!Array.isArray(obj.players)) throw new Error('ungueltig');
+    state.mode=obj.mode; state.players=obj.players;
+    state.currentPlayerIndex=obj.currentPlayerIndex||0;
+    state.dice=obj.dice||[1,1,1,1,1];
+    state.rollsLeft=typeof obj.rollsLeft==='number'?obj.rollsLeft:3;
+    state.hasRolledThisTurn=!!obj.hasRolledThisTurn;
+    state.held=[false,false,false,false,false];
+    state.gameOver=false;
+    menuScreen.classList.add('hidden');
+    gameScreen.classList.remove('hidden');
+    drawDice(false);
+    renderScorecards();
+    updateStatus();
+    updateRollButton();
+    $('settingsOverlay').classList.add('hidden');
+  }catch(e){
+    VoiceBank.play('error_01');
+  }
+});
+
+/* ================================================================
+   v0.1.1: Online-Modus (WoopP2PCopyPaste, WOOP1:-Copy/Paste)
+   ================================================================ */
+
+function setOnlineActionStatus(text){
+  const el=$('onlineActionStatus');
+  if(!el) return;
+  if(state.mode!=='online'){ el.classList.add('hidden'); return; }
+  el.textContent=text||'';
+  el.classList.toggle('hidden', !text);
+}
+
+function onlineCopyToClipboard(text){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).catch(()=>onlineFallbackCopy(text));
+  } else { onlineFallbackCopy(text); }
+}
+function onlineFallbackCopy(text){
+  const ta=document.createElement('textarea');
+  ta.value=text; ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); }catch(e){}
+  document.body.removeChild(ta);
+}
+
+function resetOnlineOverlayUI(){
+  $('onlineRoleChoice').classList.remove('hidden');
+  $('onlineHostFlow').classList.add('hidden');
+  $('onlineGuestFlow').classList.add('hidden');
+  $('hostOfferOut').value=''; $('hostAnswerIn').value='';
+  $('joinOfferIn').value=''; $('joinAnswerOut').value='';
+  $('onlineStatus').textContent='Noch nicht verbunden.';
+}
+
+function openOnlineOverlay(){
+  resetOnlineOverlayUI();
+  $('onlineOverlay').classList.remove('hidden');
+}
+
+function applyOnlinePlayerLabels(){
+  if(state.p2pMyIndex===0){
+    state.players[0].name='Du (Host)';
+    state.players[1].name='Gegner (Gast)';
+  } else {
+    state.players[0].name='Gegner (Host)';
+    state.players[1].name='Du (Gast)';
+  }
+}
+
+function onlineBeginMatchUI(){
+  applyOnlinePlayerLabels();
+  $('onlineOverlay').classList.add('hidden');
+  state.currentPlayerIndex=0; // Host beginnt stets – deterministisch auf beiden Seiten
+  resetTurn();
+  renderScorecards();
+  updateStatus();
+  updateRollButton();
+  setOnlineActionStatus(state.p2pMyIndex===0
+    ? '✅ Verbunden als Host. Du beginnst!'
+    : '✅ Verbunden als Gast. Der Host beginnt.');
+  VoiceBank.play('greet_02');
+}
+
+function onlineHandleStateChange(s){
+  switch(s){
+    case 'idle':
+      state.p2pConnected=false;
+      break;
+    case 'creating_offer': case 'joining': case 'connecting':
+      $('onlineStatus').textContent='Verbinde...';
+      break;
+    case 'offer_ready':
+      $('onlineStatus').textContent='Code bereit & kopiert – an Mitspieler senden.';
+      break;
+    case 'answer_ready':
+      $('onlineStatus').textContent='Antwortcode bereit & kopiert – an Host senden.';
+      break;
+    case 'connected_host':
+      state.p2pRole='host'; state.p2pMyIndex=0; state.p2pConnected=true;
+      $('onlineStatus').textContent='Verbunden als Host.';
+      onlineBeginMatchUI();
+      break;
+    case 'connected_guest':
+      state.p2pRole='guest'; state.p2pMyIndex=1; state.p2pConnected=true;
+      $('onlineStatus').textContent='Verbunden als Gast.';
+      onlineBeginMatchUI();
+      break;
+    case 'disconnected':
+      state.p2pConnected=false;
+      $('onlineStatus').textContent='Getrennt. Prüfe Firewall/NAT oder ein anderes Netzwerk.';
+      if(state.mode==='online'){
+        setOnlineActionStatus('🔌 Verbindung getrennt.');
+        updateStatus();
+        updateRollButton();
+        renderScorecards();
+      }
+      break;
+    default:
+      $('onlineStatus').textContent=s;
+  }
+}
+window.WoopP2PCopyPaste.onStateChange(onlineHandleStateChange);
+
+function validateOnlineTurnMessage(data, expectedTurn){
+  return !!data && typeof data.turn==='number' && data.turn===expectedTurn;
+}
+
+function onlineHandleIncomingRoll(data){
+  if(state.mode!=='online') return;
+  if(!validateOnlineTurnMessage(data, state.p2pActionCounter) || !Array.isArray(data.dice) || data.dice.length!==5){
+    onlineOnDesyncDetected('ungültige roll-Nachricht');
+    return;
+  }
+  state.dice = data.dice.slice();
+  state.held = Array.isArray(data.held) ? data.held.slice() : [false,false,false,false,false];
+  state.rollsLeft = typeof data.rollsLeft==='number' ? data.rollsLeft : state.rollsLeft;
+  state.hasRolledThisTurn = true;
+  state.p2pActionCounter++;
+  drawDice(false);
+  renderScorecards();
+  updateStatus();
+  updateRollButton();
+  setOnlineActionStatus('🎲 Mitspieler hat gewürfelt. Du bist dran, sobald er eine Zeile wählt.');
+}
+
+function onlineHandleIncomingHold(data){
+  if(state.mode!=='online') return;
+  if(!Array.isArray(data.held) || data.held.length!==5) return;
+  state.held = data.held.slice();
+  drawDice(false);
+}
+
+function onlineHandleIncomingScore(data){
+  if(state.mode!=='online') return;
+  if(!validateOnlineTurnMessage(data, state.p2pActionCounter) ||
+     typeof data.categoryKey!=='string' || typeof data.playerIndex!=='number'){
+    onlineOnDesyncDetected('ungültige score-Nachricht');
+    return;
+  }
+  const p=state.players[data.playerIndex];
+  const cat=CATEGORIES.find(c=>c.key===data.categoryKey);
+  if(!p || !cat || p.scorecard[data.categoryKey]!==null){
+    onlineOnDesyncDetected('unbekannte oder bereits belegte Kategorie');
+    return;
+  }
+  const value = typeof data.value==='number' ? data.value : cat.calc(state.dice);
+  p.scorecard[data.categoryKey]=value;
+  state.p2pActionCounter++;
+  if(value>=25) VoiceBank.play('special_01');
+  setOnlineActionStatus('✅ Mitspieler hat „'+cat.label+'" eingetragen ('+value+' Punkte).');
+  advanceTurn();
+}
+
+function onlineHandleIncomingRematch(){
+  if(state.mode!=='online') return;
+  $('resultOverlay').classList.add('hidden');
+  startOnlineRematch();
+  setOnlineActionStatus('🔄 Neue Partie gestartet.');
+}
+
+window.WoopP2PCopyPaste.onMove(function(data){
+  if(!data || typeof data!=='object' || state.mode!=='online') return;
+  if(data.kind==='roll'){ onlineHandleIncomingRoll(data); }
+  else if(data.kind==='hold'){ onlineHandleIncomingHold(data); }
+  else if(data.kind==='score'){ onlineHandleIncomingScore(data); }
+  else if(data.kind==='sync_request'){ onlineHandleSyncRequest(); }
+  else if(data.kind==='sync_state'){ onlineHandleSyncState(data); }
+  else if(data.kind==='rematch'){ onlineHandleIncomingRematch(); }
+});
+
+/* --- Host-Sync-Autorität (wie 4-IN-A-ROW-DUEL v0.1.4): -----------------
+   - Nur der HOST antwortet auf 'sync_request' (mit seinem eigenen,
+     massgeblichen Stand als 'sync_state').
+   - Der HOST uebernimmt selbst NIE einen eingehenden 'sync_state'.
+   - Der GAST sendet bei Abweichung ausschliesslich 'sync_request' und
+     uebernimmt die Antwort - er sendet selbst nie 'sync_state' und
+     beantwortet nie 'sync_request'. So kann es nie zu gegenseitigem
+     Ueberschreiben bei gleichzeitigem Sync-Versuch kommen. ------------- */
+function onlineBroadcastAuthoritativeState(reasonLabel){
+  try{
+    window.WoopP2PCopyPaste.sendMove({
+      kind:'sync_state',
+      players: state.players,
+      currentPlayerIndex: state.currentPlayerIndex,
+      dice: state.dice,
+      held: state.held,
+      rollsLeft: state.rollsLeft,
+      hasRolledThisTurn: state.hasRolledThisTurn,
+      gameOver: state.gameOver,
+      turn: state.p2pActionCounter
+    });
+    setOnlineActionStatus('🔄 Maßgeblicher Zustand gesendet'+(reasonLabel?' ('+reasonLabel+')':'')+'.');
+  }catch(e){ setOnlineActionStatus('🔌 Kanal getrennt – Sync nicht möglich.'); }
+}
+function onlineOnDesyncDetected(reason){
+  void (0, '[WOOP-KNIFFEL P2P] Sync-Problem erkannt:', reason);
+  if(window.WoopP2PCopyPaste.getRole()==='host'){
+    setOnlineActionStatus('⚠️ Sync-Problem ('+reason+') – sende maßgeblichen Stand...');
+    onlineBroadcastAuthoritativeState(reason);
+  } else {
+    setOnlineActionStatus('⚠️ Sync-Problem ('+reason+') – frage Host-Stand an...');
+    try{ window.WoopP2PCopyPaste.sendMove({ kind:'sync_request' }); }
+    catch(e){ setOnlineActionStatus('🔌 Kanal getrennt – Sync nicht möglich.'); }
+  }
+}
+function onlineHandleSyncRequest(){
+  if(window.WoopP2PCopyPaste.getRole()!=='host'){
+    void (0, '[WOOP-KNIFFEL P2P] sync_request ignoriert – nur der Host antwortet (Host-Sync-Autorität).');
+    return;
+  }
+  onlineBroadcastAuthoritativeState('Anfrage vom Gast');
+}
+function onlineHandleSyncState(data){
+  if(state.mode!=='online') return;
+  if(window.WoopP2PCopyPaste.getRole()==='host'){
+    void (0, '[WOOP-KNIFFEL P2P] eingehender sync_state ignoriert – Host bleibt autoritativ.');
+    return;
+  }
+  if(!Array.isArray(data.players) || typeof data.currentPlayerIndex!=='number') return;
+  state.players = data.players;
+  applyOnlinePlayerLabels();
+  state.currentPlayerIndex = data.currentPlayerIndex;
+  state.dice = Array.isArray(data.dice) ? data.dice.slice() : state.dice;
+  state.held = Array.isArray(data.held) ? data.held.slice() : [false,false,false,false,false];
+  state.rollsLeft = typeof data.rollsLeft==='number' ? data.rollsLeft : 3;
+  state.hasRolledThisTurn = !!data.hasRolledThisTurn;
+  state.gameOver = !!data.gameOver;
+  if(typeof data.turn==='number') state.p2pActionCounter = data.turn;
+  drawDice(false);
+  renderScorecards();
+  updateStatus();
+  updateRollButton();
+  setOnlineActionStatus('✅ Zustand vom Host übernommen.');
+}
+function onlineManualSync(){
+  if(state.mode!=='online' || !state.p2pConnected) return;
+  onlineOnDesyncDetected('manuell angefordert');
+}
+
+/* --- Würfeln im Online-Modus (direkte Reaktion + Rollback bei Fehlversand) --- */
+function onlineAttemptRoll(){
+  if(state.gameOver){ setOnlineActionStatus('🏁 Partie beendet.'); return; }
+  if(!state.p2pConnected){ setOnlineActionStatus('🔌 Keine Verbindung – kein Zug möglich.'); return; }
+  if(!window.WoopP2PCopyPaste.isChannelOpen()){ setOnlineActionStatus('⏳ Kanal noch nicht bereit – bitte kurz warten...'); return; }
+  if(!isMyOnlineTurn()){ setOnlineActionStatus('⏳ Warte auf Mitspieler...'); return; }
+  if(state.rollsLeft<=0 || state.animating) return;
+
+  // Rollback-Schnappschuss: falls der Versand scheitert, darf der lokale
+  // Zustand NICHT vom Zustand des Mitspielers abweichen.
+  const diceSnapshot = state.dice.slice();
+  const heldSnapshot = state.held.slice();
+  const rollsLeftSnapshot = state.rollsLeft;
+  const hasRolledSnapshot = state.hasRolledThisTurn;
+  const turnToSend = state.p2pActionCounter;
+
+  setOnlineActionStatus('🎲 Würfelt...');
+
+  performRoll(()=>{
+    try{
+      window.WoopP2PCopyPaste.sendMove({
+        kind:'roll', dice: state.dice, held: state.held,
+        rollsLeft: state.rollsLeft, turn: turnToSend
+      });
+      state.p2pActionCounter++;
+      setOnlineActionStatus('✅ Gewürfelt – Mitspieler sieht das Ergebnis.');
+    }catch(e){
+      // Rollback: Mitspieler hat das Ergebnis nie erhalten -> lokal zurücknehmen,
+      // statt mit abweichendem Zustand weiterzuspielen.
+      state.dice = diceSnapshot;
+      state.held = heldSnapshot;
+      state.rollsLeft = rollsLeftSnapshot;
+      state.hasRolledThisTurn = hasRolledSnapshot;
+      drawDice(false);
+      renderScorecards();
+      updateStatus();
+      updateRollButton();
+      setOnlineActionStatus('⚠️ Ergebnis konnte nicht gesendet werden (Kanal getrennt?) – Wurf zurückgenommen.');
+      void (0, '[WOOP-KNIFFEL P2P] sendMove(roll) fehlgeschlagen, zurückgenommen:', e);
+    }
+  });
+}
+
+/* --- Zeile eintragen im Online-Modus (direkte Reaktion + Rollback) --- */
+function attemptScoreOnline(playerIndex, categoryKey){
+  if(playerIndex!==state.currentPlayerIndex || state.gameOver) return;
+  if(!state.p2pConnected){ setOnlineActionStatus('🔌 Keine Verbindung – kein Zug möglich.'); return; }
+  if(!window.WoopP2PCopyPaste.isChannelOpen()){ setOnlineActionStatus('⏳ Kanal noch nicht bereit – bitte kurz warten...'); return; }
+  if(!isMyOnlineTurn()) return;
+  const p=state.players[playerIndex];
+  if(!state.hasRolledThisTurn) return;
+  const cat=CATEGORIES.find(c=>c.key===categoryKey);
+  if(!cat || p.scorecard[categoryKey]!==null) return;
+
+  const value=cat.calc(state.dice);
+  const turnToSend=state.p2pActionCounter;
+
+  p.scorecard[categoryKey]=value; // optimistisch lokal eintragen
+
+  try{
+    window.WoopP2PCopyPaste.sendMove({ kind:'score', categoryKey:categoryKey, value:value, playerIndex:playerIndex, turn:turnToSend });
+  }catch(e){
+    // Rollback: Mitspieler hat den Eintrag nie erhalten -> lokal zurücknehmen.
+    p.scorecard[categoryKey]=null;
+    renderScorecards();
+    setOnlineActionStatus('⚠️ Eintrag konnte nicht gesendet werden (Kanal getrennt?) – zurückgenommen.');
+    void (0, '[WOOP-KNIFFEL P2P] sendMove(score) fehlgeschlagen, zurückgenommen:', e);
+    return;
+  }
+
+  state.p2pActionCounter++;
+  if(value>=25) VoiceBank.play('special_01'); else VoiceBank.play('turn_player');
+  setOnlineActionStatus('✅ „'+cat.label+'" eingetragen ('+value+' Punkte).');
+  renderScorecards._hintCat=null;
+  advanceTurn();
+}
+
+function onlineSendRematch(){
+  try{ window.WoopP2PCopyPaste.sendMove({ kind:'rematch' }); }
+  catch(e){ setOnlineActionStatus('🔌 Kanal getrennt – „Neue Partie" konnte nicht gesendet werden.'); }
+  startOnlineRematch();
+  setOnlineActionStatus('🔄 Neue Partie gestartet.');
+}
+
+function startOnlineRematch(){
+  state.players.forEach(p=>{ p.scorecard=newScorecard(); });
+  state.currentPlayerIndex=0;
+  state.gameOver=false;
+  state.p2pActionCounter=0;
+  state.turnToken++;
+  $('resultOverlay').classList.add('hidden');
+  menuScreen.classList.add('hidden');
+  gameScreen.classList.remove('hidden');
+  resetTurn();
+  renderScorecards();
+  updateStatus();
+  updateRollButton();
+}
+
+/* --- Overlay-Verdrahtung: Rollenwahl + Host-/Gast-Handshake ------------ */
+$('btnOnlineRoleHost').addEventListener('pointerdown', guardDoubleFire(()=>{
+  $('onlineRoleChoice').classList.add('hidden');
+  $('onlineHostFlow').classList.remove('hidden');
+}));
+$('btnOnlineRoleGuest').addEventListener('pointerdown', guardDoubleFire(()=>{
+  $('onlineRoleChoice').classList.add('hidden');
+  $('onlineGuestFlow').classList.remove('hidden');
+}));
+
+$('btnCreateRoom').addEventListener('pointerdown', guardDoubleFire(async function(){
+  this.disabled=true;
+  $('onlineStatus').textContent='Code wird erzeugt...';
+  try{
+    const code=await window.WoopP2PCopyPaste.createHostOffer();
+    $('hostOfferOut').value=code;
+    onlineCopyToClipboard(code);
+  }catch(e){
+    $('onlineStatus').textContent='Fehler beim Erstellen: '+(e.message||String(e));
+    VoiceBank.play('error_01');
+  }finally{ this.disabled=false; }
+}));
+$('btnHostConnect').addEventListener('pointerdown', guardDoubleFire(async function(){
+  const code=$('hostAnswerIn').value.trim();
+  if(!code) return;
+  this.disabled=true;
+  $('onlineStatus').textContent='Verbindung wird aufgebaut...';
+  try{ await window.WoopP2PCopyPaste.completeHostHandshake(code); }
+  catch(e){ $('onlineStatus').textContent='Ungültiger Antwortcode: '+(e.message||String(e)); VoiceBank.play('error_01'); }
+  finally{ this.disabled=false; }
+}));
+$('btnJoinRoom').addEventListener('pointerdown', guardDoubleFire(async function(){
+  const code=$('joinOfferIn').value.trim();
+  if(!code) return;
+  this.disabled=true;
+  $('onlineStatus').textContent='Code wird verarbeitet...';
+  try{
+    const answer=await window.WoopP2PCopyPaste.joinWithOffer(code);
+    $('joinAnswerOut').value=answer;
+    onlineCopyToClipboard(answer);
+    $('onlineStatus').textContent='Antwortcode kopiert – an Host senden.';
+  }catch(e){
+    $('onlineStatus').textContent='Ungültiger Host-Code: '+(e.message||String(e));
+    VoiceBank.play('error_01');
+  }finally{ this.disabled=false; }
+}));
+$('closeOnline').addEventListener('pointerdown', guardDoubleFire(()=>{
+  try{ window.WoopP2PCopyPaste.disconnect(); }catch(e){}
+  state.p2pConnected=false; state.p2pRole=null; state.p2pMyIndex=null;
+  $('onlineOverlay').classList.add('hidden');
+  state.turnToken++;
+  gameScreen.classList.add('hidden');
+  menuScreen.classList.remove('hidden');
+  btnHint.disabled=true;
+  statusText.textContent='Wähle einen Spielmodus';
+  setOnlineActionStatus('');
+}));
+
+/* ---------------- Init ---------------- */
+drawDice(false);
+updateRollButton();
+
+if(!lsGet('woopkniffel_seen_rules')){
+  $('rulesOverlay').classList.remove('hidden');
+  lsSet('woopkniffel_seen_rules','1');
+}
+
+/* ---------------- Self tests ---------------- */
+
+})();
+</script>
+<footer style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">© Bernhard Stiegler / Wooptastic Entertainment</footer>
+</body>
+</html>

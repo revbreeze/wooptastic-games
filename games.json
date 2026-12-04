@@ -14,14 +14,14 @@
   {
     "id": "tierisch-sauber",
     "title": "Tierisch sauber",
-    "version": null,
+    "version": "1.0.0",
     "status": "public",
     "category": "casual",
     "featuredRank": 2,
     "path": "games/tierisch-sauber/index.html",
     "cover": "covers/tierisch-sauber.png",
     "offlineReady": true,
-    "available": false
+    "available": true
   },
   {
     "id": "woop-chess",
@@ -74,26 +74,26 @@
   {
     "id": "muehle-dame-duo",
     "title": "Mühle & Dame Duo",
-    "version": null,
+    "version": "0.1.3",
     "status": "public",
     "category": "classic",
     "featuredRank": null,
     "path": "games/muehle-dame-duo/index.html",
     "cover": "covers/muehle-dame-duo.png",
     "offlineReady": true,
-    "available": false
+    "available": true
   },
   {
     "id": "woop-kniffel",
     "title": "Woop Kniffel",
-    "version": null,
+    "version": "0.1.2",
     "status": "public",
     "category": "classic",
     "featuredRank": null,
     "path": "games/woop-kniffel/index.html",
     "cover": "covers/woop-kniffel.png",
     "offlineReady": true,
-    "available": false
+    "available": true
   },
   {
     "id": "bucket-chaos",
@@ -146,13 +146,13 @@
   {
     "id": "muellaurant",
     "title": "Müllaurant",
-    "version": null,
+    "version": "1.0.0",
     "status": "public",
     "category": "casual",
     "featuredRank": null,
     "path": "games/muellaurant/index.html",
     "cover": "covers/muellaurant.png",
     "offlineReady": true,
-    "available": false
+    "available": true
   }
 ]

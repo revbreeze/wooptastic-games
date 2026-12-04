@@ -1,0 +1,2283 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="author" content="Bernhard Stiegler / Wooptastic Entertainment">
+<meta name="version" content="0.1.3">
+<!-- Bernhard Stiegler / Wooptastic Entertainment -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Mühle & Dame Duo · Bernhard Stiegler / Wooptastic Entertainment</title>
+<style>
+  :root{
+    /* ---- Wooptastic Classic-Baukasten-Standard (Anthrazit-Edition) ---- */
+    --anthra:#23272E;
+    --anthra-2:#2E3440;
+    --parchment:#F4E9D8;
+    --parchment-dark:#e8d9c0;
+    --accent:#D98F3B;
+    --accent-strong:#b5691e;
+    --accent-soft:rgba(217,143,59,0.32);
+    --good:#7a9a5b;
+    --bad:#a1452f;
+    /* ---- bestehende Spielbrett-Variablen (unveraendert referenziert, neu verdrahtet) ---- */
+    --paper: var(--parchment);
+    --ink:#2B2017;
+    --wood-light:#caa06a;
+    --wood-dark:#6e4526;
+    --accent-gold: var(--accent);
+    --accent-green: var(--good);
+    --accent-red: var(--bad);
+    --piece-w:#f7f1e3;
+    --piece-w-edge:#8a7a5c;
+    --piece-b:#3a2e22;
+    --piece-b-edge:#140d08;
+    --panel: var(--parchment-dark);
+    --shadow: rgba(0,0,0,0.35);
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0; padding:0; height:100dvh; width:100%;
+    overflow:hidden;
+    background:var(--anthra);
+    color:var(--parchment);
+    font-family: "Segoe UI", "Trebuchet MS", Verdana, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    user-select:none;
+  }
+  #app{
+    height:100dvh; width:100%;
+    display:flex; flex-direction:column;
+    background:
+      radial-gradient(circle at 20% 0%, rgba(255,255,255,0.05), transparent 45%),
+      linear-gradient(180deg, var(--anthra-2), var(--anthra));
+  }
+  /* ---- Topbar (Classic-Baukasten-Standard) ---- */
+  .topbar{
+    width:100%; display:flex; align-items:center; justify-content:space-between; gap:6px;
+    padding:8px 10px; background:linear-gradient(180deg,var(--anthra-2),var(--anthra));
+    box-shadow:0 2px 8px rgba(0,0,0,.35); flex:0 0 auto; min-height:48px; position:sticky; top:0; z-index:40;
+  }
+  .topbar .left,.topbar .right{ display:flex; align-items:center; gap:4px; }
+  .topbar .mid{ display:flex; align-items:center; gap:6px; font-weight:bold; font-size:0.92rem; color:var(--parchment); flex:1; justify-content:center; text-align:center; min-width:0; }
+  .topbar .mid .titleText{ display:flex; flex-direction:column; align-items:center; line-height:1.15; min-width:0; }
+  .topbar .mid .sub{ font-weight:normal; font-size:0.68rem; color:#b9b2a4; display:block; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .iconbtn{ background:var(--anthra-2); color:var(--parchment); border:1px solid #454c58; border-radius:9px; width:36px; height:34px; padding:0; display:flex; align-items:center; justify-content:center; font-size:0.95rem; box-shadow:none; flex-shrink:0; }
+  .iconbtn:active{ transform:translateY(1px); }
+  .iconbtn:disabled{ opacity:0.35; cursor:default; }
+  .logo{ color:var(--accent); flex-shrink:0; }
+  .btn{
+    font-family:inherit; font-size:0.85rem; font-weight:600;
+    border:none; border-radius:10px; padding:8px 12px; cursor:pointer;
+    background:var(--panel); color:var(--ink);
+    box-shadow: 0 2px 0 var(--wood-dark), 0 3px 6px var(--shadow);
+    transition: transform .08s ease;
+  }
+  .btn:active{ transform: translateY(2px); box-shadow:0 0 0 var(--wood-dark);}
+  .btn.gold{ background:var(--accent-gold); color:#2a1d08;}
+  .btn.ghost{ background:transparent; color:var(--paper); box-shadow:none; border:1px solid rgba(244,233,216,0.5);}
+  .btn.small{ padding:6px 9px; font-size:0.75rem; border-radius:8px;}
+  .btn:disabled{ opacity:0.45; cursor:default;}
+  main{
+    flex:1 1 auto; min-height:0; display:flex; flex-direction:column;
+    align-items:center; justify-content:flex-start;
+    padding:10px; gap:8px; overflow:hidden;
+  }
+  footer.credit{
+    flex:0 0 auto; text-align:center; font-size:0.68rem; opacity:0.65; padding:4px 8px 6px;
+  }
+
+  /* ---------- Start menu ---------- */
+  .screen{ width:100%; max-width:720px; height:100%; display:flex; flex-direction:column; gap:10px; overflow-y:auto; color:var(--ink); }
+  .card{
+    background:var(--panel); border-radius:16px; padding:14px;
+    box-shadow: inset 0 0 0 2px rgba(43,32,23,0.08), 0 4px 10px var(--shadow);
+  }
+  .title-box{ text-align:center; padding:6px 10px 2px;}
+  .title-box h2{ margin:4px 0 2px; font-size:1.3rem;}
+  .title-box p{ margin:0; font-size:0.85rem; opacity:0.75;}
+  .mode-switch{ display:flex; gap:8px; padding:4px; background:rgba(43,32,23,0.08); border-radius:14px;}
+  .mode-switch button{
+    flex:1; padding:12px 6px; border:none; border-radius:11px; cursor:pointer;
+    font-family:inherit; font-weight:700; font-size:0.95rem;
+    background:transparent; color:var(--ink); opacity:0.6;
+  }
+  .mode-switch button.active{ background:var(--accent-gold); opacity:1; box-shadow:0 2px 6px var(--shadow);}
+  .menu-grid{ display:flex; flex-direction:column; gap:10px; }
+  .menu-item{
+    display:flex; align-items:center; gap:12px; padding:12px 14px;
+    background:var(--paper); border-radius:14px; cursor:pointer; text-align:left;
+    border:2px solid rgba(43,32,23,0.08);
+  }
+  .menu-item:active{ transform: scale(0.98); }
+  .menu-item .ico{
+    width:40px; height:40px; border-radius:10px; flex:0 0 auto;
+    display:flex; align-items:center; justify-content:center;
+    background:var(--wood-dark); color:var(--paper); font-size:1.2rem; font-weight:700;
+  }
+  .menu-item .txt b{ display:block; font-size:0.95rem; }
+  .menu-item .txt span{ display:block; font-size:0.78rem; opacity:0.7; }
+  .row{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .spread{ display:flex; justify-content:space-between; align-items:center; }
+  .toggle-row{ display:flex; justify-content:space-between; align-items:center; padding:8px 4px; font-size:0.85rem; }
+  .switch{ position:relative; width:42px; height:24px; background:#c9b896; border-radius:999px; cursor:pointer; flex:0 0 auto;}
+  .switch.on{ background:var(--accent-green); }
+  .switch .knob{ position:absolute; top:2px; left:2px; width:20px; height:20px; border-radius:999px; background:var(--paper); transition:left .15s ease; box-shadow:0 1px 3px var(--shadow);}
+  .switch.on .knob{ left:20px; }
+
+  /* ---------- Game screen ---------- */
+  .game-wrap{ flex:1; min-height:0; width:100%; max-width:720px; display:flex; flex-direction:column; align-items:center; gap:6px; color:var(--ink); }
+  .status-bar{ width:100%; display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:0.82rem; flex-wrap:wrap; }
+  .pill{ background:var(--panel); border-radius:999px; padding:5px 10px; font-weight:700; display:flex; align-items:center; gap:6px;}
+  .pill .dot{ width:12px; height:12px; border-radius:50%; display:inline-block; }
+  .dot.w{ background:var(--piece-w); border:1.5px solid var(--piece-w-edge); }
+  .dot.b{ background:var(--piece-b); border:1.5px solid var(--piece-b-edge); }
+  .board-holder{ flex:1 1 auto; min-height:0; width:100%; display:flex; align-items:center; justify-content:center; position:relative; }
+  svg.board{ width:min(94vw, 62dvh, 520px); height:min(94vw, 62dvh, 520px); touch-action:manipulation; }
+  .dame-board{
+    display:grid; grid-template-columns:repeat(8,1fr); grid-template-rows:repeat(8,1fr);
+    width:min(94vw, 62dvh, 520px); height:min(94vw, 62dvh, 520px);
+    border-radius:10px; overflow:hidden; box-shadow:0 4px 14px var(--shadow), inset 0 0 0 4px var(--wood-dark);
+  }
+  .dame-sq{ position:relative; display:flex; align-items:center; justify-content:center; }
+  .dame-sq.light{ background:var(--paper); }
+  .dame-sq.dark{ background:var(--wood-dark); }
+  .dame-sq.hint{ box-shadow: inset 0 0 0 3px var(--accent-gold); }
+  .dame-sq.selected{ box-shadow: inset 0 0 0 3px var(--accent-green); }
+  .dame-sq.forced{ box-shadow: inset 0 0 0 3px var(--accent-red); }
+  .piece-dame{
+    width:78%; height:78%; border-radius:50%; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; font-size:1.1rem; font-weight:900;
+    box-shadow:0 3px 5px var(--shadow), inset 0 2px 3px rgba(255,255,255,0.25);
+  }
+  .piece-dame.w{ background:var(--piece-w); color:var(--wood-dark); border:2px solid var(--piece-w-edge);}
+  .piece-dame.b{ background:var(--piece-b); color:var(--accent-gold); border:2px solid var(--piece-b-edge);}
+  .muehle-point{ cursor:pointer; }
+  .muehle-stone-w{ fill:var(--piece-w); stroke:var(--piece-w-edge); stroke-width:2; }
+  .muehle-stone-b{ fill:var(--piece-b); stroke:var(--piece-b-edge); stroke-width:2; }
+  .controls-row{ display:flex; gap:8px; width:100%; justify-content:center; flex-wrap:wrap; }
+
+  /* ---------- v0.1.3 b006: mittige Spielende-/Rätselende-Aktionskarte ---------- */
+  .end-card-layer{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    padding:14px; pointer-events:none; z-index:15;
+  }
+  .end-card{
+    pointer-events:auto;
+    background:var(--panel); color:var(--ink);
+    border:2px solid var(--accent-gold); border-radius:16px;
+    padding:14px 18px; max-width:92%;
+    box-shadow:0 10px 28px rgba(0,0,0,0.4);
+    display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center;
+    animation: endcardpop .22s cubic-bezier(.28,.85,.35,1.12);
+  }
+  .end-card .end-card-title{ margin:0; font-size:1.05rem; font-weight:800; }
+  .end-card .controls-row{ margin-top:2px; }
+  @keyframes endcardpop{ 0%{ transform:scale(0.85); opacity:0; } 100%{ transform:scale(1); opacity:1; } }
+  body.reduced-motion .end-card{ animation:none; }
+  .speech{
+    background:var(--panel); border-radius:12px; padding:8px 12px; font-size:0.82rem;
+    max-width:100%; text-align:center; min-height:1.4em;
+  }
+
+  /* overlays */
+  .overlay{
+    position:fixed; inset:0; background:rgba(20,13,8,0.55);
+    display:flex; align-items:center; justify-content:center; padding:16px; z-index:50;
+  }
+  .overlay .panel{
+    background:var(--panel); color:var(--ink); border-radius:18px; padding:18px; max-width:480px; width:100%;
+    max-height:90dvh; overflow-y:auto; box-shadow:0 10px 30px rgba(0,0,0,0.4); border:2px solid var(--parchment-dark);
+  }
+  .overlay h3{ margin-top:0; display:flex; align-items:center; gap:8px; }
+  .closeX{ float:right; background:var(--parchment-dark); color:var(--ink); border-radius:50%; width:30px; height:30px; padding:0; border:none; cursor:pointer; font-size:0.9rem; box-shadow:none; }
+  .ruleStep{ background:#fffaf1; border-left:4px solid var(--accent); border-radius:8px; padding:8px 10px; margin:8px 0; font-size:0.86rem; color:var(--ink); text-align:left; }
+  .ruleStep b{ color:var(--accent-strong); display:block; font-size:0.78rem; margin-bottom:2px; }
+  .rulesIntro{ display:flex; align-items:center; gap:10px; margin-bottom:6px; }
+  .rulesIntro .omaAvatar{ width:84px; height:84px; }
+  .rulesIntro p{ margin:0; font-size:0.84rem; }
+  pre.report{ background:#fff8ea; border-radius:10px; padding:10px; font-size:0.72rem; overflow-x:auto; white-space:pre-wrap;}
+  .hidden{ display:none !important; }
+  .mill-flash{ animation: flashmill 0.6s ease; }
+  @keyframes flashmill{ 0%{ filter:drop-shadow(0 0 0 var(--accent-gold)); } 50%{ filter:drop-shadow(0 0 10px var(--accent-gold)); } 100%{ filter:drop-shadow(0 0 0 var(--accent-gold)); } }
+
+  /* ---------- v0.1.1: organische Bewegung ---------- */
+  .ghost-stone{
+    position:fixed; border-radius:50%; pointer-events:none; z-index:60; box-sizing:border-box;
+    box-shadow:0 3px 6px var(--shadow);
+    transition: transform .32s cubic-bezier(.28,.85,.35,1.12), opacity .3s ease;
+  }
+  .ghost-stone.ghost-w{ background:var(--piece-w); border:2px solid var(--piece-w-edge); }
+  .ghost-stone.ghost-b{ background:var(--piece-b); border:2px solid var(--piece-b-edge); }
+  .landing-wiggle{ animation: landwiggle .32s ease; }
+  @keyframes landwiggle{ 0%{ transform:scale(0.82) rotate(-6deg);} 55%{ transform:scale(1.08) rotate(4deg);} 100%{ transform:scale(1) rotate(0deg);} }
+
+  /* ---------- v0.1.1: Kindermodus-Hervorhebungen ---------- */
+  .muehle-removable-ring{ fill:none; stroke:var(--accent-green); stroke-width:3; stroke-dasharray:4 3; }
+  .muehle-protected-ring{ fill:none; stroke:var(--wood-dark); stroke-width:2; opacity:0.55; }
+  .muehle-danger-ring{ fill:none; stroke:var(--accent-gold); stroke-width:3; stroke-dasharray:3 3; animation: dangerpulse 1.4s ease-in-out infinite; }
+  .dame-sq.danger{ box-shadow: inset 0 0 0 3px var(--accent-gold); animation: dangerpulse 1.4s ease-in-out infinite; }
+  @keyframes dangerpulse{ 0%,100%{ opacity:1;} 50%{ opacity:0.4;} }
+  body.reduced-motion .muehle-danger-ring, body.reduced-motion .dame-sq.danger{ animation:none; opacity:1; }
+
+  /* ---------- v0.1.1: Erna-Sprechblase statt alert() ---------- */
+  .erna-alert-overlay .panel{ text-align:center; }
+  .erna-alert-overlay .erna-face{ font-size:1.6rem; margin-bottom:4px; }
+  .erna-alert-overlay .omaAvatar{ width:88px; height:88px; margin:0 auto 4px; }
+
+  /* ---------- v0.1.2: Oma Erna als interaktives Maskottchen (Avatar-Badge) ---------- */
+  .omaPanel{
+    display:flex; align-items:center; gap:10px; width:100%; max-width:560px; margin:2px auto 0;
+    background:var(--panel); color:var(--ink); border:2px solid var(--parchment-dark); border-radius:14px;
+    padding:8px 12px; min-height:60px; box-shadow:0 2px 6px var(--shadow);
+  }
+  .omaAvatarWrap{ flex:0 0 auto; width:92px; height:92px; position:relative; }
+  .omaAvatar{
+    width:92px; height:92px; border-radius:50%; object-fit:cover; display:block;
+    border:3px solid var(--accent); background:var(--parchment-dark); box-shadow:0 2px 5px var(--shadow);
+  }
+  .omaAvatar.idle{ animation: omaBreathe 3.2s ease-in-out infinite; }
+  @keyframes omaBreathe{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.035); } }
+  .omaAvatar.speaking{ animation: omaSpeakPulse .9s ease-in-out infinite; border-color:var(--accent-strong); }
+  @keyframes omaSpeakPulse{ 0%,100%{ box-shadow:0 0 0 0 var(--accent-soft); } 50%{ box-shadow:0 0 0 7px rgba(217,143,59,0); } }
+  .omaAvatar.react_good{ animation: omaGoodPop .6s ease; border-color:var(--good); }
+  @keyframes omaGoodPop{ 0%{ transform:scale(1); } 35%{ transform:scale(1.18) rotate(-4deg); } 65%{ transform:scale(.97) rotate(3deg); } 100%{ transform:scale(1) rotate(0); } }
+  .omaAvatar.react_clumsy{ animation: omaClumsyShake .5s ease; border-color:var(--bad); }
+  @keyframes omaClumsyShake{
+    0%,100%{ transform:translateX(0); } 20%{ transform:translateX(-5px) rotate(-3deg); }
+    40%{ transform:translateX(4px) rotate(2deg); } 60%{ transform:translateX(-3px) rotate(-2deg); } 80%{ transform:translateX(2px) rotate(1deg); }
+  }
+  .omaBubble{ flex:1; font-size:0.84rem; min-height:1.3em; line-height:1.32; transition:opacity .6s ease; opacity:1; }
+  .omaBubble.fade-out{ opacity:0; }
+  body.reduced-motion .omaAvatar{ animation:none !important; }
+
+  /* ---------- v0.1.3: Gegnerstaerke-Regler (neutral, 0-10) ---------- */
+  .skillPanel{ width:100%; }
+  .skillPanelHead{ display:flex; justify-content:space-between; align-items:baseline; font-size:0.85rem; font-weight:700; margin-bottom:2px; }
+  .skillPanelHead span:last-child{ font-weight:600; opacity:0.8; font-size:0.8rem; }
+  .skillPanel input[type=range]{ width:100%; margin:4px 0 2px 0; accent-color:var(--accent); touch-action:manipulation; }
+  .skillHint{ font-size:0.74rem; opacity:0.7; min-height:1.1em; }
+
+  /* ---------- v0.1.3: echter Lautstaerkeregler 0-100% ---------- */
+  .volumeRow{ display:flex; align-items:center; gap:10px; padding:8px 4px; }
+  .volumeRow span.lbl{ font-size:0.85rem; flex-shrink:0; }
+  .volumeRow input[type=range]{ flex:1; accent-color:var(--accent); touch-action:manipulation; }
+  .volumeRow span.val{ font-size:0.78rem; font-weight:700; width:2.6em; text-align:right; flex-shrink:0; }
+
+  /* ---------- v0.1.3: faires, einmaliges Zurücknehmen ---------- */
+  .undo-panel p{ margin:4px 0; }
+  .undo-panel .row{ justify-content:center; gap:10px; margin-top:12px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+'use strict';
+/* =========================================================================
+   MÜHLE & DAME DUO — Wooptastic Entertainment
+   Bernhard Stiegler / Wooptastic Entertainment
+   Single-File HTML5 Prototyp v0.1.3 b005 — 100% offline, 0% Werbung/MTX/Tracker
+   Wooptastic Classic-Baukasten-Standard (Anthrazit-Edition): einheitliche
+   Topbar (← Menü · Titel+Icon+Status · ❓ Regeln / 💡 Tipp / 🔊 Ton / ↻ Neu /
+   ⚙ Einstellungen), Oma Erna als alleiniger, großer interaktiver Avatar-Coach
+   (oma_erna_avatar.jpg, 92px Avatar-Badge/84-88px in Overlays, komprimiert auf
+   160x160px ~9KB, CSS-Zustandsanimationen idle/speaking/react_good/
+   react_clumsy, weicher WebAudio-Ton statt Sprachaufnahme), 30-Sekunden-
+   Regel-Coach beim Erststart/❓, Spruch-Leiste mit sanftem Auto-Ausblenden
+   (3.8s), pointerdown-Steuerung für Brett, Menüs und Buttons.
+   Inkrementelles Update ggü. v0.1.2 b003 (Ponytail-Prinzip, Engines & je 10
+   Puzzles unangetastet):
+     1) Kindermodus (Entdecker) mit sanfter Fehlertoleranz im Rätselmodus,
+        Mühlenschutz-Hervorhebung und freiwilligem Gefahren-Tipp
+     2) Organische Zug-Animationen (Gleiten/Sprung-Bogen/Lande-Wiggle),
+        abschaltbar über reducedMotion; Erna-Sprechblase statt alert()
+     3) VoiceBank-Modul (16 Slots, 100% offline, blockfreier Fallback)
+     4) Anthrazit-Topbar-Standard, Oma Erna als Avatar-Badge mit
+        Zustandsanimationen, Regel-Coach-Overlay, Einstellungen als Overlay
+        statt eigener Bildschirm, Spruch-Leiste blendet automatisch aus
+     5) v0.1.2 b004: Oma Erna von 50px auf 84-96px vergrößert (einziger
+        Charakter, überall), Avatar sauber auf 160x160px/~9KB komprimiert
+        eingebettet, react_clumsy-Namensstandard, komplette Umstellung der
+        Steuerung (Brett, Menüs, Topbar, Settings) von click auf pointerdown
+     6) NEU v0.1.3 b005 (WOOP-CHESS-Qualitätsstandard): sauberes Deselektieren
+        bei erneutem Klick auf dieselbe Figur/Auswahl sowie klare Mühle-/
+        Schlag-/Zugmöglichkeiten-Hervorhebung bestätigt/unverändert; echter
+        Lautstärkeregler (0-100%) zusätzlich zum Ton-Mute-Schalter, wirkt auf
+        Töne & VoiceBank-Clips gleichermaßen; neutrale „Gegnerstärke" (Stufe
+        0-10, je Spiel getrennt im Untermenü einstellbar) ersetzt die stille
+        Sieg/Niederlage-Anpassung; faires, einmaliges Zurücknehmen im freien
+        Spiel gegen Oma Erna mit „Nein, passt!"-Rückfrage-Overlay — ein Klick
+        aufs Brett/eine Figur deckt sich mit dem Overlay-Hintergrund und
+        bricht die Rückfrage damit sofort ab, ganz ohne Sonderfall-Code in
+        den Klick-Handlern. Mühle-/Dame-Engines und alle 20 Puzzles bleiben
+        unangetastet (Ponytail-Prinzip).
+   ========================================================================= */
+
+/* ===================== v0.1.1 KILL-SWITCHES ===================== */
+// Jedes Zusatz-Modul besitzt einen eigenen, sofort wirksamen Aus-Schalter.
+// false => Verhalten fällt auf den Stand v0.1.0 b001 zurück.
+const FLAGS = {
+  kindermodusModule: true,  // Kindermodus-UI, Mühlenschutz-Anzeige, Gefahren-Tipp
+  animationModule: true,    // Gleit-/Sprung-/Wiggle-Animationen (sonst: sofort-Render wie v0.1.0)
+  voiceBankModule: true,    // VoiceBank-Audioausgabe (sonst: nur Text-Sprechblasen wie v0.1.0)
+};
+
+/* ===================== MÜHLE ENGINE ===================== */
+
+const MUEHLE_COORDS = [
+  [0,0],[0,3],[0,6],
+  [1,1],[1,3],[1,5],
+  [2,2],[2,3],[2,4],
+  [3,0],[3,1],[3,2],[3,4],[3,5],[3,6],
+  [4,2],[4,3],[4,4],
+  [5,1],[5,3],[5,5],
+  [6,0],[6,3],[6,6]
+];
+
+const MUEHLE_ADJ = [
+  [9,1],[0,2,4],[1,14],[10,4],[1,7,3,5],[4,13],[11,7],[4,6,8],[7,12],
+  [0,21,10],[9,11,3],[10,6,15],[8,17,13],[5,12,14],[2,13,23],[11,16],
+  [15,17,19],[12,16],[3,19],[16,18,20,22],[13,19],[9,22],[21,23,19],[14,22]
+];
+
+const MUEHLE_MILLS = [
+  [0,9,21],[1,4,7],[16,19,22],[2,14,23],
+  [3,10,18],[6,11,15],[8,12,17],[5,13,20],
+  [0,1,2],[9,10,11],[12,13,14],[21,22,23],
+  [3,4,5],[6,7,8],[15,16,17],[18,19,20]
+];
+
+function muehleCreateState(){
+  return {
+    board: Array(24).fill(null),
+    phase: 'placing',
+    turn: 'w',
+    toPlace: {w:9,b:9},
+    onBoard: {w:0,b:0},
+    mustRemove: false,
+    winner: null,
+    history: []
+  };
+}
+function muehleFormsMill(board, idx, color){
+  return MUEHLE_MILLS.some(m => m.includes(idx) && m.every(p => board[p]===color));
+}
+function muehleAllInMills(board, color){
+  const pts = [];
+  for(let i=0;i<24;i++) if(board[i]===color) pts.push(i);
+  if(pts.length===0) return false;
+  return pts.every(p => MUEHLE_MILLS.some(m => m.includes(p) && m.every(q => board[q]===color)));
+}
+function muehleCanRemove(board, idx, color){
+  if(board[idx]!==color) return false;
+  const inMill = MUEHLE_MILLS.some(m => m.includes(idx) && m.every(p => board[p]===color));
+  if(inMill && !muehleAllInMills(board, color)) return false;
+  return true;
+}
+// v0.1.1: klare Trennung entfernbarer vs. geschützter Mühlensteine (für Kindermodus-Anzeige & Tests)
+function muehleRemovableTargets(board, color){
+  const out = [];
+  for(let i=0;i<24;i++) if(board[i]===color && muehleCanRemove(board,i,color)) out.push(i);
+  return out;
+}
+function muehleProtectedTargets(board, color){
+  const out = [];
+  for(let i=0;i<24;i++) if(board[i]===color && !muehleCanRemove(board,i,color)) out.push(i);
+  return out;
+}
+function muehleCanFly(state, color){ return state.phase==='moving' && state.onBoard[color]===3; }
+function muehleLegalMoves(state, color){
+  const moves = [];
+  if(state.phase==='placing'){
+    for(let i=0;i<24;i++) if(!state.board[i]) moves.push([null,i]);
+    return moves;
+  }
+  const fly = muehleCanFly(state, color);
+  for(let i=0;i<24;i++){
+    if(state.board[i]!==color) continue;
+    const targets = fly ? [...Array(24).keys()].filter(j=>!state.board[j]) : MUEHLE_ADJ[i].filter(j=>!state.board[j]);
+    for(const j of targets) moves.push([i,j]);
+  }
+  return moves;
+}
+function muehleCheckWin(state){
+  if(state.phase!=='moving') return;
+  const opp = state.turn==='w' ? 'b' : 'w';
+  if(state.onBoard[opp] < 3){ state.winner = state.turn; return; }
+  if(muehleLegalMoves(state, opp).length===0){ state.winner = state.turn; }
+}
+function muehleEndTurn(state){
+  if(state.phase==='placing' && state.toPlace.w===0 && state.toPlace.b===0) state.phase = 'moving';
+  state.turn = state.turn==='w' ? 'b' : 'w';
+}
+function muehlePlace(state, idx){
+  if(state.winner || state.mustRemove) return false;
+  if(state.phase!=='placing' || state.board[idx]) return false;
+  const color = state.turn;
+  state.board[idx] = color;
+  state.toPlace[color]--;
+  state.onBoard[color]++;
+  state.history.push({type:'place', idx, color});
+  if(muehleFormsMill(state.board, idx, color)) state.mustRemove = true;
+  else muehleEndTurn(state);
+  return true;
+}
+function muehleMove(state, from, to){
+  if(state.winner || state.mustRemove) return false;
+  if(state.phase!=='moving') return false;
+  const color = state.turn;
+  if(state.board[from]!==color || state.board[to]) return false;
+  const fly = muehleCanFly(state, color);
+  const allowed = fly ? true : MUEHLE_ADJ[from].includes(to);
+  if(!allowed) return false;
+  state.board[to] = color;
+  state.board[from] = null;
+  state.history.push({type:'move', from, to, color});
+  if(muehleFormsMill(state.board, to, color)) state.mustRemove = true;
+  else { muehleCheckWin(state); if(!state.winner) muehleEndTurn(state); }
+  return true;
+}
+function muehleRemove(state, idx){
+  if(!state.mustRemove) return false;
+  const opp = state.turn==='w' ? 'b' : 'w';
+  if(!muehleCanRemove(state.board, idx, opp)) return false;
+  state.board[idx] = null;
+  state.onBoard[opp]--;
+  state.mustRemove = false;
+  state.history.push({type:'remove', idx, color:opp});
+  muehleCheckWin(state);
+  if(!state.winner) muehleEndTurn(state);
+  return true;
+}
+
+/* ===================== DAME ENGINE ===================== */
+
+function dameCreateBoard(){
+  const b = Array(64).fill(null);
+  for(let r=0;r<3;r++) for(let c=0;c<8;c++) if((r+c)%2===1) b[r*8+c] = {color:'w', king:false};
+  for(let r=5;r<8;r++) for(let c=0;c<8;c++) if((r+c)%2===1) b[r*8+c] = {color:'b', king:false};
+  return b;
+}
+function dameRC(i){ return [Math.floor(i/8), i%8]; }
+function dameIdx(r,c){ return r*8+c; }
+function dameInB(r,c){ return r>=0 && r<8 && c>=0 && c<8; }
+function dameSimpleMoves(board, i){
+  const p = board[i]; if(!p) return [];
+  const [r,c] = dameRC(i);
+  const moves = [];
+  if(p.king){
+    for(const [dr,dc] of [[-1,-1],[-1,1],[1,-1],[1,1]]){
+      let nr=r+dr, nc=c+dc;
+      while(dameInB(nr,nc) && !board[dameIdx(nr,nc)]){ moves.push(dameIdx(nr,nc)); nr+=dr; nc+=dc; }
+    }
+  } else {
+    const dirs = p.color==='w' ? [[1,-1],[1,1]] : [[-1,-1],[-1,1]];
+    for(const [dr,dc] of dirs){
+      const nr=r+dr, nc=c+dc;
+      if(dameInB(nr,nc) && !board[dameIdx(nr,nc)]) moves.push(dameIdx(nr,nc));
+    }
+  }
+  return moves;
+}
+function dameCaptureOptions(board, i){
+  const p = board[i]; if(!p) return [];
+  const [r,c] = dameRC(i);
+  const results = [];
+  if(p.king){
+    for(const [dr,dc] of [[-1,-1],[-1,1],[1,-1],[1,1]]){
+      let nr=r+dr, nc=c+dc, seenEnemy=null;
+      while(dameInB(nr,nc)){
+        const cell = board[dameIdx(nr,nc)];
+        if(!cell){ if(seenEnemy!==null) results.push({to:dameIdx(nr,nc), captured:seenEnemy}); nr+=dr; nc+=dc; continue; }
+        if(cell.color===p.color) break;
+        if(seenEnemy!==null) break;
+        seenEnemy = dameIdx(nr,nc);
+        nr+=dr; nc+=dc;
+      }
+    }
+  } else {
+    for(const [dr,dc] of [[-1,-1],[-1,1],[1,-1],[1,1]]){
+      const mr=r+dr, mc=c+dc, lr=r+2*dr, lc=c+2*dc;
+      if(dameInB(lr,lc) && dameInB(mr,mc)){
+        const mid = board[dameIdx(mr,mc)];
+        if(mid && mid.color!==p.color && !board[dameIdx(lr,lc)]) results.push({to:dameIdx(lr,lc), captured: dameIdx(mr,mc)});
+      }
+    }
+  }
+  return results;
+}
+function dameWouldPromote(piece, toIdx){
+  if(piece.king) return false;
+  const [r] = dameRC(toIdx);
+  return (piece.color==='w' && r===7) || (piece.color==='b' && r===0);
+}
+function dameAllCaptureSequences(board, i, path, captured){
+  path = path || []; captured = captured || [];
+  const opts = dameCaptureOptions(board, i);
+  if(opts.length===0){
+    if(path.length===0) return [];
+    return [{from: path[0].from, finalTo: i, path: path.slice(), captured: captured.slice()}];
+  }
+  let out = [];
+  for(const opt of opts){
+    const b2 = board.slice();
+    const piece = b2[i];
+    b2[i] = null; b2[opt.captured] = null;
+    const promotes = dameWouldPromote(piece, opt.to);
+    b2[opt.to] = {color:piece.color, king: piece.king || promotes};
+    const nextPath = path.concat([{from:i, to:opt.to}]);
+    const nextCaptured = captured.concat([opt.captured]);
+    if(promotes) out.push({from:nextPath[0].from, finalTo: opt.to, path: nextPath, captured: nextCaptured});
+    else out = out.concat(dameAllCaptureSequences(b2, opt.to, nextPath, nextCaptured));
+  }
+  return out;
+}
+function dameAllCaptures(board, color){
+  let all = [];
+  for(let i=0;i<64;i++) if(board[i] && board[i].color===color) all = all.concat(dameAllCaptureSequences(board, i));
+  return all;
+}
+function dameAllSimpleMoves(board, color){
+  let all = [];
+  for(let i=0;i<64;i++) if(board[i] && board[i].color===color) for(const to of dameSimpleMoves(board,i)) all.push({from:i, to});
+  return all;
+}
+function dameLegalMoves(board, color){
+  const caps = dameAllCaptures(board, color);
+  if(caps.length>0) return {forced:true, moves:caps};
+  return {forced:false, moves:dameAllSimpleMoves(board, color)};
+}
+function dameCreateState(){
+  return { board: dameCreateBoard(), turn: 'w', winner: null, history: [] };
+}
+function dameApplySimpleMove(state, from, to){
+  const board = state.board;
+  const p = board[from];
+  if(!p || p.color!==state.turn) return false;
+  const legal = dameLegalMoves(board, state.turn);
+  if(legal.forced) return false;
+  if(!dameSimpleMoves(board, from).includes(to)) return false;
+  board[to] = {color:p.color, king: p.king || dameWouldPromote(p, to)};
+  board[from] = null;
+  state.history.push({type:'move', from, to, color:p.color});
+  dameEndTurn(state);
+  return true;
+}
+function dameApplyJumpStep(state, from, to){
+  const board = state.board;
+  const p = board[from];
+  if(!p || p.color!==state.turn) return null;
+  const opts = dameCaptureOptions(board, from);
+  const opt = opts.find(o=>o.to===to);
+  if(!opt) return null;
+  board[from] = null;
+  board[opt.captured] = null;
+  const promotes = dameWouldPromote(p, to);
+  board[to] = {color:p.color, king: p.king || promotes};
+  state.history.push({type:'capture', from, to, color:p.color, captured:opt.captured});
+  if(promotes){ dameEndTurn(state); return {continued:false, promoted:true}; }
+  const more = dameCaptureOptions(board, to);
+  if(more.length>0) return {continued:true, promoted:false};
+  dameEndTurn(state);
+  return {continued:false, promoted:false};
+}
+function dameCountPieces(board, color){
+  let n=0; for(let i=0;i<64;i++) if(board[i] && board[i].color===color) n++;
+  return n;
+}
+function dameEndTurn(state){
+  const opp = state.turn==='w' ? 'b' : 'w';
+  if(dameCountPieces(state.board, opp)===0){ state.winner = state.turn; return; }
+  const legal = dameLegalMoves(state.board, opp);
+  if(legal.moves.length===0){ state.winner = state.turn; return; }
+  state.turn = opp;
+}
+
+/* ===================== PUZZLE DATEN ===================== */
+
+function mkMuehleBoard(setup){
+  const b = Array(24).fill(null);
+  for(const [color,pts] of Object.entries(setup)) for(const p of pts) b[p]=color;
+  return b;
+}
+function countColors(b, len){
+  const c = {w:0,b:0};
+  for(let i=0;i<len;i++) if(b[i] && (b[i]==='w'||b[i]==='b'||b[i].color)) {
+    const col = b[i].color || b[i];
+    c[col]++;
+  }
+  return c;
+}
+
+const MUEHLE_PUZZLES = [
+  { id:'MP1', kind:'bauen', w:[0,9,22,2], b:[], solve:[22,21], hint:'Schau dir die linke Außenlinie an: zwei Steine stehen schon, der dritte Punkt ist frei und von oben erreichbar.' },
+  { id:'MP2', kind:'bauen', w:[1,4,8,14], b:[], solve:[8,7], hint:'Die mittlere Querlinie braucht nur noch den mittleren Punkt — ein Stein steht direkt daneben.' },
+  { id:'MP3', kind:'bauen', w:[16,22,18,0], b:[], solve:[18,19], hint:'Rechts innen fehlt der Mittelpunkt einer Linie. Ein Stein kann von der Kreuzung aus dorthin ziehen.' },
+  { id:'MP4', kind:'bauen', w:[2,23,13,9], b:[], solve:[13,14], hint:'Unten rechts ist eine Linie fast voll. Der fehlende Punkt liegt zwischen zwei besetzten Ecken.' },
+  { id:'MP5', kind:'bauen', w:[3,18,9,2], b:[], solve:[9,10], hint:'Oben links fehlt die Mitte einer Linie — ein Stein ist direkt verbunden.' },
+  { id:'MP6', kind:'entschaerfen', w:[1], b:[9,21], solve:[1,0], hint:'Dein Gegner braucht nur noch eine Ecke oben links. Besetze genau diesen Punkt.' },
+  { id:'MP7', kind:'entschaerfen', w:[2], b:[4,7], solve:[2,1], hint:'Die mittlere Querlinie links droht — blockiere den letzten freien Punkt.' },
+  { id:'MP8', kind:'entschaerfen', w:[20], b:[16,22], solve:[20,19], hint:'Rechts innen fehlt dem Gegner nur die Mitte. Zieh dorthin, bevor er es kann.' },
+  { id:'MP9', kind:'entschaerfen', w:[10], b:[6,15], solve:[10,11], hint:'Zwei gegnerische Ecken stehen schon bereit — besetze die Mitte dazwischen.' },
+  { id:'MP10', kind:'entschaerfen', w:[13], b:[8,17], solve:[13,12], hint:'Unten links droht eine Zwickmühle. Der freie Punkt liegt direkt neben deinem Stein.' },
+];
+
+const I = dameIdx;
+const DAME_PUZZLES = [
+  { id:'DP1', w:[[2,0,false]], b:[[3,1],[5,3]], solve:[[I(2,0),I(4,2)],[I(4,2),I(6,4)]], hint:'Ein Sprung reicht nicht — nach der ersten Landung wartet direkt der nächste Gegner in gerader Linie.' },
+  { id:'DP2', w:[[2,2,false]], b:[[3,3],[5,5]], solve:[[I(2,2),I(4,4)],[I(4,4),I(6,6)]], hint:'Beide Gegner stehen auf derselben Diagonale — spring zweimal in dieselbe Richtung.' },
+  { id:'DP3', w:[[2,7,false]], b:[[3,6],[5,4]], solve:[[I(2,7),I(4,5)],[I(4,5),I(6,3)]], hint:'Von rechts nach links: zwei Sprünge auf derselben Diagonale.' },
+  { id:'DP4', w:[[0,2,false]], b:[[1,3],[3,5]], solve:[[I(0,2),I(2,4)],[I(2,4),I(4,6)]], hint:'Von der obersten Reihe aus führt eine Diagonale direkt zu zwei Gegnern hintereinander.' },
+  { id:'DP5', w:[[1,1,false]], b:[[2,2],[4,4],[6,6]], solve:[[I(1,1),I(3,3)],[I(3,3),I(5,5)],[I(5,5),I(7,7)]], hint:'Eine lange Diagonale mit drei Gegnern — der letzte Sprung verwandelt deinen Stein in eine Dame.' },
+  { id:'DP6', w:[[0,0,true]], b:[[2,2],[4,2]], solve:[[I(0,0),I(3,3)],[I(3,3),I(5,1)]], hint:'Deine Dame darf nach dem ersten Sprung die Richtung wechseln und weit fliegen.' },
+  { id:'DP7', w:[[1,5,false]], b:[[2,4],[4,4]], solve:[[I(1,5),I(3,3)],[I(3,3),I(5,5)]], hint:'Erst nach links-unten springen, dann die Richtung wechseln.' },
+  { id:'DP8', w:[[0,4,false]], b:[[1,5],[3,5]], solve:[[I(0,4),I(2,6)],[I(2,6),I(4,4)]], hint:'Nach dem ersten Sprung liegt der zweite Gegner schräg auf der anderen Seite.' },
+  { id:'DP9', w:[[4,4,false]], b:[[3,3],[1,1]], solve:[[I(4,4),I(2,2)],[I(2,2),I(0,0)]], hint:'Steine dürfen auch rückwärts schlagen — beide Gegner liegen hinter dir.' },
+  { id:'DP10', w:[[0,2,false]], b:[[1,3],[3,3],[5,3]], solve:[[I(0,2),I(2,4)],[I(2,4),I(4,2)],[I(4,2),I(6,4)]], hint:'Ein Zickzack-Weg mit drei Sprüngen — die Richtung wechselt zweimal.' },
+];
+
+/* ===================== APP STATE & STORAGE ===================== */
+
+const STORAGE_KEY = 'wooptastic_muehle_dame_duo_v1';
+
+function loadStore(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return defaultStore();
+    const parsed = JSON.parse(raw);
+    return Object.assign(defaultStore(), parsed);
+  } catch(e){ return defaultStore(); }
+}
+function defaultStore(){
+  return {
+    version:1,
+    settings:{ sound:true, volume:75, comments:true, schlagpflichtHilfe:true, kindermodus:false, reducedMotion:false, voiceMuted:false, rulesSeen:false, skillMuehle:5, skillDame:5 },
+    stats:{
+      muehle:{playerWins:0, aiWins:0, puzzlesSolved:{}},
+      dame:{playerWins:0, aiWins:0, puzzlesSolved:{}}
+    }
+  };
+}
+function saveStore(store){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); } catch(e){ /* best effort */ }
+}
+let STORE = loadStore();
+
+/* ===================== AUDIO (WebAudio, ohne Dateien) ===================== */
+
+let audioCtx = null;
+function getAudioCtx(){
+  if(!audioCtx){
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if(AC) audioCtx = new AC();
+  }
+  return audioCtx;
+}
+function playTone(freq, dur, type, gainVal){
+  if(!STORE.settings.sound) return;
+  const ctx = getAudioCtx();
+  if(!ctx) return;
+  if(ctx.state==='suspended') ctx.resume();
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type || 'sine';
+  osc.frequency.value = freq;
+  // v0.1.3: echter Lautstaerkeregler (0-100%) statt reinem an/aus
+  const volFactor = Math.max(0, Math.min(1, (STORE.settings.volume!==undefined ? STORE.settings.volume : 75) / 100));
+  gain.gain.value = (gainVal!==undefined ? gainVal : 0.08) * volFactor;
+  osc.connect(gain); gain.connect(ctx.destination);
+  const now = ctx.currentTime;
+  gain.gain.setValueAtTime(gain.gain.value, now);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now+dur);
+  osc.start(now);
+  osc.stop(now+dur+0.02);
+}
+const SND = {
+  place: ()=>playTone(520,0.12,'sine'),
+  move: ()=>playTone(420,0.1,'sine'),
+  capture: ()=>{ playTone(300,0.09,'triangle'); setTimeout(()=>playTone(240,0.09,'triangle'),70); },
+  mill: ()=>{ playTone(660,0.14,'sawtooth',0.06); setTimeout(()=>playTone(880,0.18,'sawtooth',0.06),90); },
+  win: ()=>{ [523,659,784,1046].forEach((f,i)=>setTimeout(()=>playTone(f,0.22,'sine'),i*110)); },
+  lose: ()=>{ [440,392,330].forEach((f,i)=>setTimeout(()=>playTone(f,0.22,'sine'),i*120)); },
+  click: ()=>playTone(700,0.05,'square',0.04),
+  solved: ()=>{ [660,880,1100].forEach((f,i)=>setTimeout(()=>playTone(f,0.16,'sine'),i*90)); },
+  // v0.1.2: weicher, kurzer Ton, wenn Oma Erna zu sprechen beginnt (kein Audio-Sample noetig)
+  ernaChime: ()=>playTone(880,0.07,'sine',0.045),
+};
+
+/* ===================== KOMMENTARE "OMA ERNA" ===================== */
+
+const ERNA_LINES = {
+  greet: ['Na, mein Schätzchen, dann woll’n wir mal.', 'Setz dich bequem hin, ich hab’ schon den Tee gerichtet.', 'Ach, wie schön, eine Partie mit dir!'],
+  playerMill: ['Oh, fein gemacht, das war eine hübsche Mühle!', 'Na, da hast du mir aber eine Freude gemacht — äh, mir nicht, aber trotzdem schön!', 'Das saß! Respekt, mein Kind.'],
+  aiMill: ['Ups, da hat sich wohl eine kleine Mühle eingeschlichen.', 'Oh, wie ist denn das passiert? Reiner Zufall, bestimmt.', 'Na schau an, das Glück war mal auf meiner Seite.'],
+  playerCapture: ['Schöner Sprung, mein Schätzchen!', 'Da ist ja gleich ein ganzes Stück vom Brett verschwunden!', 'Donnerwetter, so schnell kann man gar nicht gucken.'],
+  aiCapture: ['Oh, das war wohl ein Versehen von mir.', 'Na, manchmal trifft man eben zufällig.', 'Entschuldige, mein Schätzchen, das musste wohl sein.'],
+  playerWin: ['Verdient gewonnen, du machst das wirklich gut!', 'Bravo! Beim nächsten Mal bin ich aber wieder wacher.', 'Das war eine runde Sache, Hut ab!'],
+  aiWin: ['Na sowas, das war wohl mein Tag heute.', 'Macht nichts, beim nächsten Mal gewinnst sicher du!', 'Ich hol uns erstmal einen Tee, das war knapp.'],
+  idle: ['Nimm dir Zeit, ich hab’s nicht eilig.', 'Schöner Zug wäre jetzt bestimmt drin.', 'Ich freu mich einfach, dass du da bist.'],
+  // v0.1.1 Kindermodus: sanftes Ermutigungs-Feedback statt hartem Sofort-Reset bei einem Fehlzug
+  puzzleTry: ['Fast, mein Schätzchen — versuch’s gleich noch einmal.', 'Kein Problem, so lernt man das am allerbesten.', 'Guter Gedanke! Schau noch mal ganz genau hin.'],
+  // v0.1.3: faires, einmaliges Zurücknehmen — Oma Erna nimmt es gelassen
+  undo: ['Na klar, nimm ihn ruhig zurück, mein Schätzchen — so lernt man am besten.', 'Kein Problem, Versuch macht klug!', 'Alles gut, ich hol mir derweil noch ein Tässchen Tee.'],
+};
+function ernaSay(key){
+  if(!STORE.settings.comments) return '';
+  const arr = ERNA_LINES[key];
+  if(!arr) return '';
+  return arr[Math.floor(Math.random()*arr.length)];
+}
+
+/* ===================== v0.1.1: VOICEBANK (100% offline) ===================== */
+// 16 Slots greet_01..draw_02 — audio:'' ist der Auslieferungszustand und bereit für
+// Bernhards lokale Data-URIs. Kill-Switch: FLAGS.voiceBankModule.
+const VoiceBank = {
+  slots: {
+    greet_01:{audio:''}, greet_02:{audio:''},
+    playerMill_01:{audio:''}, playerMill_02:{audio:''},
+    aiMill_01:{audio:''}, aiMill_02:{audio:''},
+    playerCapture_01:{audio:''}, playerCapture_02:{audio:''},
+    aiCapture_01:{audio:''}, aiCapture_02:{audio:''},
+    playerWin_01:{audio:''}, playerWin_02:{audio:''},
+    aiWin_01:{audio:''}, aiWin_02:{audio:''},
+    draw_01:{audio:''}, draw_02:{audio:''},
+  },
+  play(category){
+    if(!FLAGS.voiceBankModule) return;           // Kill-Switch
+    if(STORE.settings.voiceMuted) return;         // Mute-Schalter
+    if(!STORE.settings.sound) return;
+    const a = this.slots[category+'_01'], b = this.slots[category+'_02'];
+    if(!a && !b) return; // unbekannte Kategorie: blockfreier Fallback, kein Fehler
+    const candidates = [a,b].filter(s => s && s.audio);
+    if(candidates.length===0) return; // blockfreier Fallback: keine Audiodatei hinterlegt, Textsprechblase reicht
+    const slot = candidates[Math.floor(Math.random()*candidates.length)];
+    try{
+      const el = new Audio(slot.audio);
+      el.playbackRate = 0.95 + Math.random()*0.10; // Streuung 0.95–1.05
+      // v0.1.3: gleicher Lautstaerkeregler wie bei den Toenen
+      el.volume = Math.max(0, Math.min(1, (STORE.settings.volume!==undefined ? STORE.settings.volume : 75) / 100));
+      el.play().catch(()=>{ /* blockfreier Fallback bei Abspielfehlern */ });
+    } catch(e){ /* blockfreier Fallback */ }
+  }
+};
+/* ===================== v0.1.2: OMA ERNA AVATAR-BADGE ===================== */
+// Oma_erna_avatar.jpg liegt neben dieser Datei im selben Ordner und wurde als
+// Data-URI eingebettet (100% offline, keine externen Dateien/CDNs noetig).
+// Sauberer Fallback: falls das Bild je nicht laedt, springt ein gezeichnetes
+// Platzhalter-Icon ein (kein kaputtes Bild-Symbol).
+const OMA_AVATAR_SRC = 'data:image/jpeg;base64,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';
+const OMA_AVATAR_FALLBACK = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">' +
+  '<circle cx="50" cy="50" r="48" fill="#e8d9c0"/>' +
+  '<text x="50" y="66" font-size="52" text-anchor="middle">👵</text></svg>'
+);
+
+// Reaktions-Zustand des Avatars: idle | speaking | react_good | react_clumsy
+let omaRevertTimer = null;
+function setOmaReaction(kind, ms){
+  UI.omaState = kind;
+  clearTimeout(omaRevertTimer);
+  omaRevertTimer = setTimeout(()=>{ UI.omaState = 'idle'; renderOmaPanelsOnly(); }, ms || 1100);
+}
+// Aktualisiert nur das Avatar-Badge/die Sprechblase im DOM (ohne kompletten Re-Render),
+// damit ein spaeter Zustands-Rueckfall (z.B. react_good -> idle) laufende Interaktionen
+// nicht unterbricht. Faellt sanft auf einen vollen render() zurueck, falls kein Badge im DOM ist.
+function renderOmaPanelsOnly(){
+  const imgs = document.querySelectorAll('.omaPanel .omaAvatar');
+  if(imgs.length===0){ return; }
+  imgs.forEach(img=>{ img.className = 'omaAvatar ' + (UI.omaState||'idle'); });
+}
+
+// Reaktions-Zuordnung je Kommentar-Kategorie (aus Sicht des menschlichen Spielers)
+const OMA_REACTION_MAP = {
+  greet:'speaking', idle:'speaking',
+  playerMill:'react_good', playerCapture:'react_good', playerWin:'react_good',
+  aiMill:'react_clumsy', aiCapture:'react_clumsy', aiWin:'react_clumsy',
+  puzzleTry:'react_clumsy',
+  undo:'speaking',
+};
+
+// Zeit, nach der die Spruch-Leiste automatisch sanft ausblendet (Opacity, kein Layout-Sprung)
+const OMA_BUBBLE_HIDE_MS = 3800;
+let omaBubbleTimer = null;
+let omaBubbleGen = 0;
+function omaResetBubbleTimer(){
+  UI.ernaFaded = false;
+  clearTimeout(omaBubbleTimer);
+  omaBubbleGen++;
+  const myGen = omaBubbleGen;
+  omaBubbleTimer = setTimeout(()=>{
+    if(myGen!==omaBubbleGen) return;
+    UI.ernaFaded = true;
+    const bubbles = document.querySelectorAll('.omaPanel .omaBubble');
+    if(bubbles.length>0) bubbles.forEach(b=>b.classList.add('fade-out'));
+  }, OMA_BUBBLE_HIDE_MS);
+}
+
+function ernaSpeak(key){
+  const text = ernaSay(key);
+  UI.erna = text;
+  VoiceBank.play(key);
+  if(text){
+    SND.ernaChime();
+    omaResetBubbleTimer();
+    setOmaReaction(OMA_REACTION_MAP[key] || 'speaking', (OMA_REACTION_MAP[key]==='speaking') ? 1400 : 900);
+  }
+  return text;
+}
+// v0.1.2: gleiche Sprechblasen-/Avatar-Mechanik fuer das Kindermodus-Rätsel-Feedback
+// (bisher direkt per ernaSay() gesetzt, ohne Avatar-Reaktion/Auto-Ausblenden)
+function ernaSpeakPuzzleFeedback(key){
+  const text = ernaSay(key) || 'Versuch’s gleich noch mal, du schaffst das!';
+  UI.puzzleFeedback = text;
+  omaResetBubbleTimer();
+  setOmaReaction('react_clumsy', 900);
+  return text;
+}
+
+// Baut das wiederverwendbare Oma-Erna-Panel (Avatar-Badge + Sprechblase) fuer alle Bildschirme.
+function renderOmaPanel(text){
+  const wrap = h('div',{class:'omaPanel'});
+  const avWrap = h('div',{class:'omaAvatarWrap'});
+  const img = h('img',{
+    class:'omaAvatar ' + (UI.omaState||'idle'),
+    src: OMA_AVATAR_SRC,
+    alt:'Oma Erna',
+    onerror: (e)=>{ e.target.onerror=null; e.target.src = OMA_AVATAR_FALLBACK; }
+  });
+  avWrap.appendChild(img);
+  wrap.appendChild(avWrap);
+  wrap.appendChild(h('div',{class:'omaBubble' + (UI.ernaFaded?' fade-out':'')},[text || '']));
+  return wrap;
+}
+
+// Status-Zeile im freien Spiel: gegen Oma Erna erscheint ihr Avatar-Badge + Kommentar,
+// im lokalen 2-Spieler-Modus genuegt eine einfache Statuszeile (keine Gegner-Figur).
+function gameStatusNode(statusText){
+  if(UI.mode==='ai'){
+    const bubbleText = statusText ? statusText + (UI.erna ? ' — „'+UI.erna+'“' : '') : (UI.erna||'');
+    return renderOmaPanel(bubbleText);
+  }
+  return h('div',{class:'speech'},[statusText||'']);
+}
+
+/* ---------- v0.1.3 b006: mittige Spielende-/Rätselende-Aktionskarte ---------- */
+// Baut die kompakte Aktionskarte, die bei Partie-/Rätselende MITTIG ÜBER dem
+// Spielfeld schwebt (statt die Aktionen nur unten in .controls-row zu verstecken).
+// buttons: Array aus {label, cls, onclick} — cls optional ('gold' | 'ghost' | '' ).
+function renderEndCard(titleText, buttons){
+  const row = h('div',{class:'controls-row'});
+  for(const b of buttons){
+    // ghost-Knöpfe sind fürs dunkle Anthrazit-Topbar-Theme gedacht (heller Text) — auf der
+    // hellen end-card-Karte brauchen sie dunklen Text/Rand, sonst fehlt der Kontrast.
+    const attrs = { class:`btn ${b.cls||''}`.trim(), onclick:b.onclick };
+    if(b.cls==='ghost') attrs.style = 'color:var(--ink);border-color:rgba(43,32,23,0.3);';
+    row.appendChild(h('button',attrs,[b.label]));
+  }
+  const card = h('div',{class:'end-card'},[
+    h('div',{class:'end-card-title'},[titleText]),
+    row
+  ]);
+  return h('div',{class:'end-card-layer'},[card]);
+}
+
+/* ---------- v0.1.3: faires, einmaliges Zurücknehmen ---------- */
+// Stellt genau den Zustand unmittelbar vor dem letzten eigenen Zug wieder her.
+// Rührt die Mühle-/Dame-Engines selbst nicht an (Ponytail-Prinzip) — arbeitet
+// ausschließlich über eine Tiefenkopie des Engine-Zustands.
+function performUndo(){
+  if(!UI.undoSnapshot || UI.undoUsed) return;
+  UI.state = JSON.parse(JSON.stringify(UI.undoSnapshot));
+  UI.undoUsed = true;
+  UI.undoSnapshot = null;
+  UI.selected = null;
+  UI.dameChainActive = null;
+  UI.aiThinking = false; // verhindert, dass ein bereits laufender KI-Zug-Timer nach dem Zurücknehmen noch zuschlägt
+  if(UI.mode==='ai') UI.erna = ernaSpeak('undo');
+  render();
+}
+// Overlay deckt das ganze Spielfeld ab: ein Klick auf das Brett/eine Figur trifft also
+// immer zuerst den Overlay-Hintergrund und bricht die Nachfrage damit sofort ab,
+// genau wie der ausdrückliche „Nein, passt!“-Knopf.
+function showUndoConfirmOverlay(){
+  if(!UI.undoSnapshot || UI.undoUsed) return;
+  const overlay = h('div',{class:'overlay'});
+  overlay.addEventListener('pointerdown', (e)=>{
+    e.preventDefault();
+    if(e.target===overlay) overlay.remove();
+  });
+  const panel = h('div',{class:'panel undo-panel'},[
+    h('img',{class:'omaAvatar idle', src:OMA_AVATAR_SRC, alt:'Oma Erna', onerror:(e)=>{ e.target.onerror=null; e.target.src=OMA_AVATAR_FALLBACK; }}),
+    h('p',{style:'text-align:center;font-weight:700;'},['Deinen letzten Zug wirklich zurücknehmen?']),
+    h('p',{style:'text-align:center;font-size:0.78rem;opacity:0.75;'},['Das geht nur einmal pro Partie — danach ist wieder Oma Erna am Zug.']),
+    h('div',{class:'row'},[
+      h('button',{class:'btn ghost', style:'color:var(--ink);border-color:rgba(43,32,23,0.3);', onclick:()=>overlay.remove()},['Nein, passt!']),
+      h('button',{class:'btn gold', onclick:()=>{ overlay.remove(); performUndo(); }},['Ja, zurück'])
+    ])
+  ]);
+  overlay.appendChild(panel);
+  document.body.appendChild(overlay);
+}
+
+function ernaAlert(message){
+  const overlay = h('div',{class:'overlay erna-alert-overlay'});
+  const panel = h('div',{class:'panel'},[
+    h('img',{class:'omaAvatar idle', src:OMA_AVATAR_SRC, alt:'Oma Erna', onerror:(e)=>{ e.target.onerror=null; e.target.src=OMA_AVATAR_FALLBACK; }}),
+    h('p',{},[message]),
+    h('button',{class:'btn gold', onclick:()=>overlay.remove()},['Alles klar'])
+  ]);
+  overlay.appendChild(panel);
+  document.body.appendChild(overlay);
+}
+
+/* ===================== ADAPTIVE KI-STÄRKE ===================== */
+
+// v0.1.3: Beschriftung der 11 Gegnerstaerke-Stufen (0 = ganz sanft, 10 = Meisterklasse)
+const SKILL_LABELS = ['Ganz sanft','Sehr locker','Locker','Entspannt','Ruhig','Ausgeglichen','Aufmerksam','Wachsam','Clever','Sehr clever','Meisterklasse'];
+function skillLabel(level){
+  const l = Math.max(0, Math.min(10, level|0));
+  return l + ' · ' + SKILL_LABELS[l];
+}
+function errorChanceFor(game){
+  // v0.1.3: neutrale "Gegnerstärke" (Stufe 0-10) direkt vom Spieler eingestellt,
+  // statt einer stillen Anpassung an die Sieg/Niederlage-Bilanz (Kindermodus bleibt
+  // wie bisher als eigener, zusätzlicher Nachsichts-Bonus bestehen, eigener Kill-Switch)
+  const key = game==='dame' ? 'skillDame' : 'skillMuehle';
+  const level = STORE.settings[key]!==undefined ? STORE.settings[key] : 5;
+  let chance = 0.72 - level*0.062;
+  if(FLAGS.kindermodusModule && STORE.settings.kindermodus) chance += 0.2;
+  return Math.max(0.04, Math.min(0.78, chance));
+}
+
+/* ===================== MÜHLE KI ===================== */
+
+function muehleAiChoosePlacement(state, color){
+  const opp = color==='w'?'b':'w';
+  const empties = [];
+  for(let i=0;i<24;i++) if(!state.board[i]) empties.push(i);
+  if(Math.random() < errorChanceFor('muehle')) return empties[Math.floor(Math.random()*empties.length)];
+  for(const i of empties){ const b2=state.board.slice(); b2[i]=color; if(muehleFormsMill(b2,i,color)) return i; }
+  for(const i of empties){ const b2=state.board.slice(); b2[i]=opp; if(muehleFormsMill(b2,i,opp)) return i; }
+  const degree = p => MUEHLE_ADJ[p].length;
+  empties.sort((a,b)=>degree(b)-degree(a));
+  return empties[0];
+}
+function muehleAiChooseMove(state, color){
+  const opp = color==='w'?'b':'w';
+  const moves = muehleLegalMoves(state, color);
+  if(moves.length===0) return null;
+  if(Math.random() < errorChanceFor('muehle')) return moves[Math.floor(Math.random()*moves.length)];
+  for(const [from,to] of moves){
+    const b2 = state.board.slice(); b2[from]=null; b2[to]=color;
+    if(muehleFormsMill(b2,to,color)) return [from,to];
+  }
+  for(const [from,to] of moves){
+    const b2 = state.board.slice(); b2[from]=null; b2[to]=opp;
+    if(muehleFormsMill(b2,to,opp)) return [from,to];
+  }
+  return moves[Math.floor(Math.random()*moves.length)];
+}
+function muehleAiChooseRemoval(state){
+  const opp = state.turn==='w'?'b':'w';
+  const removable = [];
+  for(let i=0;i<24;i++) if(state.board[i]===opp && muehleCanRemove(state.board,i,opp)) removable.push(i);
+  if(removable.length===0) return null;
+  const degree = p => MUEHLE_ADJ[p].length;
+  removable.sort((a,b)=>degree(b)-degree(a));
+  return removable[0];
+}
+
+/* ===================== DAME KI ===================== */
+
+function dameAiChooseMove(state, color){
+  const legal = dameLegalMoves(state.board, color);
+  if(legal.moves.length===0) return null;
+  const weak = Math.random() < errorChanceFor('dame');
+  if(legal.forced){
+    let pool = legal.moves;
+    if(!weak) {
+      const maxCaps = Math.max(...pool.map(m=>m.captured.length));
+      pool = pool.filter(m=>m.captured.length===maxCaps);
+    }
+    return pool[Math.floor(Math.random()*pool.length)];
+  }
+  if(weak) return legal.moves[Math.floor(Math.random()*legal.moves.length)];
+  // leichte Heuristik: Vorwärtsbewegung + Zentrum bevorzugen, hängende Steine meiden
+  function wouldHang(board, from, to, piece){
+    const b2 = board.slice(); b2[from]=null; b2[to]={color:piece.color, king:piece.king||dameWouldPromote(piece,to)};
+    const opp = piece.color==='w'?'b':'w';
+    return dameAllCaptures(b2, opp).some(seq=>seq.captured.includes(to));
+  }
+  const scored = legal.moves.map(m=>{
+    const piece = state.board[m.from];
+    const [r,c] = dameRC(m.to);
+    let score = 0;
+    score += piece.color==='w' ? r : (7-r);
+    score -= Math.abs(c-3.5)*0.3;
+    if(wouldHang(state.board, m.from, m.to, piece)) score -= 5;
+    return {m, score};
+  });
+  scored.sort((a,b)=>b.score-a.score);
+  const top = scored.filter(s=>s.score===scored[0].score);
+  return top[Math.floor(Math.random()*top.length)].m;
+}
+
+/* ===================== UI RENDERING ===================== */
+
+/* ===================== v0.1.1: ZUG-ANIMATIONEN (FLIP-Technik) ===================== */
+// Kill-Switch: FLAGS.animationModule. Zusätzlich abschaltbar per Einstellung reducedMotion.
+function animationsOn(){ return FLAGS.animationModule && !STORE.settings.reducedMotion; }
+
+function wiggleEl(boardSel, pointSel){
+  if(!animationsOn()) return;
+  const board = document.querySelector(boardSel);
+  const el = board && board.querySelector(pointSel);
+  if(!el) return;
+  el.classList.add('landing-wiggle');
+  setTimeout(()=>el.classList.remove('landing-wiggle'), 340);
+}
+
+// Animiert ein Gleiten von fromSel nach toSel; onDone (üblicherweise render()) wird dazwischen
+// aufgerufen, weil erst danach die Zielposition im DOM existiert (FLIP: First-Last-Invert-Play).
+function animateGlide(boardSel, fromSel, toSel, colorClass, onDone, arc){
+  if(!animationsOn()){ onDone(); return; }
+  const boardBefore = document.querySelector(boardSel);
+  const fromEl = boardBefore && boardBefore.querySelector(fromSel);
+  const fromRect = fromEl ? fromEl.getBoundingClientRect() : null;
+  onDone();
+  if(!fromRect) return;
+  const boardAfter = document.querySelector(boardSel);
+  const toEl = boardAfter && boardAfter.querySelector(toSel);
+  if(!toEl) return;
+  const toRect = toEl.getBoundingClientRect();
+  const size = Math.max(10, Math.min(fromRect.width, fromRect.height, toRect.width, toRect.height) * 0.6);
+  const ghost = document.createElement('div');
+  ghost.className = 'ghost-stone ' + (colorClass||'');
+  ghost.style.left = (fromRect.left + fromRect.width/2 - size/2) + 'px';
+  ghost.style.top = (fromRect.top + fromRect.height/2 - size/2) + 'px';
+  ghost.style.width = size+'px'; ghost.style.height = size+'px';
+  document.body.appendChild(ghost);
+  const prevVisibility = toEl.style.visibility;
+  toEl.style.visibility = 'hidden';
+  const dx = (toRect.left + toRect.width/2) - (fromRect.left + fromRect.width/2);
+  const dy = (toRect.top + toRect.height/2) - (fromRect.top + fromRect.height/2);
+  const finish = ()=>{
+    ghost.remove();
+    toEl.style.visibility = prevVisibility;
+    toEl.classList.add('landing-wiggle');
+    setTimeout(()=>toEl.classList.remove('landing-wiggle'), 340);
+  };
+  requestAnimationFrame(()=>{
+    if(arc){
+      // kleiner Sprung-Bogen bei Dame-Sprüngen: erst hoch+quer, dann absenken
+      ghost.style.transform = `translate(${dx}px, ${dy-16}px) scale(1.05)`;
+      setTimeout(()=>{ ghost.style.transform = `translate(${dx}px, ${dy}px)`; }, 170);
+      setTimeout(finish, 350);
+    } else {
+      ghost.style.transform = `translate(${dx}px, ${dy}px)`;
+      setTimeout(finish, 330);
+    }
+  });
+}
+
+// Geschlagene/entfernte Steine gleiten sanft zur Seite und verblassen statt sofort zu verschwinden.
+// WICHTIG: vor der Render-Mutation aufrufen, solange der Stein/die Scheibe noch im DOM sichtbar ist.
+function animateSideFade(boardSel, pointSel, colorClass){
+  if(!animationsOn()) return;
+  const board = document.querySelector(boardSel);
+  const el = board && board.querySelector(pointSel);
+  if(!el) return;
+  const rect = el.getBoundingClientRect();
+  const size = Math.max(10, Math.min(rect.width, rect.height) * 0.55);
+  const ghost = document.createElement('div');
+  ghost.className = 'ghost-stone ' + (colorClass||'');
+  ghost.style.left = (rect.left + rect.width/2 - size/2) + 'px';
+  ghost.style.top = (rect.top + rect.height/2 - size/2) + 'px';
+  ghost.style.width = size+'px'; ghost.style.height = size+'px';
+  document.body.appendChild(ghost);
+  requestAnimationFrame(()=>{
+    ghost.style.transform = 'translate(24px, 12px) rotate(14deg)';
+    ghost.style.opacity = '0';
+  });
+  setTimeout(()=>ghost.remove(), 360);
+}
+
+const app = document.getElementById('app');
+
+const UI = {
+  screen: 'start',        // start | muehle-menu | dame-menu | muehle-game | dame-game | muehle-puzzle | dame-puzzle | review
+  activeGame: null,       // 'muehle' | 'dame'
+  state: null,            // engine state
+  mode: null,             // 'ai' | '2p'
+  selected: null,
+  hintTargets: [],
+  puzzle: null,           // {index, data}
+  puzzleStep: 0,
+  puzzleHintShown: false,
+  dameChainActive: null,  // idx of piece mid multi-jump
+  review: null,
+  erna: '',
+  evalLog: [],            // per half-move eval snapshot for Nachbesprechung
+  omaState: 'idle',       // v0.1.2: idle | speaking | react_good | react_clumsy
+  ernaFaded: false,       // v0.1.2: Spruch-Leiste nach einigen Sekunden sanft ausgeblendet
+  undoSnapshot: null,     // v0.1.3: Zustand unmittelbar vor dem letzten eigenen Zug (fuers faire Zurücknehmen)
+  undoUsed: false,        // v0.1.3: Zurücknehmen ist auf 1x pro Partie begrenzt
+};
+
+function h(tag, attrs, children){
+  const el = document.createElement(tag);
+  attrs = attrs || {};
+  for(const [k,v] of Object.entries(attrs)){
+    if(k==='class') el.className=v;
+    else if(k==='html') el.innerHTML=v;
+    else if(k==='onclick' && typeof v==='function'){
+      /* v0.1.2: Wooptastic Classic-Baukasten-Standard -- pointerdown statt click fuer knackige, latenzfreie Steuerung */
+      el.addEventListener('pointerdown', (e)=>{ e.preventDefault(); v(e); });
+    }
+    else if(k.startsWith('on') && typeof v==='function') el.addEventListener(k.slice(2), v);
+    else if(typeof v==='boolean'){ if(v) el.setAttribute(k,''); else el.removeAttribute(k); }
+    else el.setAttribute(k,v);
+  }
+  (children||[]).forEach(c=>{ if(c!=null) el.appendChild(typeof c==='string'?document.createTextNode(c):c); });
+  return el;
+}
+
+function render(){
+  document.body.classList.toggle('reduced-motion', !!STORE.settings.reducedMotion);
+  app.innerHTML='';
+  app.appendChild(renderHeader());
+  const main = h('main',{},[renderScreen()]);
+  app.appendChild(main);
+  app.appendChild(renderFooter());
+}
+
+/* ---------- v0.1.2: Topbar-Standard (Wooptastic Classic-Baukasten) ---------- */
+
+const TOPBAR_SUB = {
+  'start': ()=>'Bereit',
+  'muehle-menu': ()=>'Mühle · Menü',
+  'dame-menu': ()=>'Dame · Menü',
+  'muehle-game': ()=>'Mühle · ' + (UI.mode==='ai' ? 'gegen Oma Erna' : '2 Spieler'),
+  'dame-game': ()=>'Dame · ' + (UI.mode==='ai' ? 'gegen Oma Erna' : '2 Spieler'),
+  'muehle-puzzle': ()=>`Mühle · Rätsel ${UI.puzzle ? UI.puzzle.index+1 : 1}/${MUEHLE_PUZZLES.length}`,
+  'dame-puzzle': ()=>`Dame · Rätsel ${UI.puzzle ? UI.puzzle.index+1 : 1}/${DAME_PUZZLES.length}`,
+  'review': ()=>'Nachbesprechung',
+};
+
+// Logo: Muehle-Kreuzpunkt (Linien+Punkt) kombiniert mit zwei Dame-Ecksteinen
+function topbarLogoSVG(){
+  const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('class','logo'); svg.setAttribute('viewBox','0 0 48 48');
+  svg.setAttribute('width','22'); svg.setAttribute('height','22'); svg.setAttribute('aria-hidden','true');
+  svg.innerHTML =
+    '<rect x="6" y="6" width="36" height="36" rx="5" fill="none" stroke="currentColor" stroke-width="3"/>' +
+    '<line x1="6" y1="24" x2="42" y2="24" stroke="currentColor" stroke-width="2.5"/>' +
+    '<line x1="24" y1="6" x2="24" y2="42" stroke="currentColor" stroke-width="2.5"/>' +
+    '<circle cx="24" cy="24" r="4" fill="currentColor"/>' +
+    '<circle cx="6" cy="6" r="3.2" fill="currentColor"/>' +
+    '<circle cx="42" cy="42" r="3.2" fill="currentColor"/>';
+  return svg;
+}
+
+const HINTABLE_SCREENS = ['muehle-game','dame-game','muehle-puzzle','dame-puzzle'];
+const RESTARTABLE_SCREENS = ['muehle-game','dame-game','muehle-puzzle','dame-puzzle'];
+
+function topbarHint(){
+  if(UI.screen==='muehle-puzzle' || UI.screen==='dame-puzzle'){
+    if(!UI.puzzleSolved){ UI.puzzleHintShown = true; render(); }
+    return;
+  }
+  if(UI.screen==='muehle-game' || UI.screen==='dame-game'){
+    if(!UI.state || UI.state.winner) return;
+    ernaSpeak('idle');
+    render();
+  }
+}
+function topbarRestart(){
+  if(UI.screen==='muehle-game' || UI.screen==='dame-game'){ startFreeGame(UI.activeGame, UI.mode); return; }
+  if(UI.screen==='muehle-puzzle' || UI.screen==='dame-puzzle'){ loadPuzzleAgain(); return; }
+}
+function topbarToggleSound(){
+  STORE.settings.sound = !STORE.settings.sound;
+  saveStore(STORE);
+  render();
+}
+
+function renderHeader(){
+  const showBack = UI.screen!=='start';
+  const subFn = TOPBAR_SUB[UI.screen];
+  const sub = subFn ? subFn() : '';
+  const hintOn = HINTABLE_SCREENS.includes(UI.screen);
+  const restartOn = RESTARTABLE_SCREENS.includes(UI.screen);
+
+  return h('header',{class:'topbar'},[
+    h('div',{class:'left'},[
+      showBack
+        ? h('button',{class:'iconbtn', title:'Menü', 'aria-label':'Zurück zum Menü', onclick:goBack},['←'])
+        : h('span',{class:'iconbtn', style:'visibility:hidden;'},['←'])
+    ]),
+    h('div',{class:'mid'},[
+      topbarLogoSVG(),
+      h('span',{class:'titleText'},[
+        'MÜHLE & DAME DUO',
+        h('span',{class:'sub'},[sub])
+      ])
+    ]),
+    h('div',{class:'right'},[
+      h('button',{class:'iconbtn', title:'Regeln', 'aria-label':'Regeln anzeigen', onclick:()=>showRulesOverlay()},['❓']),
+      h('button',{class:'iconbtn', title:'Tipp', 'aria-label':'Tipp anfordern', onclick:topbarHint, disabled:!hintOn},['💡']),
+      h('button',{class:'iconbtn', title:'Ton', 'aria-label':'Ton umschalten', onclick:topbarToggleSound},[STORE.settings.sound ? '🔊' : '🔈']),
+      h('button',{class:'iconbtn', title:'Neu', 'aria-label':'Neues Spiel', onclick:topbarRestart, disabled:!restartOn},['↻']),
+      h('button',{class:'iconbtn', title:'Einstellungen', 'aria-label':'Einstellungen öffnen', onclick:()=>showSettingsOverlay()},['⚙'])
+    ])
+  ]);
+}
+
+function renderFooter(){
+  return h('footer',{class:'credit'},['Bernhard Stiegler / Wooptastic Entertainment']);
+}
+
+function goBack(){
+  if(UI.screen==='muehle-menu' || UI.screen==='dame-menu') UI.screen='start';
+  else if(UI.screen==='muehle-game' || UI.screen==='muehle-puzzle') UI.screen='muehle-menu';
+  else if(UI.screen==='dame-game' || UI.screen==='dame-puzzle') UI.screen='dame-menu';
+  else if(UI.screen==='review') UI.screen = UI.activeGame==='muehle' ? 'muehle-menu' : 'dame-menu';
+  render();
+}
+
+function renderScreen(){
+  switch(UI.screen){
+    case 'start': return renderStart();
+    case 'muehle-menu': return renderGameMenu('muehle');
+    case 'dame-menu': return renderGameMenu('dame');
+    case 'muehle-game': return renderMuehleGame();
+    case 'dame-game': return renderDameGame();
+    case 'muehle-puzzle': return renderMuehlePuzzle();
+    case 'dame-puzzle': return renderDamePuzzle();
+    case 'review': return renderReview();
+    default: return h('div');
+  }
+}
+
+/* ---------- Start Screen ---------- */
+function renderStart(){
+  const screen = h('div',{class:'screen'});
+  screen.appendChild(h('div',{class:'card title-box'},[
+    h('h2',{},['Mühle & Dame Duo']),
+    h('p',{},['Zwei Brett-Klassiker in einer warmen Holzbox']),
+  ]));
+  screen.appendChild(h('div',{class:'card menu-grid'},[
+    h('div',{class:'menu-item', onclick:()=>{ SND.click(); UI.activeGame='muehle'; UI.screen='muehle-menu'; render(); }},[
+      h('div',{class:'ico'},['M']),
+      h('div',{class:'txt'},[h('b',{},['Mühle']), h('span',{},['Setzen, Ziehen, Fliegen — der Klassiker.'])])
+    ]),
+    h('div',{class:'menu-item', onclick:()=>{ SND.click(); UI.activeGame='dame'; UI.screen='dame-menu'; render(); }},[
+      h('div',{class:'ico'},['D']),
+      h('div',{class:'txt'},[h('b',{},['Dame']), h('span',{},['8×8, Schlagzwang, Mehrfachsprünge.'])])
+    ]),
+  ]));
+  return screen;
+}
+
+/* ---------- Game Sub-Menu ---------- */
+function renderGameMenu(game){
+  const label = game==='muehle' ? 'Mühle' : 'Dame';
+  const screen = h('div',{class:'screen'});
+  screen.appendChild(h('div',{class:'card title-box'},[ h('h2',{},[label]) ]));
+  screen.appendChild(h('div',{class:'card menu-grid'},[
+    h('div',{class:'menu-item', onclick:()=>startPuzzleMode(game)},[
+      h('div',{class:'ico'},['★']),
+      h('div',{class:'txt'},[h('b',{},['Puzzle-First']), h('span',{},['10 kurze Rätsel — kein trockenes Regelbuch.'])])
+    ]),
+    h('div',{class:'menu-item', onclick:()=>startFreeGame(game,'ai')},[
+      h('div',{class:'ico'},['👵']),
+      h('div',{class:'txt'},[h('b',{},['Gegen Oma Erna']), h('span',{},['Stärke unten frei einstellbar.'])])
+    ]),
+    h('div',{class:'menu-item', onclick:()=>startFreeGame(game,'2p')},[
+      h('div',{class:'ico'},['2P']),
+      h('div',{class:'txt'},[h('b',{},['2 Spieler lokal']), h('span',{},['Pass & Play am selben Gerät.'])])
+    ]),
+  ]));
+  // v0.1.3: neutrale, direkt einstellbare Gegnerstärke (0-10) statt stiller Anpassung
+  const skillKey = game==='dame' ? 'skillDame' : 'skillMuehle';
+  const sliderId = game+'SkillSlider';
+  const skillCard = h('div',{class:'card skillPanel'});
+  const skillLevelNow = STORE.settings[skillKey]!==undefined ? STORE.settings[skillKey] : 5;
+  skillCard.appendChild(h('div',{class:'skillPanelHead'},[
+    h('span',{},['🛡️ Gegnerstärke']),
+    h('span',{id:sliderId+'Text'},[skillLabel(skillLevelNow)])
+  ]));
+  const skillSlider = h('input',{type:'range', id:sliderId, min:'0', max:'10', step:'1', value:String(skillLevelNow), 'aria-label':'Gegnerstärke, Stufe 0 bis 10'});
+  skillSlider.addEventListener('input', (e)=>{
+    const lvl = Math.max(0, Math.min(10, parseInt(e.target.value,10)||0));
+    STORE.settings[skillKey] = lvl;
+    saveStore(STORE);
+    const txt = document.getElementById(sliderId+'Text');
+    if(txt) txt.textContent = skillLabel(lvl);
+  });
+  skillCard.appendChild(skillSlider);
+  skillCard.appendChild(h('div',{class:'skillHint'},['Gilt für die nächste Partie gegen Oma Erna und lässt sich hier jederzeit anpassen.']));
+  screen.appendChild(skillCard);
+  const stats = STORE.stats[game];
+  screen.appendChild(h('div',{class:'card'},[
+    h('div',{class:'row spread'},[
+      h('span',{},[`Siege gegen Oma Erna: ${stats.playerWins}`]),
+      h('span',{},[`Siege für Oma Erna: ${stats.aiWins}`]),
+    ])
+  ]));
+  return screen;
+}
+
+function startFreeGame(game, mode){
+  SND.click();
+  UI.activeGame = game;
+  UI.mode = mode;
+  UI.selected = null;
+  UI.hintTargets = [];
+  UI.evalLog = [];
+  UI.dameChainActive = null;
+  UI.undoSnapshot = null;   // v0.1.3: neue Partie = neue, ungenutzte Zurücknehmen-Chance
+  UI.undoUsed = false;
+  if(game==='muehle'){ UI.state = muehleCreateState(); UI.screen='muehle-game'; }
+  else { UI.state = dameCreateState(); UI.screen='dame-game'; }
+  UI.erna = ernaSpeak('greet');
+  render();
+}
+
+/* ---------- Mühle Spielbrett (SVG) ---------- */
+
+function muehleBoardSVG(state, opts){
+  opts = opts || {};
+  const W=340, pad=28;
+  const scale = (W-2*pad)/6;
+  const xy = p => [pad + MUEHLE_COORDS[p][0]*scale, pad + MUEHLE_COORDS[p][1]*scale];
+  const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${W}`);
+  svg.setAttribute('class','board');
+  svg.style.background = 'var(--panel)';
+  svg.style.borderRadius = '14px';
+  svg.style.boxShadow = '0 4px 14px var(--shadow)';
+
+  const seenEdges = new Set();
+  for(let i=0;i<24;i++){
+    for(const j of MUEHLE_ADJ[i]){
+      const key = i<j ? i+'-'+j : j+'-'+i;
+      if(seenEdges.has(key)) continue;
+      seenEdges.add(key);
+      const [x1,y1]=xy(i), [x2,y2]=xy(j);
+      const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+      line.setAttribute('x1',x1); line.setAttribute('y1',y1); line.setAttribute('x2',x2); line.setAttribute('y2',y2);
+      line.setAttribute('stroke','var(--ink)'); line.setAttribute('stroke-width','2.5'); line.setAttribute('opacity','0.55');
+      svg.appendChild(line);
+    }
+  }
+
+  for(let i=0;i<24;i++){
+    const [x,y]=xy(i);
+    const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+    g.setAttribute('class','muehle-point');
+    g.setAttribute('data-point', i);
+    g.addEventListener('pointerdown', (e)=>{ e.preventDefault(); opts.onPoint && opts.onPoint(i); });
+    const hitArea = document.createElementNS('http://www.w3.org/2000/svg','circle');
+    hitArea.setAttribute('cx',x); hitArea.setAttribute('cy',y); hitArea.setAttribute('r',18);
+    hitArea.setAttribute('fill','transparent');
+    g.appendChild(hitArea);
+
+    if((opts.hintTargets||[]).includes(i)){
+      const ring = document.createElementNS('http://www.w3.org/2000/svg','circle');
+      ring.setAttribute('cx',x); ring.setAttribute('cy',y); ring.setAttribute('r',14);
+      ring.setAttribute('fill','none'); ring.setAttribute('stroke','var(--accent-gold)'); ring.setAttribute('stroke-width','3');
+      g.appendChild(ring);
+    }
+    if(opts.selected===i){
+      const ring = document.createElementNS('http://www.w3.org/2000/svg','circle');
+      ring.setAttribute('cx',x); ring.setAttribute('cy',y); ring.setAttribute('r',15);
+      ring.setAttribute('fill','none'); ring.setAttribute('stroke','var(--accent-green)'); ring.setAttribute('stroke-width','3');
+      g.appendChild(ring);
+    }
+    if((opts.markPoints||[]).includes(i)){
+      const ring = document.createElementNS('http://www.w3.org/2000/svg','circle');
+      ring.setAttribute('cx',x); ring.setAttribute('cy',y); ring.setAttribute('r',16);
+      ring.setAttribute('fill','none'); ring.setAttribute('stroke','var(--accent-red)'); ring.setAttribute('stroke-width','3');
+      g.appendChild(ring);
+    }
+    // v0.1.1 Kindermodus: klare Trennung entfernbarer vs. geschützter Mühlensteine
+    if((opts.removableTargets||[]).includes(i)){
+      const ring = document.createElementNS('http://www.w3.org/2000/svg','circle');
+      ring.setAttribute('cx',x); ring.setAttribute('cy',y); ring.setAttribute('r',16);
+      ring.setAttribute('class','muehle-removable-ring');
+      g.appendChild(ring);
+    }
+    if((opts.protectedTargets||[]).includes(i)){
+      const ring = document.createElementNS('http://www.w3.org/2000/svg','circle');
+      ring.setAttribute('cx',x); ring.setAttribute('cy',y); ring.setAttribute('r',16);
+      ring.setAttribute('class','muehle-protected-ring');
+      g.appendChild(ring);
+    }
+    // v0.1.1 Kindermodus: freiwilliger Gefahren-Tipp (hebt "heiße" Mühlenlinien hervor, ohne das Zielfeld zu verraten)
+    if((opts.dangerZone||[]).includes(i)){
+      const ring = document.createElementNS('http://www.w3.org/2000/svg','circle');
+      ring.setAttribute('cx',x); ring.setAttribute('cy',y); ring.setAttribute('r',17);
+      ring.setAttribute('class','muehle-danger-ring');
+      g.appendChild(ring);
+    }
+
+    const val = state.board[i];
+    if(val){
+      const stone = document.createElementNS('http://www.w3.org/2000/svg','circle');
+      stone.setAttribute('cx',x); stone.setAttribute('cy',y); stone.setAttribute('r',12.5);
+      stone.setAttribute('class', val==='w' ? 'muehle-stone-w' : 'muehle-stone-b');
+      g.appendChild(stone);
+    } else {
+      const dot = document.createElementNS('http://www.w3.org/2000/svg','circle');
+      dot.setAttribute('cx',x); dot.setAttribute('cy',y); dot.setAttribute('r',4);
+      dot.setAttribute('fill','var(--ink)'); dot.setAttribute('opacity','0.45');
+      g.appendChild(dot);
+    }
+    svg.appendChild(g);
+  }
+  return svg;
+}
+
+/* ---------- Mühle: freies Spiel ---------- */
+
+function muehleEvalDiff(state){ return state.onBoard.w - state.onBoard.b; }
+
+function renderMuehleGame(){
+  const s = UI.state;
+  const screen = h('div',{class:'game-wrap'});
+
+  const turnLabel = s.winner ? null : (s.mustRemove ? `${s.turn==='w'?'Weiß':'Schwarz'} entfernt einen Stein` : `${s.turn==='w'?'Weiß':'Schwarz'} ist am Zug (${s.phase==='placing'?'Setzen':'Ziehen'})`);
+  screen.appendChild(h('div',{class:'status-bar'},[
+    h('div',{class:'pill'},[h('span',{class:'dot w'}), `Weiß: ${s.onBoard.w} (${s.toPlace.w} zu setzen)`]),
+    h('div',{class:'pill'},[h('span',{class:'dot b'}), `Schwarz: ${s.onBoard.b} (${s.toPlace.b} zu setzen)`]),
+  ]));
+
+  const muehleStatusMsg = s.winner ? `${s.winner==='w'?'Weiß':'Schwarz'} gewinnt!` : turnLabel;
+  screen.appendChild(gameStatusNode(muehleStatusMsg));
+
+  let hintTargets = [];
+  if(UI.selected!==null && s.phase==='moving'){
+    const fly = muehleCanFly(s, s.turn);
+    hintTargets = fly ? [...Array(24).keys()].filter(j=>!s.board[j]) : MUEHLE_ADJ[UI.selected].filter(j=>!s.board[j]);
+  }
+
+  // v0.1.1 Kindermodus: klare Hervorhebung entfernbarer vs. geschützter Mühlensteine beim Entfernen
+  let removableTargets = [], protectedTargets = [];
+  if(FLAGS.kindermodusModule && STORE.settings.kindermodus && s.mustRemove){
+    const opp = s.turn==='w' ? 'b' : 'w';
+    removableTargets = muehleRemovableTargets(s.board, opp);
+    protectedTargets = muehleProtectedTargets(s.board, opp);
+  }
+
+  const onPoint = (i)=>{
+    if(s.winner) return;
+    if(UI.mode==='ai' && s.turn==='b') return; // KI ist am Zug
+    handleMuehlePointClick(i);
+  };
+
+  const boardHolder = h('div',{class:'board-holder'},[
+    muehleBoardSVG(s, { onPoint, hintTargets, selected: UI.selected, removableTargets, protectedTargets })
+  ]);
+  if(s.winner){
+    // v0.1.3 b006: Ende-Aktionen mittig über dem Spielfeld statt nur unten in .controls-row
+    boardHolder.appendChild(renderEndCard(`${s.winner==='w'?'Weiß':'Schwarz'} gewinnt!`, [
+      { label:'Neue Partie', onclick:()=>startFreeGame('muehle',UI.mode) },
+      { label:'Nachbesprechung', cls:'gold', onclick:()=>openReview() },
+      { label:'Menü', cls:'ghost', onclick:()=>goBack() },
+    ]));
+  }
+  screen.appendChild(boardHolder);
+
+  const controls = h('div',{class:'controls-row'});
+  if(!s.winner){
+    controls.appendChild(h('button',{class:'btn small', onclick:()=>{UI.selected=null; render();}},['Auswahl aufheben']));
+    // v0.1.3: faires, einmaliges Zurücknehmen (nur Freies Spiel vs. Oma Erna)
+    if(UI.mode==='ai' && !UI.undoUsed && UI.undoSnapshot){
+      controls.appendChild(h('button',{class:'btn small ghost', onclick:()=>showUndoConfirmOverlay()},['↺ Zurücknehmen']));
+    }
+  }
+  screen.appendChild(controls);
+
+  if(UI.mode==='ai' && !s.winner && s.turn==='b' && !UI.aiThinking){
+    UI.aiThinking = true;
+    setTimeout(()=>{ UI.aiThinking=false; muehleAiTurn(); }, 450);
+  }
+  return screen;
+}
+
+function handleMuehlePointClick(i){
+  const s = UI.state;
+  if(s.mustRemove){
+    const remover = s.turn; // wer entfernt, bevor der Zug intern weitergegeben wird
+    const removedColor = remover==='w' ? 'b' : 'w';
+    animateSideFade('svg.board', `g[data-point="${i}"]`, removedColor==='w'?'ghost-w':'ghost-b');
+    if(muehleRemove(s,i)){
+      SND.capture();
+      logEval(s, muehleEvalDiff(s), remover);
+      if(s.winner){ onGameEnd('muehle'); }
+      else if(UI.mode==='ai'){ UI.erna = ernaSpeak(s.turn==='w'?'aiMill':'playerMill'); }
+      render();
+    }
+    return;
+  }
+  if(s.phase==='placing'){
+    const mover = s.turn;
+    // v0.1.3: Schnappschuss unmittelbar vor dem eigenen Zug, fürs faire Zurücknehmen
+    if(UI.mode==='ai' && !UI.undoUsed) UI.undoSnapshot = JSON.parse(JSON.stringify(s));
+    if(muehlePlace(s,i)){
+      SND.place();
+      logEval(s, muehleEvalDiff(s), mover);
+      if(s.mustRemove){ SND.mill(); UI.erna = ernaSpeak(s.turn==='w'?'playerMill':'aiMill'); }
+      render();
+      wiggleEl('svg.board', `g[data-point="${i}"]`);
+    }
+    return;
+  }
+  // moving phase
+  if(UI.selected===null){
+    if(s.board[i]===s.turn) { UI.selected=i; render(); }
+    return;
+  }
+  if(UI.selected===i){ UI.selected=null; render(); return; }
+  if(s.board[i]===s.turn){ UI.selected=i; render(); return; }
+  const from = UI.selected;
+  const mover = s.turn;
+  const colorClass = mover==='w' ? 'ghost-w' : 'ghost-b';
+  // v0.1.3: Schnappschuss unmittelbar vor dem eigenen Zug, fürs faire Zurücknehmen
+  if(UI.mode==='ai' && !UI.undoUsed) UI.undoSnapshot = JSON.parse(JSON.stringify(s));
+  const moved = muehleMove(s, from, i);
+  if(moved){
+    SND.move();
+    UI.selected = null;
+    logEval(s, muehleEvalDiff(s), mover);
+    if(s.mustRemove){ SND.mill(); UI.erna = ernaSpeak(s.turn==='w'?'playerMill':'aiMill'); }
+    if(s.winner){ onGameEnd('muehle'); }
+    animateGlide('svg.board', `g[data-point="${from}"]`, `g[data-point="${i}"]`, colorClass, render, false);
+  }
+}
+
+function muehleAiTurn(){
+  const s = UI.state;
+  if(s.winner) return;
+  if(s.turn!=='b') return; // v0.1.3: Schutz vor einem verspäteten KI-Timer nach einem Zurücknehmen
+  if(s.mustRemove){
+    const remover = s.turn;
+    const idx = muehleAiChooseRemoval(s);
+    if(idx!==null){
+      const removedColor = remover==='w' ? 'b' : 'w';
+      animateSideFade('svg.board', `g[data-point="${idx}"]`, removedColor==='w'?'ghost-w':'ghost-b');
+      muehleRemove(s, idx);
+      SND.capture();
+      logEval(s, muehleEvalDiff(s), remover);
+    }
+    if(s.winner) onGameEnd('muehle');
+    render();
+    return;
+  }
+  if(s.phase==='placing'){
+    const mover = s.turn;
+    const idx = muehleAiChoosePlacement(s,'b');
+    muehlePlace(s, idx);
+    SND.place();
+    logEval(s, muehleEvalDiff(s), mover);
+    if(s.mustRemove){ SND.mill(); UI.erna = ernaSpeak('aiMill'); }
+    render();
+    wiggleEl('svg.board', `g[data-point="${idx}"]`);
+    return;
+  }
+  const mover = s.turn;
+  const mv = muehleAiChooseMove(s,'b');
+  if(mv){
+    const [from,to] = mv;
+    muehleMove(s, from, to);
+    SND.move();
+    logEval(s, muehleEvalDiff(s), mover);
+    if(s.mustRemove){ SND.mill(); UI.erna = ernaSpeak('aiMill'); }
+    if(s.winner) onGameEnd('muehle');
+    animateGlide('svg.board', `g[data-point="${from}"]`, `g[data-point="${to}"]`, 'ghost-b', render, false);
+    return;
+  }
+  if(s.winner) onGameEnd('muehle');
+  render();
+}
+
+/* ---------- Dame Spielbrett (DOM-Grid) ---------- */
+
+function dameBoardDOM(state, opts){
+  opts = opts || {};
+  const grid = h('div',{class:'dame-board'});
+  for(let r=0;r<8;r++){
+    for(let c=0;c<8;c++){
+      const i = dameIdx(r,c);
+      const dark = (r+c)%2===1;
+      const classes = ['dame-sq', dark?'dark':'light'];
+      if(opts.selected===i) classes.push('selected');
+      if((opts.hintTargets||[]).includes(i)) classes.push('hint');
+      if((opts.forcedPieces||[]).includes(i)) classes.push('forced');
+      if((opts.dangerSquares||[]).includes(i)) classes.push('danger'); // v0.1.1 Kindermodus: Gefahren-Tipp
+      const sq = h('div',{class:classes.join(' '), 'data-idx':i});
+      sq.addEventListener('pointerdown', (e)=>{ e.preventDefault(); opts.onSquare && opts.onSquare(i); });
+      const p = state.board[i];
+      if(p){
+        const pc = h('div',{class:'piece-dame '+p.color},[p.king ? '♛' : '']);
+        sq.appendChild(pc);
+      }
+      grid.appendChild(sq);
+    }
+  }
+  return grid;
+}
+
+// v0.1.1: reine Hilfsfunktion (liest nur, mutiert nichts) um vor einem Sprung das
+// geschlagene Feld für die Seitwärts-Gleiten-Animation zu kennen. Rührt die Dame-Engine nicht an.
+function dameCapturedSquareFor(board, from, to){
+  const opt = dameCaptureOptions(board, from).find(o=>o.to===to);
+  return opt ? opt.captured : null;
+}
+
+function dameEvalDiff(state){
+  let d=0;
+  for(let i=0;i<64;i++){
+    const p = state.board[i];
+    if(!p) continue;
+    const v = p.king ? 3 : 1;
+    d += p.color==='w' ? v : -v;
+  }
+  return d;
+}
+
+function renderDameGame(){
+  const s = UI.state;
+  const screen = h('div',{class:'game-wrap'});
+
+  screen.appendChild(h('div',{class:'status-bar'},[
+    h('div',{class:'pill'},[h('span',{class:'dot w'}), 'Weiß: '+dameCountPieces(s.board,'w')]),
+    h('div',{class:'pill'},[h('span',{class:'dot b'}), 'Schwarz: '+dameCountPieces(s.board,'b')]),
+  ]));
+
+  const legal = s.winner ? {forced:false, moves:[]} : dameLegalMoves(s.board, s.turn);
+  let statusText;
+  if(s.winner) statusText = (s.winner==='w'?'Weiß':'Schwarz')+' gewinnt!';
+  else statusText = (s.turn==='w'?'Weiß':'Schwarz')+' ist am Zug'+(legal.forced?' — Schlagzwang!':'');
+  screen.appendChild(gameStatusNode(statusText));
+
+  let hintTargets = [];
+  let forcedPieces = [];
+  if(STORE.settings.schlagpflichtHilfe && legal.forced){
+    forcedPieces = [...new Set(legal.moves.map(m=>m.from))];
+  }
+  if(UI.selected!==null){
+    if(UI.dameChainActive!==null){
+      hintTargets = dameCaptureOptions(s.board, UI.selected).map(o=>o.to);
+    } else if(legal.forced){
+      hintTargets = legal.moves.filter(m=>m.from===UI.selected).map(m=>m.path[0].to);
+    } else {
+      hintTargets = dameSimpleMoves(s.board, UI.selected);
+    }
+  }
+
+  const onSquare = (i)=>{
+    if(s.winner) return;
+    if(UI.mode==='ai' && s.turn==='b') return;
+    handleDameSquareClick(i);
+  };
+
+  const boardHolder = h('div',{class:'board-holder'},[
+    dameBoardDOM(s, {onSquare, selected:UI.selected, hintTargets, forcedPieces})
+  ]);
+  if(s.winner){
+    // v0.1.3 b006: Ende-Aktionen mittig über dem Spielfeld statt nur unten in .controls-row
+    boardHolder.appendChild(renderEndCard(`${s.winner==='w'?'Weiß':'Schwarz'} gewinnt!`, [
+      { label:'Neue Partie', onclick:()=>startFreeGame('dame',UI.mode) },
+      { label:'Nachbesprechung', cls:'gold', onclick:()=>openReview() },
+      { label:'Menü', cls:'ghost', onclick:()=>goBack() },
+    ]));
+  }
+  screen.appendChild(boardHolder);
+
+  const controls = h('div',{class:'controls-row'});
+  if(!s.winner){
+    controls.appendChild(h('button',{class:'btn small', onclick:()=>{UI.selected=null; UI.dameChainActive=null; render();}},['Auswahl aufheben']));
+    // v0.1.3: faires, einmaliges Zurücknehmen (nur Freies Spiel vs. Oma Erna)
+    if(UI.mode==='ai' && !UI.undoUsed && UI.undoSnapshot){
+      controls.appendChild(h('button',{class:'btn small ghost', onclick:()=>showUndoConfirmOverlay()},['↺ Zurücknehmen']));
+    }
+  }
+  screen.appendChild(controls);
+
+  if(UI.mode==='ai' && !s.winner && s.turn==='b' && !UI.aiThinking){
+    UI.aiThinking = true;
+    setTimeout(()=>{ UI.aiThinking=false; dameAiTurn(); }, 450);
+  }
+  return screen;
+}
+
+function handleDameSquareClick(i){
+  const s = UI.state;
+  const legal = dameLegalMoves(s.board, s.turn);
+
+  if(UI.dameChainActive!==null){
+    const mover = s.turn;
+    const from = UI.dameChainActive;
+    const colorClass = mover==='w' ? 'ghost-w' : 'ghost-b';
+    const capturedIdx = dameCapturedSquareFor(s.board, from, i);
+    if(capturedIdx!==null && s.board[capturedIdx]) animateSideFade('.dame-board', `.dame-sq[data-idx="${capturedIdx}"]`, s.board[capturedIdx].color==='w'?'ghost-w':'ghost-b');
+    const r = dameApplyJumpStep(s, from, i);
+    if(r){
+      SND.capture();
+      logEval(s, dameEvalDiff(s), mover);
+      if(r.continued){ UI.dameChainActive = i; UI.selected = i; }
+      else { UI.dameChainActive = null; UI.selected = null; if(UI.mode==='ai') UI.erna = ernaSpeak('playerCapture'); }
+      if(s.winner) onGameEnd('dame');
+      animateGlide('.dame-board', `.dame-sq[data-idx="${from}"]`, `.dame-sq[data-idx="${i}"]`, colorClass, render, true);
+    }
+    return;
+  }
+
+  if(UI.selected===null){
+    const p = s.board[i];
+    if(!p || p.color!==s.turn) return;
+    if(legal.forced && !legal.moves.some(m=>m.from===i)) return;
+    UI.selected = i;
+    render();
+    return;
+  }
+
+  if(UI.selected===i){ UI.selected=null; render(); return; }
+  const p2 = s.board[i];
+  if(p2 && p2.color===s.turn){ UI.selected=i; render(); return; }
+
+  if(legal.forced){
+    const mover = s.turn;
+    const from = UI.selected;
+    const colorClass = mover==='w' ? 'ghost-w' : 'ghost-b';
+    // v0.1.3: Schnappschuss unmittelbar vor dem eigenen Zug, fürs faire Zurücknehmen
+    if(UI.mode==='ai' && !UI.undoUsed) UI.undoSnapshot = JSON.parse(JSON.stringify(s));
+    const capturedIdx = dameCapturedSquareFor(s.board, from, i);
+    if(capturedIdx!==null && s.board[capturedIdx]) animateSideFade('.dame-board', `.dame-sq[data-idx="${capturedIdx}"]`, s.board[capturedIdx].color==='w'?'ghost-w':'ghost-b');
+    const r = dameApplyJumpStep(s, from, i);
+    if(r){
+      SND.capture();
+      logEval(s, dameEvalDiff(s), mover);
+      if(r.continued){ UI.dameChainActive = i; UI.selected = i; }
+      else { UI.selected = null; if(UI.mode==='ai') UI.erna = ernaSpeak('playerCapture'); }
+      if(s.winner) onGameEnd('dame');
+      animateGlide('.dame-board', `.dame-sq[data-idx="${from}"]`, `.dame-sq[data-idx="${i}"]`, colorClass, render, true);
+    }
+  } else {
+    const mover = s.turn;
+    const from = UI.selected;
+    const colorClass = mover==='w' ? 'ghost-w' : 'ghost-b';
+    // v0.1.3: Schnappschuss unmittelbar vor dem eigenen Zug, fürs faire Zurücknehmen
+    if(UI.mode==='ai' && !UI.undoUsed) UI.undoSnapshot = JSON.parse(JSON.stringify(s));
+    if(dameApplySimpleMove(s, from, i)){
+      SND.move();
+      UI.selected = null;
+      logEval(s, dameEvalDiff(s), mover);
+      if(s.winner) onGameEnd('dame');
+      animateGlide('.dame-board', `.dame-sq[data-idx="${from}"]`, `.dame-sq[data-idx="${i}"]`, colorClass, render, false);
+    }
+  }
+}
+
+function dameAiTurn(){
+  const s = UI.state;
+  if(s.winner) return;
+  if(s.turn!=='b') return; // v0.1.3: Schutz vor einem verspäteten KI-Timer nach einem Zurücknehmen
+  const mover = s.turn;
+  const mv = dameAiChooseMove(s, 'b');
+  if(!mv){ render(); return; }
+  if(mv.path){
+    let cur = mv.from;
+    const steps = [];
+    for(const step of mv.path){
+      const capturedIdx = dameCapturedSquareFor(s.board, cur, step.to);
+      if(capturedIdx!==null && s.board[capturedIdx]) animateSideFade('.dame-board', `.dame-sq[data-idx="${capturedIdx}"]`, s.board[capturedIdx].color==='w'?'ghost-w':'ghost-b');
+      const r = dameApplyJumpStep(s, cur, step.to);
+      steps.push([cur, step.to]);
+      cur = step.to;
+      if(!r) break;
+    }
+    SND.capture();
+    logEval(s, dameEvalDiff(s), mover);
+    UI.erna = ernaSpeak('aiCapture');
+    if(s.winner) onGameEnd('dame');
+    const last = steps[steps.length-1];
+    if(last) animateGlide('.dame-board', `.dame-sq[data-idx="${last[0]}"]`, `.dame-sq[data-idx="${last[1]}"]`, 'ghost-b', render, true);
+    else render();
+  } else {
+    const from = mv.from, to = mv.to;
+    dameApplySimpleMove(s, from, to);
+    SND.move();
+    logEval(s, dameEvalDiff(s), mover);
+    if(s.winner) onGameEnd('dame');
+    animateGlide('.dame-board', `.dame-sq[data-idx="${from}"]`, `.dame-sq[data-idx="${to}"]`, 'ghost-b', render, false);
+  }
+}
+
+/* ---------- Eval-Log & Nachbesprechung ---------- */
+
+function logEval(state, diff, mover){
+  UI.evalLog.push({ply: UI.evalLog.length, mover, diff, snapshot: JSON.parse(JSON.stringify(state.board)) });
+}
+
+function onGameEnd(game){
+  const stats = STORE.stats[game];
+  if(UI.mode==='ai'){
+    if(UI.state.winner==='w'){ stats.playerWins++; UI.erna = ernaSpeak('playerWin'); SND.win(); }
+    else { stats.aiWins++; UI.erna = ernaSpeak('aiWin'); SND.lose(); }
+  } else {
+    SND.win();
+  }
+  saveStore(STORE);
+}
+
+function openReview(){
+  const log = UI.evalLog;
+  if(log.length<2){ UI.review = null; UI.screen='review'; render(); return; }
+  let bestIdx=0, worstIdx=0;
+  let bestSwing=-Infinity, worstSwing=Infinity;
+  for(let i=1;i<log.length;i++){
+    const delta = log[i].diff - log[i-1].diff;
+    const moverDelta = log[i].mover==='w' ? delta : -delta;
+    if(moverDelta>bestSwing){ bestSwing=moverDelta; bestIdx=i; }
+    if(moverDelta<worstSwing){ worstSwing=moverDelta; worstIdx=i; }
+  }
+  UI.review = { log, bestIdx, worstIdx, bestSwing, worstSwing };
+  UI.screen = 'review';
+  render();
+}
+
+function renderReview(){
+  const screen = h('div',{class:'screen'});
+  if(!UI.review){
+    screen.appendChild(h('div',{class:'card'},['Für eine Nachbesprechung war diese Partie zu kurz.']));
+    return screen;
+  }
+  const {log, bestIdx, worstIdx} = UI.review;
+  const describe = (entry, label)=>{
+    const card = h('div',{class:'card'});
+    card.appendChild(h('h3',{},[label]));
+    if(UI.activeGame==='muehle'){
+      card.appendChild(h('div',{class:'board-holder'},[ muehleBoardSVG({board:entry.snapshot}, {}) ]));
+    } else {
+      card.appendChild(h('div',{class:'board-holder'},[ dameBoardDOM({board:entry.snapshot}, {}) ]));
+    }
+    return card;
+  };
+  screen.appendChild(h('div',{class:'card title-box'},[h('h2',{},['Nachbesprechung'])]));
+  screen.appendChild(describe(log[bestIdx], '🏅 Beste Kombination'));
+  screen.appendChild(describe(log[worstIdx], '⚡ Kritischster Wendepunkt'));
+  screen.appendChild(h('button',{class:'btn gold', onclick:()=>{ UI.screen = UI.activeGame==='muehle'?'muehle-menu':'dame-menu'; render(); }},['Fertig']));
+  return screen;
+}
+
+/* ---------- Puzzle-Modus ---------- */
+
+// v0.1.1 Kindermodus: freiwilliger Gefahren-Tipp ohne Auto-Spoiler — hebt "heiße" Mühlenlinien bzw.
+// akut schlagbare Dame-Steine hervor, verrät aber nie das konkrete Zielfeld/die Zugfolge selbst.
+function muehleDangerZone(board, color){
+  const hot = new Set();
+  for(const mill of MUEHLE_MILLS){
+    const filled = mill.filter(p=>board[p]===color).length;
+    const empties = mill.filter(p=>!board[p]).length;
+    if(filled===2 && empties===1){
+      for(const p of mill) if(board[p]===color) hot.add(p);
+    }
+  }
+  return [...hot];
+}
+function dameDangerSquares(board, color){
+  const caps = dameAllCaptures(board, color);
+  const set = new Set();
+  for(const seq of caps) for(const c of seq.captured) set.add(c);
+  return [...set];
+}
+
+function startPuzzleMode(game){
+  SND.click();
+  UI.activeGame = game;
+  UI.puzzle = { index:0 };
+  UI.puzzleStep = 0;
+  UI.puzzleHintShown = false;
+  UI.gefahrTippShown = false;
+  UI.puzzleFeedback = '';
+  UI.selected = null;
+  UI.dameChainActive = null;
+  loadPuzzleState();
+  UI.screen = game==='muehle' ? 'muehle-puzzle' : 'dame-puzzle';
+  render();
+}
+
+function currentPuzzleData(){
+  const list = UI.activeGame==='muehle' ? MUEHLE_PUZZLES : DAME_PUZZLES;
+  return list[UI.puzzle.index];
+}
+
+function loadPuzzleState(){
+  const pz = currentPuzzleData();
+  UI.puzzleHintShown = false;
+  UI.gefahrTippShown = false;
+  UI.puzzleFeedback = '';
+  UI.puzzleStep = 0;
+  UI.puzzleSolved = false;
+  UI.selected = null;
+  UI.dameChainActive = null;
+  if(UI.activeGame==='muehle'){
+    const s = muehleCreateState();
+    s.phase = 'moving';
+    s.board = mkMuehleBoard({w:pz.w, b:pz.b});
+    s.onBoard = countColors(s.board, 24);
+    s.turn = 'w';
+    UI.state = s;
+  } else {
+    const s = dameCreateState();
+    s.board = Array(64).fill(null);
+    for(const [r,c,king] of pz.w) s.board[I(r,c)] = {color:'w', king:!!king};
+    for(const [r,c] of pz.b) s.board[I(r,c)] = {color:'b', king:false};
+    s.turn = 'w';
+    UI.state = s;
+  }
+  UI.puzzleStartSnapshot = UI.state.board.slice(); // v0.1.1 Kindermodus: sanfter Rücksprung statt Hard-Reset
+}
+
+function renderMuehlePuzzle(){
+  const pz = currentPuzzleData();
+  const s = UI.state;
+  const screen = h('div',{class:'game-wrap'});
+  screen.appendChild(h('div',{class:'status-bar'},[
+    h('span',{},[`Rätsel ${UI.puzzle.index+1} / ${MUEHLE_PUZZLES.length}`]),
+    h('span',{},[pz.kind==='bauen' ? 'Baue eine Zwickmühle!' : 'Entschärfe die Zwickmühle!']),
+  ]));
+
+  const solved = UI.puzzleSolved;
+  const kindermodus = FLAGS.kindermodusModule && STORE.settings.kindermodus;
+  screen.appendChild(renderOmaPanel(
+    solved ? 'Gelöst! Stark gemacht.' : (UI.puzzleFeedback || (UI.puzzleHintShown ? pz.hint : 'Finde den richtigen Zug.'))
+  ));
+
+  let hintTargets = [];
+  if(UI.selected!==null && !solved){
+    hintTargets = MUEHLE_ADJ[UI.selected].filter(j=>!s.board[j]);
+  }
+  const dangerZone = (kindermodus && UI.gefahrTippShown && !solved)
+    ? muehleDangerZone(s.board, pz.kind==='bauen' ? 'w' : 'b')
+    : [];
+  const boardHolder = h('div',{class:'board-holder'},[
+    muehleBoardSVG(s, { onPoint: solved?()=>{}:(i)=>handlePuzzleMuehleClick(i), hintTargets, selected:UI.selected, dangerZone })
+  ]);
+  if(solved){
+    // v0.1.3 b006: Rätselende-Aktionen mittig über dem Spielfeld statt nur unten in .controls-row
+    const isLast = UI.puzzle.index >= MUEHLE_PUZZLES.length-1;
+    boardHolder.appendChild(renderEndCard(isLast ? 'Alle Rätsel geschafft!' : 'Gelöst!', isLast ? [
+      { label:'Menü', cls:'gold', onclick:goBack },
+    ] : [
+      { label:'Nächstes Rätsel →', cls:'gold', onclick:()=>nextPuzzle() },
+      { label:'Menü', cls:'ghost', onclick:goBack },
+    ]));
+  }
+  screen.appendChild(boardHolder);
+
+  const controls = h('div',{class:'controls-row'});
+  controls.appendChild(h('button',{class:'btn small', onclick:()=>{ UI.puzzleHintShown=true; render(); }, disabled:UI.puzzleHintShown},['💡 Tipp zeigen']));
+  if(kindermodus && !solved){
+    controls.appendChild(h('button',{class:'btn small', onclick:()=>{ UI.gefahrTippShown=true; render(); }, disabled:UI.gefahrTippShown},['⚠️ Gefahren-Tipp']));
+  }
+  controls.appendChild(h('button',{class:'btn small', onclick:()=>loadPuzzleAgain()},['Neu versuchen']));
+  screen.appendChild(controls);
+  return screen;
+}
+
+function handlePuzzleMuehleClick(i){
+  const s = UI.state;
+  const pz = currentPuzzleData();
+  UI.puzzleFeedback = '';
+  if(UI.selected===null){
+    if(s.board[i]==='w') { UI.selected=i; render(); }
+    return;
+  }
+  if(UI.selected===i){ UI.selected=null; render(); return; }
+  const from = UI.selected;
+  const snapshot = s.board.slice();
+  const colorClass = 'ghost-w';
+  if(muehleMove(s, from, i)){
+    SND.move();
+    const correct = pz.kind==='bauen'
+      ? muehleFormsMill(s.board, i, 'w')
+      : (i===pz.solve[1] && !muehleFormsMill(s.board, i, 'w'));
+    if(correct){
+      UI.puzzleSolved = true;
+      SND.solved(); setOmaReaction('react_good', 1200);
+      markPuzzleSolved('muehle', pz.id);
+      animateGlide('svg.board', `g[data-point="${from}"]`, `g[data-point="${i}"]`, colorClass, render, false);
+    } else if(FLAGS.kindermodusModule && STORE.settings.kindermodus){
+      // Kindermodus: sanftes Ermutigungs-Feedback statt hartem Sofort-Reset
+      ernaSpeakPuzzleFeedback('puzzleTry');
+      s.board = snapshot;
+      s.onBoard = countColors(s.board, 24);
+      s.mustRemove = false; s.winner = null; s.turn = 'w'; s.phase = 'moving';
+      UI.selected = null;
+      render();
+    } else {
+      // Rätsel zurücksetzen, falls falscher Zug (kein Spoiler, einfach neu versuchen)
+      loadPuzzleState();
+      render();
+    }
+  }
+}
+
+function renderDamePuzzle(){
+  const pz = currentPuzzleData();
+  const s = UI.state;
+  const screen = h('div',{class:'game-wrap'});
+  screen.appendChild(h('div',{class:'status-bar'},[
+    h('span',{},[`Rätsel ${UI.puzzle.index+1} / ${DAME_PUZZLES.length}`]),
+    h('span',{},['Finde die Mehrfachsprung-Kette!']),
+  ]));
+  const solved = UI.puzzleSolved;
+  const kindermodus = FLAGS.kindermodusModule && STORE.settings.kindermodus;
+  screen.appendChild(renderOmaPanel(
+    solved ? 'Gelöst! Starke Kette.' : (UI.puzzleFeedback || (UI.puzzleHintShown ? pz.hint : 'Finde den richtigen Sprungweg.'))
+  ));
+
+  let hintTargets = [];
+  if(UI.selected!==null && !solved){
+    hintTargets = dameCaptureOptions(s.board, UI.selected).map(o=>o.to);
+  }
+  const dangerSquares = (kindermodus && UI.gefahrTippShown && !solved) ? dameDangerSquares(s.board,'w') : [];
+  const boardHolder = h('div',{class:'board-holder'},[
+    dameBoardDOM(s, { onSquare: solved?()=>{}:(i)=>handlePuzzleDameClick(i), selected:UI.selected, hintTargets, dangerSquares })
+  ]);
+  if(solved){
+    // v0.1.3 b006: Rätselende-Aktionen mittig über dem Spielfeld statt nur unten in .controls-row
+    const isLast = UI.puzzle.index >= DAME_PUZZLES.length-1;
+    boardHolder.appendChild(renderEndCard(isLast ? 'Alle Rätsel geschafft!' : 'Gelöst!', isLast ? [
+      { label:'Menü', cls:'gold', onclick:goBack },
+    ] : [
+      { label:'Nächstes Rätsel →', cls:'gold', onclick:()=>nextPuzzle() },
+      { label:'Menü', cls:'ghost', onclick:goBack },
+    ]));
+  }
+  screen.appendChild(boardHolder);
+
+  const controls = h('div',{class:'controls-row'});
+  controls.appendChild(h('button',{class:'btn small', onclick:()=>{ UI.puzzleHintShown=true; render(); }, disabled:UI.puzzleHintShown},['💡 Tipp zeigen']));
+  if(kindermodus && !solved){
+    controls.appendChild(h('button',{class:'btn small', onclick:()=>{ UI.gefahrTippShown=true; render(); }, disabled:UI.gefahrTippShown},['⚠️ Gefahren-Tipp']));
+  }
+  controls.appendChild(h('button',{class:'btn small', onclick:()=>loadPuzzleAgain()},['Neu versuchen']));
+  screen.appendChild(controls);
+  return screen;
+}
+
+function puzzleDameFail(){
+  const s = UI.state;
+  if(FLAGS.kindermodusModule && STORE.settings.kindermodus){
+    // Kindermodus: sanfter Rücksprung zur Rätsel-Startstellung statt hartem Sofort-Reset,
+    // Tipp-/Gefahren-Tipp-Status bleiben dabei erhalten.
+    ernaSpeakPuzzleFeedback('puzzleTry');
+    s.board = UI.puzzleStartSnapshot.slice();
+    s.turn = 'w'; s.winner = null;
+    UI.selected = null; UI.dameChainActive = null; UI.puzzleStep = 0;
+  } else {
+    loadPuzzleState();
+  }
+  render();
+}
+
+function handlePuzzleDameClick(i){
+  const s = UI.state;
+  const pz = currentPuzzleData();
+  UI.puzzleFeedback = '';
+  if(UI.dameChainActive!==null){
+    const from = UI.dameChainActive;
+    const capturedIdx = dameCapturedSquareFor(s.board, from, i);
+    if(capturedIdx!==null && s.board[capturedIdx]) animateSideFade('.dame-board', `.dame-sq[data-idx="${capturedIdx}"]`, s.board[capturedIdx].color==='w'?'ghost-w':'ghost-b');
+    const r = dameApplyJumpStep(s, from, i);
+    if(r){
+      SND.capture();
+      UI.puzzleStep++;
+      if(r.continued){
+        UI.dameChainActive=i; UI.selected=i;
+        animateGlide('.dame-board', `.dame-sq[data-idx="${from}"]`, `.dame-sq[data-idx="${i}"]`, 'ghost-w', render, true);
+        return;
+      }
+      UI.dameChainActive=null;
+      const totalCaps = pz.solve.length;
+      if(UI.puzzleStep===totalCaps && dameCountPieces(s.board,'b')===0){
+        UI.puzzleSolved = true; SND.solved(); setOmaReaction('react_good', 1200); markPuzzleSolved('dame', pz.id);
+        animateGlide('.dame-board', `.dame-sq[data-idx="${from}"]`, `.dame-sq[data-idx="${i}"]`, 'ghost-w', render, true);
+      } else {
+        puzzleDameFail();
+      }
+    }
+    return;
+  }
+  if(UI.selected===null){
+    if(s.board[i] && s.board[i].color==='w'){ UI.selected=i; render(); }
+    return;
+  }
+  if(UI.selected===i){ UI.selected=null; render(); return; }
+  const from = UI.selected;
+  const capturedIdx = dameCapturedSquareFor(s.board, from, i);
+  if(capturedIdx!==null && s.board[capturedIdx]) animateSideFade('.dame-board', `.dame-sq[data-idx="${capturedIdx}"]`, s.board[capturedIdx].color==='w'?'ghost-w':'ghost-b');
+  const r = dameApplyJumpStep(s, from, i);
+  if(r){
+    SND.capture();
+    UI.puzzleStep = 1;
+    if(r.continued){
+      UI.dameChainActive=i; UI.selected=i;
+      animateGlide('.dame-board', `.dame-sq[data-idx="${from}"]`, `.dame-sq[data-idx="${i}"]`, 'ghost-w', render, true);
+      return;
+    }
+    const totalCaps = pz.solve.length;
+    if(UI.puzzleStep===totalCaps && dameCountPieces(s.board,'b')===0){
+      UI.puzzleSolved = true; SND.solved(); setOmaReaction('react_good', 1200); markPuzzleSolved('dame', pz.id);
+      animateGlide('.dame-board', `.dame-sq[data-idx="${from}"]`, `.dame-sq[data-idx="${i}"]`, 'ghost-w', render, true);
+    } else {
+      puzzleDameFail();
+    }
+  } else {
+    UI.selected = (s.board[i] && s.board[i].color==='w') ? i : null;
+    render();
+  }
+}
+
+function markPuzzleSolved(game, id){
+  STORE.stats[game].puzzlesSolved[id] = true;
+  saveStore(STORE);
+}
+function loadPuzzleAgain(){ loadPuzzleState(); UI.puzzleSolved=false; render(); }
+function nextPuzzle(){
+  UI.puzzle.index++;
+  UI.puzzleSolved = false;
+  loadPuzzleState();
+  render();
+}
+
+/* ---------- Einstellungen ---------- */
+
+/* ---------- v0.1.2: Einstellungen als Overlay (Topbar-Standard ⚙) statt eigener Bildschirm ---------- */
+function showSettingsOverlay(){
+  const overlay = h('div',{class:'overlay'});
+  const panel = h('div',{class:'panel'});
+  panel.appendChild(h('button',{class:'closeX', 'aria-label':'Schließen', onclick:()=>overlay.remove()},['✕']));
+  panel.appendChild(h('h3',{},['⚙ Einstellungen']));
+
+  function toggleRow(label, key){
+    const row = h('div',{class:'toggle-row'});
+    row.appendChild(h('span',{},[label]));
+    const sw = h('div',{class:'switch'+(STORE.settings[key]?' on':'')});
+    sw.appendChild(h('div',{class:'knob'}));
+    sw.addEventListener('pointerdown', (e)=>{ e.preventDefault();
+      STORE.settings[key]=!STORE.settings[key];
+      saveStore(STORE);
+      sw.classList.toggle('on', STORE.settings[key]);
+      if(key==='reducedMotion') document.body.classList.toggle('reduced-motion', !!STORE.settings.reducedMotion);
+      render();
+    });
+    row.appendChild(sw);
+    return row;
+  }
+  panel.appendChild(toggleRow('Sound', 'sound'));
+  // v0.1.3: echter Lautstärkeregler (0-100%) zusätzlich zum An/Aus-Schalter
+  const volRow = h('div',{class:'volumeRow'});
+  volRow.appendChild(h('span',{class:'lbl'},['🔊 Lautstärke']));
+  const volNow = STORE.settings.volume!==undefined ? STORE.settings.volume : 75;
+  const volSlider = h('input',{type:'range', min:'0', max:'100', step:'5', value:String(volNow), 'aria-label':'Lautstärke in Prozent'});
+  const volVal = h('span',{class:'val'},[volNow+'%']);
+  volSlider.addEventListener('input', (e)=>{
+    const v = Math.max(0, Math.min(100, parseInt(e.target.value,10)||0));
+    STORE.settings.volume = v;
+    saveStore(STORE);
+    volVal.textContent = v+'%';
+  });
+  volRow.appendChild(volSlider);
+  volRow.appendChild(volVal);
+  panel.appendChild(volRow);
+  panel.appendChild(toggleRow('Oma Ernas Kommentare', 'comments'));
+  panel.appendChild(toggleRow('Schlagpflicht-Hilfe (Dame)', 'schlagpflichtHilfe'));
+  if(FLAGS.kindermodusModule) panel.appendChild(toggleRow('Kindermodus (Entdecker) für Oma Erna', 'kindermodus'));
+  panel.appendChild(toggleRow('Ruhige Bewegung (reduzierte Animation)', 'reducedMotion'));
+  if(FLAGS.voiceBankModule) panel.appendChild(toggleRow('Oma Ernas Stimme stumm (VoiceBank)', 'voiceMuted'));
+
+  panel.appendChild(h('h3',{},['Spielstand']));
+  const row = h('div',{class:'row'});
+  row.appendChild(h('button',{class:'btn small', onclick:exportSave},['⭳ Exportieren (JSON)']));
+  const fileInput = h('input',{type:'file', accept:'application/json', class:'hidden', id:'importFile'});
+  fileInput.addEventListener('change', importSave);
+  row.appendChild(h('button',{class:'btn small', onclick:()=>fileInput.click()},['⭱ Importieren (JSON)']));
+  row.appendChild(fileInput);
+  panel.appendChild(row);
+
+  overlay.appendChild(panel);
+  document.body.appendChild(overlay);
+}
+
+/* ---------- v0.1.2: Regel-Coach (❓ Topbar, auch automatisch beim Erststart) ---------- */
+function showRulesOverlay(){
+  const overlay = h('div',{class:'overlay'});
+  const panel = h('div',{class:'panel'});
+  panel.appendChild(h('button',{class:'closeX', 'aria-label':'Schließen', onclick:()=>{
+    overlay.remove();
+    if(!STORE.settings.rulesSeen){ STORE.settings.rulesSeen = true; saveStore(STORE); }
+  }},['✕']));
+  panel.appendChild(h('h3',{},['❓ Spielregeln in 30 Sekunden']));
+  panel.appendChild(h('div',{class:'rulesIntro'},[
+    h('img',{class:'omaAvatar idle', src:OMA_AVATAR_SRC, alt:'Oma Erna', onerror:(e)=>{ e.target.onerror=null; e.target.src=OMA_AVATAR_FALLBACK; }}),
+    h('p',{},['Na, mein Schätzchen, zwei Klassiker in einer Box — soll ich sie dir kurz erklären?'])
+  ]));
+  panel.appendChild(h('div',{class:'ruleStep'},[
+    h('b',{},['MÜHLE']),
+    '3 Steine in einer Reihe = Mühle schließen & einen gegnerischen Stein nehmen; sobald du nur noch 3 Steine hast, darfst du springen (nicht nur auf Nachbarpunkte ziehen).'
+  ]));
+  panel.appendChild(h('div',{class:'ruleStep'},[
+    h('b',{},['DAME']),
+    'Du ziehst diagonal; kannst du einen Gegner überspringen und schlagen, musst du das tun (Schlagzwang); erreicht dein Stein die gegnerische Grundreihe, wird er zur Dame und darf beliebig weit diagonal ziehen.'
+  ]));
+  panel.appendChild(h('p',{style:'font-size:0.8rem;opacity:0.75;margin:6px 0 0;'},[
+    'Oma Erna kommentiert während der Partie mit — Zwickmühlen, Ketten-Sprünge, knappe Rettungen und das Partie-Ende inklusive.'
+  ]));
+  panel.appendChild(h('button',{class:'btn gold', style:'margin-top:12px;width:100%;', onclick:()=>{
+    overlay.remove();
+    if(!STORE.settings.rulesSeen){ STORE.settings.rulesSeen = true; saveStore(STORE); }
+  }},['Alles klar, los geht’s!']));
+  overlay.appendChild(panel);
+  document.body.appendChild(overlay);
+}
+
+function exportSave(){
+  const blob = new Blob([JSON.stringify(STORE, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'muehle-dame-duo-spielstand.json';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url), 2000);
+}
+function importSave(ev){
+  const file = ev.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    try{
+      const parsed = JSON.parse(reader.result);
+      STORE = Object.assign(defaultStore(), parsed);
+      saveStore(STORE);
+      render();
+    } catch(e){ ernaAlert('Oh je, das war leider keine gültige Spielstand-Datei. Magst du es mit einer anderen Datei versuchen?'); }
+  };
+  reader.readAsText(file);
+}
+
+/* ===================== START ===================== */
+render();
+// v0.1.2: Regel-Coach erscheint einmalig automatisch beim allerersten Spielstart
+if(!STORE.settings.rulesSeen){
+  setTimeout(()=>showRulesOverlay(), 350);
+}
+</script>
+<footer style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">© Bernhard Stiegler / Wooptastic Entertainment</footer>
+</body>
+</html>
