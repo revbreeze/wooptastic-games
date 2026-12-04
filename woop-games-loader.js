@@ -1,6 +1,6 @@
 // Mount with <section data-woop-games></section> and load this file as type="module".
 // Mirror games/ and covers/ beside the module for a self-hosted catalog.
-const source = 'https://raw.githubusercontent.com/revbreeze/wooptastic-games/main/games.json';
+const source = new URL('./games.json', import.meta.url);
 const snapshot = [
   {
     "id": "wooploop",
@@ -11,139 +11,152 @@ const snapshot = [
     "featuredRank": 1,
     "path": "games/wooploop/index.html",
     "cover": "covers/wooploop.png",
-    "offlineReady": true
+    "offlineReady": true,
+    "available": true
   },
   {
     "id": "tierisch-sauber",
     "title": "Tierisch sauber",
-    "version": "1.0.0",
+    "version": null,
     "status": "public",
     "category": "casual",
     "featuredRank": 2,
     "path": "games/tierisch-sauber/index.html",
     "cover": "covers/tierisch-sauber.png",
-    "offlineReady": true
+    "offlineReady": true,
+    "available": false
   },
   {
     "id": "woop-chess",
     "title": "Woop Chess",
-    "version": "1.0.0",
+    "version": null,
     "status": "public",
     "category": "classic",
     "featuredRank": 3,
     "path": "games/woop-chess/index.html",
     "cover": "covers/woop-chess.png",
-    "offlineReady": true
+    "offlineReady": true,
+    "available": false
   },
   {
     "id": "4-in-a-row-duel",
     "title": "4 in a Row Duel",
-    "version": "1.0.0",
+    "version": null,
     "status": "public",
     "category": "classic",
     "featuredRank": null,
     "path": "games/4-in-a-row-duel/index.html",
     "cover": "covers/4-in-a-row-duel.png",
-    "offlineReady": true
+    "offlineReady": true,
+    "available": false
   },
   {
     "id": "woop-domino",
     "title": "Woop Domino",
-    "version": "1.0.0",
+    "version": null,
     "status": "public",
     "category": "classic",
     "featuredRank": null,
     "path": "games/woop-domino/index.html",
     "cover": "covers/woop-domino.png",
-    "offlineReady": true
+    "offlineReady": true,
+    "available": false
   },
   {
     "id": "othello-duel",
     "title": "Othello Duel",
-    "version": "1.0.0",
+    "version": null,
     "status": "public",
     "category": "classic",
     "featuredRank": null,
     "path": "games/othello-duel/index.html",
     "cover": "covers/othello-duel.png",
-    "offlineReady": true
+    "offlineReady": true,
+    "available": false
   },
   {
     "id": "muehle-dame-duo",
     "title": "Mühle & Dame Duo",
-    "version": "1.0.0",
+    "version": null,
     "status": "public",
     "category": "classic",
     "featuredRank": null,
     "path": "games/muehle-dame-duo/index.html",
     "cover": "covers/muehle-dame-duo.png",
-    "offlineReady": true
+    "offlineReady": true,
+    "available": false
   },
   {
     "id": "woop-kniffel",
     "title": "Woop Kniffel",
-    "version": "1.0.0",
+    "version": null,
     "status": "public",
     "category": "classic",
     "featuredRank": null,
     "path": "games/woop-kniffel/index.html",
     "cover": "covers/woop-kniffel.png",
-    "offlineReady": true
+    "offlineReady": true,
+    "available": false
   },
   {
     "id": "bucket-chaos",
     "title": "Bucket Chaos",
-    "version": "1.0.0",
+    "version": null,
     "status": "public",
     "category": "arcade",
     "featuredRank": null,
     "path": "games/bucket-chaos/index.html",
     "cover": "covers/bucket-chaos.png",
-    "offlineReady": true
+    "offlineReady": true,
+    "available": false
   },
   {
     "id": "orbs-around-the-world",
     "title": "Orbs Around the World",
-    "version": "1.0.0",
+    "version": null,
     "status": "public",
     "category": "arcade",
     "featuredRank": null,
     "path": "games/orbs-around-the-world/index.html",
     "cover": "covers/orbs-around-the-world.png",
-    "offlineReady": true
+    "offlineReady": true,
+    "available": false
   },
   {
     "id": "coral-drift",
     "title": "Coral Drift",
-    "version": "1.0.0",
+    "version": null,
     "status": "public",
     "category": "arcade",
     "featuredRank": null,
     "path": "games/coral-drift/index.html",
     "cover": "covers/coral-drift.png",
-    "offlineReady": true
+    "offlineReady": true,
+    "available": false
   },
   {
     "id": "blackout-grid-hacker",
     "title": "Blackout Grid Hacker",
-    "version": "1.0.0",
+    "version": null,
     "status": "public",
     "category": "puzzle",
     "featuredRank": null,
     "path": "games/blackout-grid-hacker/index.html",
     "cover": "covers/blackout-grid-hacker.png",
-    "offlineReady": true
+    "offlineReady": true,
+    "available": false
   },
   {
     "id": "muellaurant",
     "title": "Müllaurant",
-    "version": "1.0.0",
+    "version": null,
     "status": "public",
     "category": "casual",
     "featuredRank": null,
     "path": "games/muellaurant/index.html",
     "cover": "covers/muellaurant.png",
-    "offlineReady": true
+    "offlineReady": true,
+    "available": false
   }
 ];
 const strings = {
@@ -160,7 +173,7 @@ function publicGames(entries) {
 }
 
 async function getCatalog(url) {
-  const key = 'woop-games:' + url;
+  const key = 'woop-games:v2:' + url;
   try {
     const response = await fetch(url, { signal: AbortSignal.timeout(3500) });
     if (!response.ok) throw new Error('Catalog request failed');
@@ -199,6 +212,7 @@ export async function mountWoopGames(root, {
   }
 
   function ready(game) {
+    if (game.available !== true) return Promise.resolve(false);
     if (!availability.has(game.id)) {
       const check = (path, type) => fetch(new URL(path, base), {
         method: 'HEAD', signal: AbortSignal.timeout(3500),
