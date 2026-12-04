@@ -1,0 +1,145 @@
+[
+  {
+    "id": "wooploop",
+    "title": "WoopLoop",
+    "version": "1.0.0",
+    "status": "public",
+    "category": "arcade",
+    "featuredRank": 1,
+    "path": "games/wooploop/index.html",
+    "cover": "covers/wooploop.png",
+    "offlineReady": true
+  },
+  {
+    "id": "tierisch-sauber",
+    "title": "Tierisch sauber",
+    "version": "1.0.0",
+    "status": "public",
+    "category": "casual",
+    "featuredRank": 2,
+    "path": "games/tierisch-sauber/index.html",
+    "cover": "covers/tierisch-sauber.png",
+    "offlineReady": true
+  },
+  {
+    "id": "woop-chess",
+    "title": "Woop Chess",
+    "version": "1.0.0",
+    "status": "public",
+    "category": "classic",
+    "featuredRank": 3,
+    "path": "games/woop-chess/index.html",
+    "cover": "covers/woop-chess.png",
+    "offlineReady": true
+  },
+  {
+    "id": "4-in-a-row-duel",
+    "title": "4 in a Row Duel",
+    "version": "1.0.0",
+    "status": "public",
+    "category": "classic",
+    "featuredRank": null,
+    "path": "games/4-in-a-row-duel/index.html",
+    "cover": "covers/4-in-a-row-duel.png",
+    "offlineReady": true
+  },
+  {
+    "id": "woop-domino",
+    "title": "Woop Domino",
+    "version": "1.0.0",
+    "status": "public",
+    "category": "classic",
+    "featuredRank": null,
+    "path": "games/woop-domino/index.html",
+    "cover": "covers/woop-domino.png",
+    "offlineReady": true
+  },
+  {
+    "id": "othello-duel",
+    "title": "Othello Duel",
+    "version": "1.0.0",
+    "status": "public",
+    "category": "classic",
+    "featuredRank": null,
+    "path": "games/othello-duel/index.html",
+    "cover": "covers/othello-duel.png",
+    "offlineReady": true
+  },
+  {
+    "id": "muehle-dame-duo",
+    "title": "Mühle & Dame Duo",
+    "version": "1.0.0",
+    "status": "public",
+    "category": "classic",
+    "featuredRank": null,
+    "path": "games/muehle-dame-duo/index.html",
+    "cover": "covers/muehle-dame-duo.png",
+    "offlineReady": true
+  },
+  {
+    "id": "woop-kniffel",
+    "title": "Woop Kniffel",
+    "version": "1.0.0",
+    "status": "public",
+    "category": "classic",
+    "featuredRank": null,
+    "path": "games/woop-kniffel/index.html",
+    "cover": "covers/woop-kniffel.png",
+    "offlineReady": true
+  },
+  {
+    "id": "bucket-chaos",
+    "title": "Bucket Chaos",
+    "version": "1.0.0",
+    "status": "public",
+    "category": "arcade",
+    "featuredRank": null,
+    "path": "games/bucket-chaos/index.html",
+    "cover": "covers/bucket-chaos.png",
+    "offlineReady": true
+  },
+  {
+    "id": "orbs-around-the-world",
+    "title": "Orbs Around the World",
+    "version": "1.0.0",
+    "status": "public",
+    "category": "arcade",
+    "featuredRank": null,
+    "path": "games/orbs-around-the-world/index.html",
+    "cover": "covers/orbs-around-the-world.png",
+    "offlineReady": true
+  },
+  {
+    "id": "coral-drift",
+    "title": "Coral Drift",
+    "version": "1.0.0",
+    "status": "public",
+    "category": "arcade",
+    "featuredRank": null,
+    "path": "games/coral-drift/index.html",
+    "cover": "covers/coral-drift.png",
+    "offlineReady": true
+  },
+  {
+    "id": "blackout-grid-hacker",
+    "title": "Blackout Grid Hacker",
+    "version": "1.0.0",
+    "status": "public",
+    "category": "puzzle",
+    "featuredRank": null,
+    "path": "games/blackout-grid-hacker/index.html",
+    "cover": "covers/blackout-grid-hacker.png",
+    "offlineReady": true
+  },
+  {
+    "id": "muellant",
+    "title": "Müllant",
+    "version": "1.0.0",
+    "status": "public",
+    "category": "casual",
+    "featuredRank": null,
+    "path": "games/muellant/index.html",
+    "cover": "covers/muellant.png",
+    "offlineReady": true
+  }
+]
