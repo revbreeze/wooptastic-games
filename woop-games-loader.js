@@ -29,50 +29,50 @@ const snapshot = [
   {
     "id": "woop-chess",
     "title": "Woop Chess",
-    "version": null,
+    "version": "0.1.9",
     "status": "public",
     "category": "classic",
     "featuredRank": 3,
     "path": "games/woop-chess/index.html",
     "cover": "covers/woop-chess.png",
     "offlineReady": true,
-    "available": false
+    "available": true
   },
   {
     "id": "4-in-a-row-duel",
     "title": "4 in a Row Duel",
-    "version": null,
+    "version": "0.1.7",
     "status": "public",
     "category": "classic",
     "featuredRank": null,
     "path": "games/4-in-a-row-duel/index.html",
     "cover": "covers/4-in-a-row-duel.png",
     "offlineReady": true,
-    "available": false
+    "available": true
   },
   {
     "id": "woop-domino",
     "title": "Woop Domino",
-    "version": null,
+    "version": "0.1.6",
     "status": "public",
     "category": "classic",
     "featuredRank": null,
     "path": "games/woop-domino/index.html",
     "cover": "covers/woop-domino.png",
     "offlineReady": true,
-    "available": false
+    "available": true
   },
   {
     "id": "othello-duel",
     "title": "Othello Duel",
-    "version": null,
+    "version": "0.1.2",
     "status": "public",
     "category": "classic",
     "featuredRank": null,
     "path": "games/othello-duel/index.html",
     "cover": "covers/othello-duel.png",
     "offlineReady": true,
-    "available": false
+    "available": true
   },
   {
     "id": "muehle-dame-duo",
@@ -101,50 +101,50 @@ const snapshot = [
   {
     "id": "bucket-chaos",
     "title": "Bucket Chaos",
-    "version": null,
+    "version": "1.99.119",
     "status": "public",
     "category": "arcade",
     "featuredRank": null,
     "path": "games/bucket-chaos/index.html",
     "cover": "covers/bucket-chaos.png",
     "offlineReady": true,
-    "available": false
+    "available": true
   },
   {
     "id": "orbs-around-the-world",
     "title": "Orbs Around the World",
-    "version": null,
+    "version": "1.0.0-rc1+117",
     "status": "public",
     "category": "arcade",
     "featuredRank": null,
     "path": "games/orbs-around-the-world/index.html",
     "cover": "covers/orbs-around-the-world.png",
     "offlineReady": true,
-    "available": false
+    "available": true
   },
   {
     "id": "coral-drift",
     "title": "Coral Drift",
-    "version": null,
+    "version": "0.99-rc22+111",
     "status": "public",
     "category": "arcade",
     "featuredRank": null,
     "path": "games/coral-drift/index.html",
     "cover": "covers/coral-drift.png",
     "offlineReady": true,
-    "available": false
+    "available": true
   },
   {
     "id": "blackout-grid-hacker",
     "title": "Blackout Grid Hacker",
-    "version": null,
+    "version": "v13",
     "status": "public",
     "category": "puzzle",
     "featuredRank": null,
     "path": "games/blackout-grid-hacker/index.html",
     "cover": "covers/blackout-grid-hacker.png",
     "offlineReady": true,
-    "available": false
+    "available": true
   },
   {
     "id": "muellaurant",
@@ -173,7 +173,7 @@ function publicGames(entries) {
 }
 
 async function getCatalog(url) {
-  const key = 'woop-games:v5:' + url;
+  const key = 'woop-games:v6:' + url;
   try {
     const response = await fetch(url, { signal: AbortSignal.timeout(3500) });
     if (!response.ok) throw new Error('Catalog request failed');

@@ -1,0 +1,2552 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="author" content="Bernhard Stiegler / Wooptastic Entertainment">
+<meta name="version" content="0.1.7">
+<!-- Bernhard Stiegler / Wooptastic Entertainment -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>4-in-a-Row Duel v0.1.7 · Bernhard Stiegler / Wooptastic Entertainment</title>
+<style>
+  /*
+    v0.1.7 #013 – Bugfix "Tipp wirkt wie Hänger" (Singleplayer/Lokal): Beim
+    Testen auf einem echten Gerät kam wiederholt mitten in laufenden Partien
+    (nicht nur am Anfang) der Eindruck auf, ein Tipp "friert ein" – der Pill-
+    Text zeigte zwar "Du bist dran", der Spalten-Tipp schien aber nicht
+    anzukommen, bis es "irgendwann" doch ging. Ursache gefunden: Während
+    Kapitän Kiesels kurzer KI-Denkpause (state.locked, ca. 420ms) wurde ein
+    zu früher Tipp bislang komplett lautlos verworfen – keinerlei Rückmeldung,
+    nur das optisch unveränderte Brett. Ein Tipp kurz nach dem eigenen Zug
+    (ganz natürliches, eiliges Tippverhalten) landete so regelmäßig in diesem
+    stillen Fenster und wirkte wie ein Fehler, obwohl das Spiel korrekt
+    funktionierte. Jetzt: (1) Brett wird während der KI-Denkpause sichtbar
+    sanft gedimmt + Spalten-Cursor wechselt auf "wait", (2) ein zu früher Tipp
+    gibt sofort einen leisen, neutralen Rückmelde-Ton statt stillem Nichts.
+    Reine Singleplayer-/Lokal-Rückmeldung (isInputPausedForUser() liefert für
+    P2P immer false) – die bewusste Online-Wartezeit bis der Datenkanal offen
+    ist, bleibt davon vollständig unberührt und unverändert.
+    v0.1.7 #012 – Bugfix + vertiefter Interface-Feinschliff (Singleplayer-
+    Rückmeldung): Ein Selbsttest (p2pHostSyncAuthority) rief beim automatischen
+    Selbsttest-Lauf gleich nach dem Laden den ECHTEN p2pSetActionStatus() auf,
+    statt ihn wie den Netzwerkversand rein zu spionieren – dadurch stand schon
+    vor der allerersten Partie (Freies Spiel/Pass & Play, also lange vor jeder
+    P2P-Verbindung) fälschlich "🔄 Zustand an Mitspieler gesendet." im Spiel-
+    bildschirm, was wie eine unerklärliche Online-Wartesperre wirken konnte.
+    p2pSetActionStatus wird jetzt für die Testdauer ebenfalls gespiegelt (kein
+    sichtbarer Seiteneffekt mehr) + Sicherheitsnetz: Status wird nach allen
+    Selbsttests zusätzlich einmalig zurückgesetzt. AudioContext-Anlage
+    (ensureAudioDeferred) läuft jetzt in einer eigenen Task statt im selben
+    Event-Turn wie Menü-Tipp/Bildschirmwechsel, damit ein eiliger, direkt
+    folgender erster Spalten-Tipp auf langsameren Geräten nicht mehr vom
+    Haupt-Thread verschluckt werden kann – gilt nur für Singleplayer/Lokal;
+    die bewusste P2P-Wartezeit bis der Online-Datenkanal offen ist, bleibt
+    unverändert erhalten. Vertiefter visueller Feinschliff: dezente Verlaufs-
+    tiefe (Glanz-Gradient statt Flachfarbe) für alle drei Button-Familien
+    (Topbar-Icons, Menü-/Modal-Knöpfe, Aktionsknöpfe hell+dunkel), Bernstein-
+    Gold-Fokusring für Tastaturbedienung, abgesetztes Gruppen-Panel hinter den
+    Chaos-/Kindermodus-/Puzzle-Aktionsreihen auf dem dunklen Spielhintergrund.
+    v0.1.7 #011 – Interface-/Button-Polish nach Wooptastic Standard: alle
+    Buttons (Topbar, Aktions-/Zurücknehmen-Knöpfe, Menü/Modal) sprechen jetzt
+    eine einheitliche Anthrazit-/Bernstein-Gold-Formensprache, sobald sie auf
+    dunklem Spielhintergrund sitzen (neue .smallbtn.dark-Variante für Chaos-,
+    Kindermodus-, Zurücknehmen- und P2P-Sync-Knöpfe) – Knöpfe innerhalb der
+    hellen Pergament-Dialoge (Regeln/Einstellungen/P2P-Verbindung) behalten
+    ihre bereits stimmige helle Form. Entschlackte Kopfzeile: die über dem
+    Spiel- bzw. Puzzle-Brett verdoppelten Zurück-/Neu-Knöpfe sind entfernt
+    (Topbar-Zurück/-Neu übernehmen diese Funktion bereits durchgängig);
+    Puzzle-Ziel/-Fortschritt bleibt zentriert erhalten. P2P-/Mitspieler-
+    Hinweise bleiben weiterhin ausschließlich im aktiven P2P-Modus sichtbar.
+    Rein visuelles Update – Mittiges Spielende-Overlay, sofortiger Start ohne
+    Anfangs-Sperre, zügige Eingabeverarbeitung, Gegnerstärke 0-10, Lautstärke
+    0-100% + Mute, faires Zurücknehmen ("Nein, passt!"), Kapitän Kiesel,
+    Kindermodus, Chaos-Modus, Knack-Puzzles, P2P und alle Selbsttests (43/43
+    grün) unverändert erhalten/nicht überschrieben.
+    v0.1.7 #010 – Sofortiger Start ohne Anfangs-Sperre & zügige Eingabe-
+    verarbeitung: AudioContext wird jetzt so früh wie möglich (erste Zeiger-/
+    Tasten-Berührung, meist schon im Menü) unblockiert im Hintergrund
+    aufgebaut statt synchron erst beim Partie-Start; das Spielfeld-Skelett
+    (Spaltenfelder + 42 Löcher + Hover-Verdrahtung) wird im Leerlauf nach dem
+    Menü-Anzeigen vorab aufgebaut, statt erst beim ersten Rendern einer
+    Partie. Dadurch läuft beim Drücken von "Start" nur noch Zustand+Render –
+    kein gefühltes Einfrieren mehr. Die 700ms-Entprell-Sperre gegen einen
+    doppelt ausgelösten Zug (pointerdown + nachfolgender synthetischer click)
+    in wirePointerTrigger/wireDelegatedPointerTrigger ist auf ein knappes,
+    sauberes Minimum von 150ms gesenkt; die Stein-Transform-Übergangszeit
+    wurde von .38s auf .22s gestrafft. Zügiges Klicken/Tippen greift dadurch
+    spürbar schneller, ohne dass Züge verloren gehen (geprüft: 4 schnelle
+    Klicks auf verschiedene Spalten sowie 6 schnelle Klicks auf dieselbe
+    Spalte in Pass & Play – alle Züge kommen an). Bestand unverändert:
+    Gegnerstärke 0-10, Lautstärke 0-100% + Mute, faires Zurücknehmen
+    ("Nein, passt!"), Kapitän Kiesel, Kindermodus, Chaos-Modus, Knack-Puzzles,
+    P2P und alle Selbsttests (43/43 grün).
+    v0.1.7 #009 – WOOPTASTIC CLASSIC GAMES Qualitätsstandard (Vorbild: WOOP-CHESS)
+    vollständig übernommen: echter Lautstärkeregler (0-100%, Einstellungen) +
+    sauberer Mute-Schalter, getrennt voneinander (kein ungewolltes Weiter-
+    klimpern beim Ziehen des Reglers – Vorhör-Ton nur beim Loslassen). Neutral
+    beschriftete "Gegnerstärke"-Stufenskala 0-10 (ersetzt die alte, versteckte
+    0-5-Auto-Anpassung) – der Spieler stellt Kapitän Kiesels Stärke selbst ein,
+    unverändert saubere Gewinn-/Drohungs-Erkennung (findWinningLine/
+    countImmediateWins). Neues, allgemeines faires Zurücknehmen für "Freies
+    Spiel vs. Kapitän Kiesel" & "Pass & Play": Taste "↩️ Zurücknehmen" + direkter,
+    zwangloser Abbruch der Rückfrage per "❌ Nein, passt!" ODER per einfachem
+    Klick auf ein Spaltenfeld (Spiel läuft dann normal weiter) – Kindermodus
+    behält seine eigene, unkomplizierte 1-Zug-zurück-Taste ohne Rückfrage.
+    Bestehende Spielbarkeit, alle Modi (Kapitän Kiesel KI, Knack-Puzzles,
+    Pass & Play, Kindermodus, Chaos-Modus, WebRTC-P2P-Online-Duell) und
+    Leitplanken (0% Werbung/MTX/Tracker, 100% Offline, Phobieschutz, kein
+    KI-Hinweis, Urhebervermerk Bernhard Stiegler/Wooptastic Entertainment)
+    unverändert erhalten.
+    v0.1.6 #008 – Kapitän Kiesel als einzelner, größerer Avatar-Charakter-Coach:
+    kapitaen_kiesel_avatar.jpg auf 160x160px (JPEG, ~11KB) komprimiert und als
+    Data-URI eingebettet, in der Kommentar-Leiste auf 84-96px dargestellt (CSS
+    .kiesel-avatar), mit schlanken Zustandsanimationen (idle/speaking/
+    react_good/react_clumsy) und automatischem Soft-Fade der Kommentar-Leiste
+    nach ~3.8s (stabile Layout-Höhe, kein Spielfeld-Sprung). Standardisierte
+    Topbar ergänzt (← Menü, Inline-SVG-4er-Icon + Status, ❓ Regeln, 💡 Tipp,
+    🔊 Ton, ↻ Neu, ⚙ Einstellungen) inkl. 30-Sekunden-Regel-Coach. Weiterhin
+    100% offline, keine eigenen Sprachaufnahmen (nur Text + weiche, stummschalt-
+    bare WebAudio-Signaltöne Pling/Popp).
+    v0.1.5 #007 – WOOPTASTIC CLASSIC GAMES Design-Standard übernommen:
+    Anthrazit-/Bernstein-Gold-/Pergament-Look aus WOOP-CHESS_v0.1.7_b009.html
+    (dunkler Anthrazit-Hintergrund, warmes Holz-/Sand-Spielbrett mit Gold-
+    Rahmen, einheitliche runde Icon-Buttons, zentriertes Status-Banner).
+    Alle Spielmechaniken, Modi (Kapitän Kiesel KI, Puzzles, Pass & Play,
+    Kindermodus, Chaos-Modus, WebRTC-P2P "WOOP1:") sowie Leitplanken
+    (0% Werbung/MTX/P2W/Tracker, 100% Phobieschutz, kein KI-Hinweis,
+    Urhebervermerk Bernhard Stiegler/Wooptastic Entertainment) unverändert.
+  */
+  :root{
+    --bg:#23272E;
+    --bg-deep:#1b1e23;
+    --panel:#2E3440;
+    --panel-light:#3a4048;
+    --panel-border:#454d58;
+    --parchment:#f4e9d8;
+    --parchment-dark:#e8d9c0;
+    --ink:#2B2017;
+    --ink-light:#f4e9d8;
+    --ink-muted:#b9ac95;
+    --wood-dark:#c49a6c;
+    --accent:#d98f3b;
+    --accent-soft:rgba(217,143,59,0.35);
+    --accent-strong:#b5691e;
+    --wood:#2B2017; /* beibehalten: wird auch per JS inline (logoBoard) referenziert */
+    --sand:#f4e9d8;
+    --sand-dark:#e6d5bc;
+    --coral:#e8935a;
+    --coral-dark:#c96f36;
+    --turq:#5aa9a3;
+    --turq-dark:#3e7f79;
+    --cell: clamp(34px, 11vw, 62px);
+    --gap: clamp(4px, 1.4vw, 8px);
+    font-size: 16px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%; margin:0; padding:0;}
+  body{
+    min-height:100dvh;
+    background:linear-gradient(180deg,#2a2f37 0%, var(--bg) 100%);
+    color:var(--ink-light);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    display:flex; flex-direction:column; align-items:center;
+    overflow-x:hidden;
+    user-select:none;
+  }
+  #app{ width:100%; max-width:720px; min-height:100dvh; display:flex; flex-direction:column; padding: env(safe-area-inset-top,10px) 10px env(safe-area-inset-bottom,10px); }
+  header.topbar{
+    display:flex; align-items:center; justify-content:space-between; gap:6px;
+    padding:8px 4px 4px; flex-wrap:wrap;
+  }
+  .topbar-left{ display:flex; align-items:center; gap:8px; min-width:0; flex:1; }
+  .brand{ font-weight:800; font-size:1.15rem; letter-spacing:.5px; color:var(--ink-light); display:flex; align-items:center; gap:8px; min-width:0;}
+  .brand .wave{font-size:1.3rem; color:var(--accent);}
+  .brand .brand-icon{ flex:none; display:flex; }
+  .brand .brand-title{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .topbar-status{ font-size:.72rem; font-weight:600; opacity:.75; color:var(--ink-muted); white-space:nowrap; }
+  .topbar-actions{ display:flex; align-items:center; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+  .iconbtn{
+    background:linear-gradient(165deg, var(--panel-light) 0%, var(--panel) 100%); border:1px solid var(--panel-border); color:var(--ink-light);
+    border-radius:50%; width:40px; height:40px; font-size:1.1rem; cursor:pointer; padding:0;
+    display:flex; align-items:center; justify-content:center; touch-action:manipulation;
+    box-shadow:0 2px 0 var(--bg-deep), inset 0 1px 0 rgba(255,255,255,.06); transition: transform .08s ease, box-shadow .08s ease;
+  }
+  .iconbtn.sm{ width:34px; height:34px; font-size:.95rem; }
+  .iconbtn:active{ transform:translateY(2px); box-shadow:0 0 0 var(--bg-deep); }
+  .iconbtn[hidden]{ display:none; }
+  /* v0.1.7 #011: einheitlicher Bernstein-Gold-Fokusring für alle Button-
+     Familien (Tastatur-Bedienung) – rein additiv, ändert kein Layout. */
+  .iconbtn:focus-visible, button.bigbtn:focus-visible, button.smallbtn:focus-visible{
+    outline:2px solid var(--accent); outline-offset:2px;
+  }
+  .screen{ display:none; flex:1; flex-direction:column; animation: fadeIn .25s ease; }
+  .screen.active{ display:flex; }
+  @keyframes fadeIn{ from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);} }
+
+  /* MENU */
+  #menuScreen{ align-items:center; justify-content:center; gap:14px; text-align:center; padding:10px 0; }
+  .logo-board{ display:grid; grid-template-columns:repeat(4,28px); gap:5px; margin-bottom:4px;}
+  .logo-board div{ width:28px;height:28px;border-radius:50%; box-shadow:0 2px 0 var(--bg-deep); }
+  .menu-title{ font-size:1.6rem; font-weight:900; line-height:1.15; color:var(--ink-light); }
+  .menu-sub{ font-size:.92rem; opacity:.85; max-width:320px; color:var(--ink-muted); }
+  .menu-buttons{ display:flex; flex-direction:column; gap:10px; width:100%; max-width:360px; margin-top:6px;}
+  button.bigbtn{
+    background:linear-gradient(165deg, var(--panel-light) 0%, var(--panel) 100%); color:var(--ink-light); border:2px solid var(--panel-border); border-left:4px solid var(--accent);
+    border-radius:16px; padding:14px 16px; font-size:1.0rem; font-weight:700; cursor:pointer;
+    box-shadow:0 3px 0 var(--bg-deep), inset 0 1px 0 rgba(255,255,255,.05); display:flex; align-items:center; gap:12px; justify-content:flex-start; text-align:left;
+    touch-action:manipulation; transition:transform .1s ease, box-shadow .1s ease;
+  }
+  button.bigbtn .icon{ font-size:1.6rem; flex-shrink:0; }
+  button.bigbtn .label{ flex:1; }
+  button.bigbtn.alt{ border-left-color: var(--turq); }
+  button.bigbtn.ghost{ border-left-color: var(--accent-strong); background:linear-gradient(165deg, var(--panel-light) 0%, #333a44 100%); }
+  button.bigbtn:active{ transform:translateY(2px); box-shadow:0 1px 0 var(--bg-deep); }
+  .footer-credit{ font-size:.72rem; opacity:.6; margin-top:14px; color:var(--ink-muted); }
+
+  .chaos-toggle{ display:flex; align-items:center; gap:8px; font-size:.85rem; background:var(--panel); border:2px solid var(--panel-border); border-radius:12px; padding:8px 12px; max-width:340px; color:var(--ink-light); }
+  .chaos-toggle input{ width:18px; height:18px; }
+
+  /* GAME SCREEN */
+  #gameScreen{ gap:8px; }
+  .hud{ display:flex; align-items:center; justify-content:space-between; gap:6px; padding:4px 2px;}
+  .hud.hud-center{ justify-content:center; }
+  .turn-pill{ display:flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:1.3em; margin:2px 0 4px; font-weight:800; font-size:.92rem; color:var(--ink-light); text-align:center; }
+  .stone-dot{ width:15px;height:15px;border-radius:50%; display:inline-block; border:2px solid var(--ink);}
+  .stone-dot.coral{ background:var(--coral); }
+  .stone-dot.turq{ background:var(--turq); }
+  #boardWrap{ position:relative; align-self:center; margin-top:4px;}
+  .board-frame{
+    background: linear-gradient(180deg,var(--wood-dark),#a97944);
+    border:3px solid var(--accent); border-radius:14px;
+    padding: var(--gap); box-shadow: inset 0 0 0 3px rgba(255,255,255,.12), 0 4px 18px rgba(0,0,0,.45);
+  }
+  #board, #puzzleBoard{
+    display:grid;
+    grid-template-columns: repeat(7, var(--cell));
+    grid-template-rows: repeat(6, var(--cell));
+    gap: var(--gap);
+    position:relative;
+  }
+  .cellhole{
+    width:var(--cell); height:var(--cell); border-radius:50%;
+    background: radial-gradient(circle at 35% 30%, #7a5a37, #4a3620 70%);
+    box-shadow: inset 0 3px 6px rgba(0,0,0,.5);
+    position:relative; overflow:visible;
+  }
+  .col-hit{
+    position:absolute; top:0; height:100%; width:calc(var(--cell) + var(--gap));
+    cursor:pointer; touch-action:manipulation;
+    border-radius:10px; transition: background .08s ease;
+  }
+  /* v0.1.4: sofortige Spalten-Hover-/Landevorschau */
+  .col-hit.col-hover{ background: rgba(255,255,255,.14); }
+  .col-hit.col-hover-remote{ box-shadow: inset 0 0 0 3px rgba(217,143,59,.45); }
+  @keyframes colFlashAnim{ 0%{ background:rgba(255,255,255,.32);} 100%{ background:rgba(255,255,255,0);} }
+  .col-hit.col-flash{ animation: colFlashAnim .2s ease; }
+  /* v0.1.7 #013: deutliche optische Denkpause, NUR Singleplayer/Lokal (siehe
+     isInputPausedForUser() – P2P bleibt davon komplett unberührt). Vorher gab
+     es außer dem Pill-Text keinerlei Hinweis, dass ein Tipp während Kapitän
+     Kiesels kurzer KI-Zugberechnung ignoriert wird – das wirkte wie ein
+     "Hänger". Jetzt: Brett leicht gedimmt, Spalten-Cursor "wait", kein Hover. */
+  #board.board-locked{ filter:saturate(.68) brightness(.86); transition: filter .15s ease; }
+  #board.board-locked .col-hit{ cursor:wait; }
+  #board.board-locked .col-hit.col-hover{ background:none; }
+  .stone.preview{ opacity:.42; pointer-events:none; z-index:3; transition: left .05s linear; }
+  .stone{
+    position:absolute; inset:0; border-radius:50%;
+    background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.55), transparent 45%), var(--c);
+    border:2px solid var(--ink);
+    box-shadow: 0 3px 5px rgba(0,0,0,.4), inset 0 0 0 2px var(--accent-soft);
+    transition: transform .22s cubic-bezier(.34,1.46,.64,1);
+    will-change: transform;
+  }
+  .stone.coral{ --c: var(--coral); }
+  .stone.turq{ --c: var(--turq); }
+  .stone.ghost{ opacity:.45; }
+  .win-cell .stone{ animation: pulseWin 1s ease-in-out infinite; box-shadow:0 0 0 4px var(--parchment), 0 0 14px 4px var(--accent); }
+  @keyframes pulseWin{ 0%,100%{ transform:scale(1);} 50%{ transform:scale(1.12);} }
+  /* v0.1.4: knackige Fall-Animation, startet an der oberen Brettkante statt
+     unsichtbar weit oberhalb des Rahmens (kein gefühlter Vorlauf/"Einfrieren") */
+  @keyframes stoneFallCrisp{
+    0%{ transform:translateY(-110%) scale(.94); }
+    70%{ transform:translateY(6%) scale(1.04); }
+    100%{ transform:translateY(0) scale(1); }
+  }
+  .stone.falling{ animation: stoneFallCrisp .26s cubic-bezier(.33,0,.2,1.3) both; }
+  /* Kindermodus: 2-Tap-Spaltenvorschau (Ghost-Stein) */
+  .stone.kid-ghost{ opacity:.45; border-style:dashed; animation: ghostPulse 1.1s ease-in-out infinite; }
+  @keyframes ghostPulse{ 0%,100%{ opacity:.32;} 50%{ opacity:.62;} }
+  .cellhole.danger{ box-shadow: inset 0 3px 6px rgba(0,0,0,.5), inset 0 0 0 4px rgba(192,57,43,.65); }
+  body.reduced-motion .stone.falling{ animation:none !important; }
+  body.reduced-motion .stone.kid-ghost{ animation:none !important; opacity:.5; }
+  .recap-badge{
+    position:absolute; width:22px;height:22px; background:#fffaf1; border:2px solid var(--wood-dark);
+    border-radius:50%; display:flex;align-items:center;justify-content:center; font-size:13px;
+    transform:translate(60%,-60%); z-index:5;
+  }
+
+  .controls-row{ display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:4px;}
+  /* v0.1.7 #011: dezentes, abgesetztes Gruppen-Panel für Aktionsreihen direkt
+     auf dem dunklen Spiel-/Puzzle-Hintergrund (Chaos/Kindermodus/Puzzle-Nav)
+     – klar trennbare Knöpfe statt lose schwebender Buttons; Reihen innerhalb
+     heller Pergament-Dialoge (z.B. Regeln-Overlay) bleiben unverändert. */
+  .controls-row.on-dark{ background:rgba(0,0,0,.14); border-radius:14px; padding:8px 10px; margin-top:6px; }
+  .smallbtn{
+    background:linear-gradient(165deg, #fffaf1 0%, var(--parchment-dark) 100%); border:2px solid var(--wood-dark); border-radius:12px; color:var(--ink);
+    font-size:.78rem; font-weight:700; padding:7px 10px; cursor:pointer; touch-action:manipulation;
+    box-shadow:0 2px 0 var(--wood-dark); display:inline-flex; align-items:center; gap:6px;
+    transition: transform .08s ease, box-shadow .08s ease;
+  }
+  button.smallbtn:active{ transform:translateY(2px); box-shadow:0 0 0 var(--wood-dark); }
+  button.smallbtn:disabled{ opacity:.4; cursor:default; }
+  .smallbtn.danger{ background:linear-gradient(165deg, #f2c9c9 0%, #e3b3b3 100%); }
+  /* v0.1.7 #011: einheitliche Anthrazit-/Bernstein-Gold-Variante für Aktions-
+     knöpfe, die direkt auf dem dunklen Spiel-/Puzzle-Hintergrund sitzen
+     (Chaos-, Kindermodus-, Zurücknehmen- & P2P-Sync-Knöpfe) – gleiche Form-
+     sprache wie .iconbtn/.bigbtn statt der hellen Pergament-Optik, die nur
+     innerhalb der Modale passt. */
+  .smallbtn.dark{
+    background:linear-gradient(165deg, var(--panel-light) 0%, var(--panel) 100%); border:2px solid var(--panel-border); color:var(--ink-light);
+    box-shadow:0 2px 0 var(--bg-deep), inset 0 1px 0 rgba(255,255,255,.05);
+  }
+  button.smallbtn.dark:active{ box-shadow:0 0 0 var(--bg-deep); }
+  .smallbtn.dark.danger{ background:linear-gradient(165deg, #4a2b2b 0%, #3a2222 100%); border-color:#6e3a3a; color:#ffd9d9; }
+
+  .kiesel-bubble{
+    display:flex; align-items:center; gap:10px; background:var(--panel); border:2px solid var(--panel-border); color:var(--ink-light);
+    border-radius:14px; padding:8px 12px; font-size:.82rem; margin-top:6px; min-height:68px;
+    opacity:1; transition: opacity .5s ease; will-change:opacity;
+  }
+  .kiesel-bubble.faded{ opacity:0; pointer-events:none; }
+  .kiesel-bubble .mute{ margin-left:auto; cursor:pointer; font-size:1rem; flex:none; }
+  .kiesel-bubble .kiesel-text{ flex:1; line-height:1.3; }
+
+  /* KAPITÄN KIESEL – einzelner, liebenswerter Charakter-Coach (keine eigenen
+     .m4a-Sprachaufnahmen: nur freundliche Text-Sprüche + optionale weiche
+     WebAudio-Signaltöne). Avatar 84-96px im runden Rahmen. */
+  .kiesel-avatar-frame{
+    flex:none; width:88px; height:88px; border-radius:50%; overflow:hidden;
+    border:3px solid var(--accent); box-shadow:0 2px 0 var(--bg-deep), inset 0 0 0 2px rgba(0,0,0,.25);
+    background:var(--panel-light);
+  }
+  .kiesel-avatar{ width:100%; height:100%; object-fit:cover; display:block; transform-origin:center bottom; }
+  @keyframes kieselIdle{
+    0%,100%{ transform:translateY(0) scale(1); }
+    50%{ transform:translateY(-2%) scale(1.015); }
+  }
+  @keyframes kieselSpeak{
+    0%,100%{ transform:scale(1) rotate(0deg); }
+    30%{ transform:scale(1.05) rotate(-1.5deg); }
+    60%{ transform:scale(0.98) rotate(1.5deg); }
+  }
+  @keyframes kieselGood{
+    0%{ transform:scale(1) rotate(0deg); }
+    30%{ transform:scale(1.14) rotate(-4deg); }
+    55%{ transform:scale(1.08) rotate(3deg); }
+    100%{ transform:scale(1) rotate(0deg); }
+  }
+  @keyframes kieselClumsy{
+    0%{ transform:translateX(0) rotate(0deg); }
+    20%{ transform:translateX(-3%) rotate(-4deg); }
+    45%{ transform:translateX(3%) rotate(4deg); }
+    70%{ transform:translateX(-2%) rotate(-2deg); }
+    100%{ transform:translateX(0) rotate(0deg); }
+  }
+  .kiesel-avatar.idle{ animation: kieselIdle 2.6s ease-in-out infinite; }
+  .kiesel-avatar.speaking{ animation: kieselSpeak .85s ease-in-out; }
+  .kiesel-avatar.react_good{ animation: kieselGood .9s cubic-bezier(.33,0,.2,1.3); }
+  .kiesel-avatar.react_clumsy{ animation: kieselClumsy .9s ease-in-out; }
+  body.reduced-motion .kiesel-avatar{ animation:none !important; }
+
+  /* REGELN-OVERLAY: 30-Sekunden-Regel-Coach */
+  .rules-step{ display:flex; gap:10px; align-items:flex-start; padding:8px 0; border-bottom:1px solid rgba(43,32,23,.15); }
+  .rules-step:last-of-type{ border-bottom:none; }
+  .rules-step .num{
+    flex:none; width:26px; height:26px; border-radius:50%; background:var(--accent); color:#fff;
+    display:flex; align-items:center; justify-content:center; font-weight:800; font-size:.85rem;
+  }
+  .rules-step .txt{ font-size:.88rem; line-height:1.35; }
+
+  /* PUZZLE SCREEN */
+  #puzzleScreen{ gap:8px; }
+  .puzzle-head{ text-align:center; }
+  .puzzle-goal{ font-weight:800; font-size:1.05rem; color:var(--ink-light); }
+  .puzzle-progress{ font-size:.78rem; opacity:.8; color:var(--ink-muted); }
+  .hint-col{ animation: hintPulse 1s ease-in-out infinite; }
+  @keyframes hintPulse{ 0%,100%{ box-shadow:0 0 0 0 rgba(217,143,59,0);} 50%{ box-shadow: inset 0 0 0 4px var(--accent);} }
+
+  /* OVERLAY / MODAL */
+  .overlay{
+    position:fixed; inset:0; background:rgba(10,12,14,.65); display:none;
+    align-items:center; justify-content:center; z-index:50; padding:16px;
+  }
+  .overlay.active{ display:flex; }
+  .modal{
+    background:var(--parchment); color:var(--ink); border:2px solid var(--wood-dark); border-radius:18px; padding:18px;
+    max-width:420px; width:100%; max-height:85dvh; overflow:auto;
+    box-shadow:0 6px 24px rgba(0,0,0,.5);
+  }
+  .modal h2{ margin-top:0; }
+  .row{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 0; border-bottom:1px solid rgba(43,32,23,.15); }
+  .row:last-child{ border-bottom:none; }
+  .switch{ width:46px; height:26px; background:#cbb996; border-radius:14px; position:relative; cursor:pointer; border:2px solid var(--wood-dark); }
+  .switch.on{ background:var(--turq); }
+  .switch::after{ content:""; position:absolute; top:1px; left:1px; width:18px; height:18px; border-radius:50%; background:#fff; transition:transform .15s ease; }
+  .switch.on::after{ transform:translateX(20px); }
+
+  /* v0.1.7: echter Lautstärkeregler (0-100%) + Gegnerstärke-Stufenskala (0-10) */
+  .volume-row, .difficulty-row{ align-items:center; }
+  .volume-controls{ display:flex; align-items:center; gap:8px; flex:1; justify-content:flex-end; min-width:0; }
+  .volume-controls .iconbtn{ flex:none; }
+  input.vol-slider{
+    -webkit-appearance:none; appearance:none; width:120px; max-width:42vw; height:6px; border-radius:4px;
+    background:var(--wood-dark); outline:none; cursor:pointer; touch-action:manipulation;
+  }
+  input.vol-slider::-webkit-slider-thumb{
+    -webkit-appearance:none; appearance:none; width:20px; height:20px; border-radius:50%;
+    background:var(--accent); border:2px solid var(--ink); box-shadow:0 1px 0 rgba(0,0,0,.3); cursor:pointer;
+  }
+  input.vol-slider::-moz-range-thumb{
+    width:20px; height:20px; border-radius:50%; background:var(--accent); border:2px solid var(--ink); cursor:pointer;
+  }
+  .vol-value{ font-size:.78rem; font-weight:700; min-width:30px; text-align:right; color:var(--ink); }
+
+  /* v0.1.7: faires Zurücknehmen mit direktem, zwanglosem Abbruch */
+  .undo-row{ display:flex; justify-content:center; margin-top:2px; }
+  .undo-confirm-bar{
+    display:none; align-items:center; justify-content:center; gap:10px; background:var(--panel); border:2px solid var(--panel-border);
+    color:var(--ink-light); border-radius:14px; padding:8px 12px; font-size:.82rem; margin-top:4px; text-align:center;
+  }
+  .undo-confirm-bar.active{ display:flex; flex-wrap:wrap; }
+
+  details.devpanel{ margin-top:10px; background:#fffaf1; border:2px dashed var(--wood-dark); border-radius:10px; padding:6px 10px; font-size:.75rem; color:var(--ink); }
+  details.devpanel summary{ cursor:pointer; font-weight:700; }
+  .test-pass{ color:#2d7a2d; }
+  .test-fail{ color:#b23; font-weight:800; }
+
+  @media (max-height:640px){ .footer-credit{ display:none; } }
+
+  /* P2P OVERLAY (Anthrazit-/Bernstein-Gold-/Pergament-Design, passend zu WOOP-CHESS) */
+  .p2p-status-pill{ display:inline-flex; align-items:center; gap:8px; background:var(--parchment-dark); color:var(--ink); border-radius:999px; padding:7px 14px; font-size:.85rem; font-weight:700; margin:4px 0 2px; }
+  .p2p-status-dot{ width:11px; height:11px; border-radius:50%; background:#9aa4b0; border:2px solid var(--wood-dark); flex:none; }
+  .p2p-status-dot.ready{ background:#cbb996; }
+  .p2p-status-dot.progress{ background:var(--accent); animation: p2pPulse 1.1s infinite; }
+  .p2p-status-dot.host{ background:var(--coral); }
+  .p2p-status-dot.guest{ background:var(--turq); }
+  .p2p-status-dot.err{ background:#c0392b; }
+  @keyframes p2pPulse{ 0%,100%{opacity:1;} 50%{opacity:.35;} }
+  .p2p-hint{ font-size:.78rem; opacity:.75; line-height:1.4; margin-bottom:8px; color:var(--ink); }
+  .p2p-step{ font-size:.82rem; font-weight:700; margin:8px 0 4px; color:var(--ink); }
+  .p2p-role-row{ display:flex; gap:10px; margin:10px 0; }
+  .p2p-role-row .bigbtn{ flex:1; font-size:.92rem; padding:12px 8px; }
+  .p2p-code{
+    width:100%; background:#fffaf1; color:var(--ink); border:2px solid var(--wood-dark); border-radius:10px;
+    padding:8px 10px; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.72rem;
+    resize:vertical; min-height:52px; margin:6px 0;
+  }
+  input.p2p-code{ min-height:auto; }
+  .p2p-copy-feedback{ font-size:.75rem; color:#2d7a2d; font-weight:700; margin-left:6px; }
+  .p2p-flow{ text-align:left; }
+  .p2p-game-status{
+    display:flex; align-items:center; gap:8px; background:var(--panel); color:var(--ink-light); border:1px solid var(--panel-border); border-radius:14px;
+    padding:6px 12px; font-size:.8rem; font-weight:700; margin-top:4px; justify-content:center;
+  }
+  .p2p-action-status{
+    font-size:.74rem; opacity:.9; text-align:center; margin-top:2px; min-height:16px; font-weight:600; color:var(--ink-muted);
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="iconbtn sm" id="btnTopbarBack" title="Menü" hidden>←</button>
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="26" height="20" viewBox="0 0 26 20" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="4" cy="10" r="4" fill="#e8935a"/>
+            <circle cx="11" cy="10" r="4" fill="#5aa9a3"/>
+            <circle cx="18" cy="10" r="4" fill="#e8935a"/>
+            <circle cx="25" cy="10" r="4" fill="#5aa9a3"/>
+          </svg>
+        </span>
+        <span class="brand-title">4-in-a-Row Duel</span>
+        <span class="topbar-status" id="topbarStatus"></span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="iconbtn sm" id="btnTopbarRules" title="Regeln">❓</button>
+      <button class="iconbtn sm" id="btnTopbarTip" title="Tipp">💡</button>
+      <button class="iconbtn sm" id="btnTopbarSound" title="Ton">🔊</button>
+      <button class="iconbtn sm" id="btnTopbarRestart" title="Neu">↻</button>
+      <button class="iconbtn sm" id="btnSettings" title="Einstellungen">⚙️</button>
+    </div>
+  </header>
+
+  <!-- MENU SCREEN -->
+  <section id="menuScreen" class="screen active">
+    <div class="logo-board" id="logoBoard"></div>
+    <div class="menu-title">4-in-a-Row Duel</div>
+    <div class="menu-sub">Vier Gewinnt am Sonnenstrand – mit Taktik-Puzzles, Kapitän Kiesel und optionalem Chaos-Modus!</div>
+    <div class="menu-buttons">
+      <button class="bigbtn" id="btnFreePlay"><span class="icon">⚓</span><span class="label">Freies Spiel vs. Kapitän Kiesel</span></button>
+      <button class="bigbtn alt" id="btnLocal2p"><span class="icon">👥</span><span class="label">2 Spieler lokal (Pass &amp; Play)</span></button>
+      <button class="bigbtn alt" id="btnP2pOpen"><span class="icon">🌐</span><span class="label">2 Spieler Online (P2P-Code)</span></button>
+      <button class="bigbtn ghost" id="btnPuzzles"><span class="icon">🧩</span><span class="label">Knack-Puzzles</span></button>
+      <label class="chaos-toggle">
+        <input type="checkbox" id="chaosCheckbox">
+        🌀 Wooptastic-Chaos-Modus aktivieren (je 1x Stein-Tausch &amp; Reihe-Schieben)
+      </label>
+      <label class="chaos-toggle">
+        <input type="checkbox" id="kidModeCheckbox">
+        🧒 Kindermodus (Entdecker) – sanfte Stufe, Spalten-Vorschau, Gefahren-Radar &amp; 1 Zug zurück
+      </label>
+    </div>
+    <div class="footer-credit">Bernhard Stiegler / Wooptastic Entertainment</div>
+  </section>
+
+  <!-- GAME SCREEN -->
+  <section id="gameScreen" class="screen">
+    <div class="turn-pill" id="turnPill"><span class="stone-dot coral"></span><span id="turnText">Du bist dran</span></div>
+    <div id="boardWrap">
+      <div class="board-frame"><div id="board"></div></div>
+    </div>
+    <div class="kiesel-bubble" id="kieselBubble">
+      <div class="kiesel-avatar-frame"><img class="kiesel-avatar idle" id="kieselAvatarGame" alt="Kapitän Kiesel"></div>
+      <span class="kiesel-text" id="kieselText">Ahoi! Lass uns spielen!</span>
+      <span class="mute" id="btnMuteInline">🔊</span>
+    </div>
+    <div class="p2p-game-status" id="p2pGameStatus" style="display:none;">
+      <span class="p2p-status-dot" id="p2pGameStatusDot"></span><span id="p2pGameStatusText"></span>
+      <button class="smallbtn dark" id="btnP2pManualSync" title="Zustand mit Mitspieler abgleichen" style="margin-left:6px;">🔄 Sync</button>
+    </div>
+    <div class="p2p-action-status" id="p2pActionStatus"></div>
+    <div class="controls-row on-dark" id="chaosControls">
+      <button class="smallbtn dark" id="btnChaosSwap">🔄 Stein-Tausch (1x)</button>
+      <button class="smallbtn dark" id="btnChaosShift">🌀 Reihe schieben (1x)</button>
+    </div>
+    <div class="controls-row on-dark" id="kidControls" style="display:none;">
+      <button class="smallbtn dark" id="btnDangerRadar">🚨 Gefahren-Radar</button>
+      <button class="smallbtn dark" id="btnUndoKid">↩️ 1 Zug zurück</button>
+    </div>
+    <div class="undo-row" id="undoRow" style="display:none;">
+      <button class="smallbtn dark" id="btnUndoMove">↩️ Zurücknehmen</button>
+    </div>
+    <div class="undo-confirm-bar" id="undoConfirmBar">
+      <span>Letzten Zug zurücknehmen?</span>
+      <button class="smallbtn dark" id="btnUndoConfirmYes">✅ Ja, zurück</button>
+      <button class="smallbtn dark" id="btnUndoConfirmNo">❌ Nein, passt!</button>
+    </div>
+  </section>
+
+  <!-- PUZZLE SCREEN -->
+  <section id="puzzleScreen" class="screen">
+    <div class="hud hud-center">
+      <div class="puzzle-head">
+        <div class="puzzle-goal" id="puzzleGoal">Ziel</div>
+        <div class="puzzle-progress" id="puzzleProgress">Puzzle 1 / 15</div>
+      </div>
+    </div>
+    <div id="puzzleBoardWrap" style="align-self:center;">
+      <div class="board-frame"><div id="puzzleBoard"></div></div>
+    </div>
+    <div class="kiesel-bubble" id="puzzleBubble">
+      <div class="kiesel-avatar-frame"><img class="kiesel-avatar idle" id="kieselAvatarPuzzle" alt="Kapitän Kiesel"></div>
+      <span class="kiesel-text" id="puzzleBubbleText">Finde den entscheidenden Zug!</span>
+    </div>
+    <div class="controls-row on-dark">
+      <button class="smallbtn dark" id="btnPuzzlePrev">◀ Vorheriges</button>
+      <button class="smallbtn dark" id="btnPuzzleHint">💡 Tipp zeigen</button>
+      <button class="smallbtn dark" id="btnPuzzleNext">Nächstes ▶</button>
+    </div>
+  </section>
+
+</div>
+
+<!-- REGELN-OVERLAY: 30-Sekunden-Regel-Coach -->
+<div class="overlay" id="rulesOverlay">
+  <div class="modal">
+    <h2>❓ So funktioniert's</h2>
+    <div class="rules-step"><div class="num">1</div><div class="txt">Du und Kapitän Kiesel werft abwechselnd einen Stein in eine der 7 Spalten – er fällt bis ganz nach unten.</div></div>
+    <div class="rules-step"><div class="num">2</div><div class="txt">4 in einer Reihe – waagrecht, senkrecht oder schräg – gewinnen die Partie!</div></div>
+    <div class="rules-step"><div class="num">3</div><div class="txt">Kein Zug frei? Kapitän Kiesel gibt dir jederzeit über 💡 Tipp einen freundlichen Hinweis.</div></div>
+    <div class="controls-row" style="margin-top:10px;">
+      <button class="smallbtn" id="btnRulesShowTip">👁 Zeig mir</button>
+      <button class="bigbtn ghost" id="btnCloseRules" style="padding:10px 16px;">Alles klar, Matrose!</button>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="overlay" id="settingsOverlay">
+  <div class="modal">
+    <h2>⚙️ Einstellungen</h2>
+    <div class="row volume-row">
+      <span>🔊 Lautstärke</span>
+      <div class="volume-controls">
+        <button class="iconbtn sm" id="toggleSound" title="Stumm/Ton">🔊</button>
+        <input type="range" class="vol-slider" id="volumeSlider" min="0" max="100" step="1" value="80">
+        <span class="vol-value" id="volumeValue">80%</span>
+      </div>
+    </div>
+    <div class="row difficulty-row">
+      <span>🥊 Gegnerstärke</span>
+      <div class="volume-controls">
+        <input type="range" class="vol-slider" id="difficultySlider" min="0" max="10" step="1" value="4">
+        <span class="vol-value" id="difficultyValue">4</span>
+      </div>
+    </div>
+    <div class="row"><span>🎛️ Sanfte Bewegung (reduzierte Animation)</span><div class="switch" id="toggleReducedMotion"></div></div>
+    <div class="row" id="chaosSettingsRow"><span>🌀 Chaos-Modus verfügbar</span><div class="switch" id="toggleChaosGlobal"></div></div>
+    <div class="row"><span>📤 Spielstand exportieren</span><button class="smallbtn" id="btnExport">Exportieren</button></div>
+    <div class="row"><span>📥 Spielstand importieren</span><label class="smallbtn" style="cursor:pointer;">Importieren<input type="file" id="fileImport" accept="application/json" style="display:none;"></label></div>
+    <div class="row"><span>🧹 Fortschritt zurücksetzen</span><button class="smallbtn danger" id="btnResetProgress">Zurücksetzen</button></div>
+    <button class="bigbtn ghost" id="btnCloseSettings" style="margin-top:12px;">Schließen</button>
+    <div class="footer-credit">Bernhard Stiegler / Wooptastic Entertainment</div>
+  </div>
+</div>
+
+<!-- MATCH RESULT OVERLAY -->
+<div class="overlay" id="resultOverlay">
+  <div class="modal" style="text-align:center;">
+    <h2 id="resultTitle">🏆 Sieg!</h2>
+    <p id="resultComment"></p>
+    <button class="bigbtn" id="btnResultClose">Weiter</button>
+    <button class="bigbtn alt" id="btnResultRematch" style="display:none;margin-top:8px;">🔄 Nochmal spielen</button>
+  </div>
+</div>
+
+<!-- P2P OVERLAY -->
+<div class="overlay" id="p2pOverlay">
+  <div class="modal">
+    <h2>🌐 2 Spieler Online (P2P-Code)</h2>
+    <div class="p2p-status-pill"><span class="p2p-status-dot" id="p2pStatusDot"></span><span id="p2pStatusText">Bereit</span></div>
+    <div class="p2p-hint" id="p2pStatusHint">Wähle deine Rolle, um den Verbindungsaufbau zu starten.</div>
+
+    <div class="p2p-role-row" id="p2pRoleChoice">
+      <button class="bigbtn" id="btnP2pRoleHost">🖥️ Host<br><small style="font-weight:400;">Code erstellen</small></button>
+      <button class="bigbtn alt" id="btnP2pRoleGuest">🚪 Gast<br><small style="font-weight:400;">Code einfügen</small></button>
+    </div>
+
+    <div class="p2p-flow" id="p2pHostFlow" style="display:none;">
+      <div class="p2p-step">Schritt 1: Einladungscode erstellen</div>
+      <button class="smallbtn" id="btnP2pCreateOffer">📋 Code erstellen &amp; kopieren</button>
+      <span class="p2p-copy-feedback" id="p2pHostCopyFeedback" style="display:none;">✓ kopiert</span>
+      <textarea class="p2p-code" id="p2pOfferCode" readonly placeholder="Einladungscode erscheint hier..."></textarea>
+      <div class="p2p-step">Schritt 2: Antwortcode vom Gast einfügen</div>
+      <input class="p2p-code" id="p2pAnswerInput" placeholder="WOOP1:...">
+      <button class="smallbtn" id="btnP2pConfirmAnswer">✅ Antwortcode bestätigen &amp; verbinden</button>
+    </div>
+
+    <div class="p2p-flow" id="p2pGuestFlow" style="display:none;">
+      <div class="p2p-step">Host-Code einfügen</div>
+      <input class="p2p-code" id="p2pOfferInput" placeholder="WOOP1:...">
+      <button class="smallbtn" id="btnP2pCreateAnswer">📋 Antwortcode erzeugen &amp; kopieren</button>
+      <span class="p2p-copy-feedback" id="p2pGuestCopyFeedback" style="display:none;">✓ kopiert</span>
+      <textarea class="p2p-code" id="p2pGuestAnswerCode" readonly placeholder="Antwortcode erscheint hier..."></textarea>
+      <div class="p2p-hint">Sende diesen Code an den Host.</div>
+    </div>
+
+    <button class="bigbtn ghost" id="btnP2pClose" style="margin-top:12px;">Zurück zum Menü</button>
+    <div class="footer-credit">Bernhard Stiegler / Wooptastic Entertainment</div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* =========================================================================
+   4-IN-A-ROW DUEL v0.1.5 #007  –  Bernhard Stiegler / Wooptastic Entertainment
+   Single-File HTML5 Prototype – 100% offline, 0% Ads/MTX/Tracker, 0 CDNs
+   v0.1.5: WOOPTASTIC CLASSIC GAMES Design-Standard übernommen (verbindliche
+   Design-Referenz: WOOP-CHESS_v0.1.7_b009.html) – dunkler Anthrazit-/Schiefer-
+   Hintergrund, warmes Holz-/Sand-Spielbrett mit Gold-Rahmen und klarer
+   Feldtrennung, kontrastreiche 2.5D-Spielsteine (Koralle/Türkis) mit
+   Bodenschatten und dezentem Gold-/Bernstein-Akzentring, einheitliche runde
+   Icon-Buttons sowie ein klares zentriertes Status-Banner ("Du bist dran").
+   Rein visuelles Update – alle Spielmechaniken, Modi (Kapitän Kiesel KI,
+   Knack-Puzzles, Pass & Play, Kindermodus, Chaos-Modus, WebRTC-P2P "WOOP1:")
+   und Leitplanken (0% Werbung/MTX/P2W/Tracker, 100% Phobieschutz, kein
+   KI-Hinweis, Urhebervermerk) aus v0.1.4 unverändert erhalten/nicht
+   überschrieben.
+   v0.1.4: Sofortiges Reaktionsgefühl (Spalten-Hover-/Landevorschau, pointerdown-
+   Zugauslösung, partielles Brett-Update statt innerHTML-Neuaufbau) + P2P-
+   Härtung (schnelleres ICE-Gathering, Host-Sync-Autorität). Bugfix v0.1.3
+   (P2P-Race-Condition, Status-Feedback, Rollback, Sync-Abgleich) bleibt
+   vollständig erhalten.
+   ========================================================================= */
+const GAME_VERSION = 'v0.1.7 #013';
+
+/* =========================================================================
+   window.WoopP2PCopyPaste — geprüftes P2P-Modul (unverändert übernommen aus
+   WOOP-P2P-TEST_v0.1.0_b001.html, Wooptastic Entertainment)
+   ========================================================================= */
+window.WoopP2PCopyPaste = (function(){
+
+
+  const PREFIX = "WOOP1:";
+  const MAX_CODE_LENGTH = 20000;        // Längenlimit gegen Missbrauch
+  const ICE_GATHER_TIMEOUT_MS = 1400;   // v0.1.4: verkürzter Timeout-Fallback (vorher 3500ms) fuers ICE-Gathering
+  const DANGEROUS_KEYS = ["__proto__", "constructor", "prototype"];
+  const BASE64_CHARSET_RE = /^[A-Za-z0-9+/=]+$/;
+
+  let pc = null;
+  let dataChannel = null;
+  let role = null;           // 'host' | 'guest' | null
+  let currentState = "idle";
+  let onMoveCb = null;
+  let onStateChangeCb = null;
+
+
+  function setState(next){
+    currentState = next;
+    if (typeof onStateChangeCb === "function") {
+      try { onStateChangeCb(next); } catch(e){ /* consumer error, ignore */ }
+    }
+  }
+
+  // --- Codierung (Base64 + Praefix) -----------------------------------
+
+  function encode(obj){
+    const json = JSON.stringify(obj);
+    const b64 = btoa(unescape(encodeURIComponent(json)));
+    return PREFIX + b64;
+  }
+
+  function assertSafeObject(value, depth){
+    depth = depth || 0;
+    if (depth > 12) throw new Error("payload_too_deep");
+    if (value === null || typeof value !== "object") return;
+    const keys = Object.keys(value);
+    for (let i = 0; i < keys.length; i++){
+      if (DANGEROUS_KEYS.indexOf(keys[i]) !== -1){
+        throw new Error("prototype_pollution_key:" + keys[i]);
+      }
+      assertSafeObject(value[keys[i]], depth + 1);
+    }
+  }
+
+  function decode(input){
+    if (typeof input !== "string") throw new Error("invalid_type");
+    const trimmed = input.trim();
+    if (trimmed.length === 0) throw new Error("empty_input");
+    if (trimmed.length > MAX_CODE_LENGTH) throw new Error("code_too_long");
+    if (trimmed.indexOf(PREFIX) !== 0) throw new Error("missing_prefix");
+    const b64 = trimmed.slice(PREFIX.length);
+    if (b64.length === 0) throw new Error("empty_payload");
+    if (!BASE64_CHARSET_RE.test(b64)) throw new Error("invalid_base64_charset");
+    let json;
+    try {
+      json = decodeURIComponent(escape(atob(b64)));
+    } catch(e){
+      throw new Error("invalid_base64_decode");
+    }
+    let parsed;
+    try {
+      parsed = JSON.parse(json);
+    } catch(e){
+      throw new Error("invalid_json");
+    }
+    assertSafeObject(parsed);
+    return parsed;
+  }
+
+  // --- ICE-Gathering mit Timeout-Fallback -----------------------------
+
+  // v0.1.4: reine, synchron testbare Erkennungsregel fuer "genug gesammelt" –
+  // sobald ein srflx- oder host-Kandidat vorliegt, muss nicht mehr auf das
+  // volle ICE-Gathering (oder den vollen Timeout) gewartet werden. Dieselbe
+  // Funktion treibt sowohl die Produktionslogik als auch den Selbsttest an.
+  function isGatheringDoneSignal(candidateStr){
+    return typeof candidateStr === "string" &&
+      (candidateStr.indexOf("typ srflx") !== -1 || candidateStr.indexOf("typ host") !== -1);
+  }
+
+  function waitForIceGathering(peerConnection){
+    return new Promise(function(resolve){
+      if (peerConnection.iceGatheringState === "complete"){
+        resolve();
+        return;
+      }
+      let finished = false;
+      const finish = function(){
+        if (finished) return;
+        finished = true;
+        peerConnection.removeEventListener("icegatheringstatechange", onChange);
+        peerConnection.removeEventListener("icecandidate", onCandidate);
+        resolve();
+      };
+      const onChange = function(){
+        if (peerConnection.iceGatheringState === "complete") finish();
+      };
+      // v0.1.4: frühzeitiges Ende, sobald mindestens ein srflx- oder host-
+      // Kandidat gesammelt wurde, statt stets auf vollständiges Gathering zu warten.
+      const onCandidate = function(ev){
+        if (ev.candidate && isGatheringDoneSignal(ev.candidate.candidate)) finish();
+      };
+      peerConnection.addEventListener("icegatheringstatechange", onChange);
+      peerConnection.addEventListener("icecandidate", onCandidate);
+      setTimeout(finish, ICE_GATHER_TIMEOUT_MS);
+    });
+  }
+
+  // --- Peer-Connection / DataChannel Verdrahtung ----------------------
+
+  // --- BUGFIX v0.1.3: Race Condition zwischen Peer-Verbindung.connectionState
+  // und RTCDataChannel.readyState -------------------------------------------
+  // Ursache des gemeldeten Fehlers ("5 Sekunden geklickt und nichts tut sich",
+  // unterschiedliche Steinstände auf Host/Gast): connectionState kann bereits
+  // "connected" melden (ICE/DTLS steht), WAEHREND die SCTP-Assoziation des
+  // DataChannels noch nicht fertig ist (readyState "connecting"). Die UI zeigte
+  // dann faelschlich "Verbunden" an, der Spieler klickte sofort, placeMove()
+  // lief lokal durch, aber sendMove() scheiterte lautlos (channel_not_open) –
+  // dadurch liefen beide Bretter dauerhaft auseinander.
+  // Fix: "connected_<role>" wird NUR noch vom DataChannel-"open"-Event
+  // ausgeloest (das ist der einzige verlaessliche Zeitpunkt, an dem sendMove()
+  // tatsaechlich funktioniert). connectionstatechange dient nur noch der
+  // Verbindungsabbruch-Erkennung.
+  function createPeerConnection(){
+    const conn = new RTCPeerConnection({ iceServers: [] });
+    conn.addEventListener("connectionstatechange", function(){
+      if (conn.connectionState === "disconnected" ||
+          conn.connectionState === "failed" ||
+          conn.connectionState === "closed"){
+        setState("disconnected");
+      }
+      // Hinweis: "connected" hier bewusst NICHT mehr als Spielstart werten –
+      // siehe Bugfix-Kommentar oben. wireDataChannel()'s "open"-Event ist
+      // die einzige verlaessliche Quelle fuer "jetzt kann gesendet werden".
+    });
+    return conn;
+  }
+
+  function isChannelOpen(){
+    return !!dataChannel && dataChannel.readyState === "open";
+  }
+
+  function wireDataChannel(channel){
+    const markOpen = function(){ setState("connected_" + role); };
+    channel.addEventListener("open", markOpen);
+    // Verteidigung gegen eine zweite Race Condition: falls das "open"-Event
+    // bereits gefeuert hat, BEVOR wir hier unsere Listener angehaengt haben
+    // (kann beim Gast passieren, wenn das "datachannel"-Event erst nach dem
+    // tatsaechlichen Oeffnen des Kanals verarbeitet wird), pruefen wir den
+    // Zustand direkt synchron nach.
+    if (channel.readyState === "open"){ markOpen(); }
+    channel.addEventListener("close", function(){
+      setState("disconnected");
+    });
+    channel.addEventListener("message", function(ev){
+      let data;
+      try {
+        data = JSON.parse(ev.data);
+        assertSafeObject(data);
+      } catch(e){
+        return; // fehlerhafte/boesartige Nachricht stillschweigend verwerfen
+      }
+      if (typeof onMoveCb === "function"){
+        try { onMoveCb(data); } catch(e){ /* consumer error, ignore */ }
+      }
+    });
+  }
+
+  // --- Oeffentliche API ------------------------------------------------
+
+  async function createHostOffer(){
+    role = "host";
+    setState("creating_offer");
+    pc = createPeerConnection();
+    dataChannel = pc.createDataChannel("woop");
+    wireDataChannel(dataChannel);
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    await waitForIceGathering(pc);
+    setState("offer_ready");
+    return encode({ type: "offer", sdp: pc.localDescription.sdp });
+  }
+
+  async function joinWithOffer(offerCode){
+    const parsed = decode(offerCode);
+    if (parsed.type !== "offer" || typeof parsed.sdp !== "string"){
+      throw new Error("invalid_offer_payload");
+    }
+    role = "guest";
+    setState("joining");
+    pc = createPeerConnection();
+    pc.addEventListener("datachannel", function(ev){
+      dataChannel = ev.channel;
+      wireDataChannel(dataChannel);
+    });
+    await pc.setRemoteDescription({ type: "offer", sdp: parsed.sdp });
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+    await waitForIceGathering(pc);
+    setState("answer_ready");
+    return encode({ type: "answer", sdp: pc.localDescription.sdp });
+  }
+
+  async function completeHostHandshake(answerCode){
+    if (role !== "host" || !pc) throw new Error("not_host_or_no_offer");
+    const parsed = decode(answerCode);
+    if (parsed.type !== "answer" || typeof parsed.sdp !== "string"){
+      throw new Error("invalid_answer_payload");
+    }
+    setState("connecting");
+    await pc.setRemoteDescription({ type: "answer", sdp: parsed.sdp });
+  }
+
+  function sendMove(moveObj){
+    if (!dataChannel || dataChannel.readyState !== "open"){
+      throw new Error("channel_not_open");
+    }
+    dataChannel.send(JSON.stringify(moveObj));
+  }
+
+  function onMove(cb){ onMoveCb = cb; }
+  function onStateChange(cb){ onStateChangeCb = cb; }
+
+  function disconnect(){
+    if (dataChannel){ try { dataChannel.close(); } catch(e){} }
+    if (pc){ try { pc.close(); } catch(e){} }
+    dataChannel = null;
+    pc = null;
+    role = null;
+    setState("idle");
+  }
+
+  function getState(){ return currentState; }
+  function getRole(){ return role; }
+
+  // --- Selbsttests (keine Netzwerkvoraussetzung) ----------------------
+
+
+  return {
+    ICE_GATHER_TIMEOUT_MS: ICE_GATHER_TIMEOUT_MS,
+    isGatheringDoneSignal: isGatheringDoneSignal,
+    createHostOffer: createHostOffer,
+    joinWithOffer: joinWithOffer,
+    completeHostHandshake: completeHostHandshake,
+    sendMove: sendMove,
+    onMove: onMove,
+    onStateChange: onStateChange,
+    disconnect: disconnect,
+    getState: getState,
+    getRole: getRole,
+    isChannelOpen: isChannelOpen
+  };
+})();
+
+/* ---------------------------- KILL-SWITCHES ---------------------------- */
+const CHAOS_MODE_AVAILABLE = true; // Studio-Kill-Switch: false = Chaos-Modus komplett deaktiviert
+const KID_MODE_AVAILABLE = true; // Studio-Kill-Switch: false = Kindermodus (Entdecker) komplett deaktiviert
+const VOICE_BANK_ENABLED = true; // Studio-Kill-Switch: false = VoiceBank-Sprach-/Untertitel-Modul komplett deaktiviert
+const SPECIAL_NOTE_ENABLED = false; // ungenutzt in diesem Prototyp, Platzhalter-Kill-Switch
+
+/* ------------------------------ STORAGE --------------------------------- */
+const STORAGE_KEY = 'wooptastic_4iar_v1';
+function loadStore(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return defaultStore();
+    const parsed = JSON.parse(raw);
+    return Object.assign(defaultStore(), sanitizeImport(parsed));
+  }catch(e){ return defaultStore(); }
+}
+function defaultStore(){
+  return { skillLevel:4, volume:80, muted:false, solvedPuzzles:[], chaosGlobalPref:true, reducedMotion:false };
+}
+// Schutz gegen Prototype-Pollution beim JSON-Import (Studio-Sicherheitsstandard)
+function isSafeKey(k){
+  return k !== '__proto__' && k !== 'constructor' && k !== 'prototype';
+}
+function sanitizeImport(obj){
+  const out = {};
+  if(obj && typeof obj === 'object'){
+    for(const k of Object.keys(obj)){
+      if(isSafeKey(k)) out[k] = obj[k];
+    }
+  }
+  return out;
+}
+let store = loadStore();
+function saveStore(){ try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); }catch(e){} }
+
+/* ------------------------------- AUDIO ---------------------------------- */
+let actx = null;
+function ensureAudio(){ if(!actx){ try{ actx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } }
+// v0.1.7 #011: ensureAudioDeferred() stößt die (auf manchen Geräten spürbar
+// langsame, synchrone) erste AudioContext-Anlage in einer eigenen Task an
+// (setTimeout 0), statt sie im selben Event-Turn wie ein Tastendruck/Tipp
+// laufen zu lassen. Grund: genau in diesem Moment – Menü-Taste "Freies
+// Spiel"/"Pass & Play" gedrückt, Bildschirm wechselt zum Brett – landet auf
+// manchen (v.a. älteren Android-)Geräten auch der ERSTE, eilige Spalten-Tipp
+// des Spielers; blockiert die AudioContext-Anlage dort kurz den Haupt-Thread,
+// kann genau dieser erste Tipp verschluckt wirken ("am Anfang gesperrt"),
+// während jeder spätere Tipp (AudioContext längst fertig) normal ankommt.
+// Gilt NUR für die Audio-Anlage – die bewusste P2P-Wartezeit, bis der
+// Online-Datenkanal offen ist (siehe onBoardColClickP2P), bleibt davon
+// komplett unberührt und unverändert erhalten.
+function ensureAudioDeferred(){ setTimeout(ensureAudio, 0); }
+function wireEarlyAudioUnlock(){
+  const unlock = function(){ ensureAudioDeferred(); };
+  document.addEventListener('pointerdown', unlock, { once:true, passive:true });
+  document.addEventListener('keydown', unlock, { once:true });
+}
+function tone(freq, dur, type, vol, delay){
+  if(store.muted || !actx) return;
+  // v0.1.7: echter Lautstärkeregler (0-100%) skaliert jeden Signalton linear,
+  // statt nur stumm/an zu kennen (kein verstecktes Weiterklimpern auf 100%).
+  const volMul = (typeof store.volume === 'number' ? store.volume : 80) / 100;
+  if(volMul<=0) return;
+  const t0 = actx.currentTime + (delay||0);
+  const osc = actx.createOscillator();
+  const gain = actx.createGain();
+  osc.type = type||'sine';
+  osc.frequency.setValueAtTime(freq, t0);
+  gain.gain.setValueAtTime(0, t0);
+  gain.gain.linearRampToValueAtTime((vol||0.2)*volMul, t0+0.02);
+  gain.gain.exponentialRampToValueAtTime(0.001, t0+dur);
+  osc.connect(gain); gain.connect(actx.destination);
+  osc.start(t0); osc.stop(t0+dur+0.02);
+}
+const SFX = {
+  drop(){ tone(220,0.18,'triangle',0.25); tone(160,0.14,'sine',0.15,0.03); },
+  click(){ tone(520,0.06,'square',0.08); },
+  win(){ [523,659,784,1046].forEach((f,i)=>tone(f,0.25,'triangle',0.22,i*0.09)); },
+  lose(){ tone(300,0.3,'triangle',0.12); tone(220,0.35,'sine',0.1,0.12); }, // harmonisiert: kein harscher sawtooth mehr
+  draw(){ tone(380,0.2,'sine',0.15); tone(380,0.2,'sine',0.15,0.15); },
+  puzzleWin(){ [660,880,990].forEach((f,i)=>tone(f,0.2,'triangle',0.22,i*0.08)); },
+  wrong(){ tone(160,0.22,'sine',0.14); },
+  chaos(){ [300,500,350,600].forEach((f,i)=>tone(f,0.1,'square',0.15,i*0.06)); },
+  kieselPling(){ tone(880,0.12,'sine',0.14); tone(1180,0.14,'sine',0.1,0.05); }, // freundliches Pling (Kapitän Kiesel, guter Zug)
+  kieselPopp(){ tone(260,0.16,'sine',0.12); }, // weiches, liebevolles Popp (Kapitän Kiesel, patschert)
+  locked(){ tone(150,0.07,'sine',0.07); } // v0.1.7 #013: sehr leiser, neutraler "Moment noch"-Ton, wenn ein Tipp
+  // während Kapitän Kiesels kurzer KI-Denkpause ankommt (Singleplayer/Lokal) – kein Fehler-Sound,
+  // nur eine kleine Rückmeldung statt stillem Verschlucken des Tipps.
+};
+
+/* ------------------------------ BOARD LOGIC ------------------------------ */
+const COLS = 7, ROWS = 6;
+function emptyBoard(){ return Array.from({length:COLS}, ()=>[]); }
+function cloneBoard(b){ return b.map(col=>col.slice()); }
+function legalMoves(board){ const m=[]; for(let c=0;c<COLS;c++) if(board[c].length<ROWS) m.push(c); return m; }
+function isBoardFull(board){ return board.every(col=>col.length>=ROWS); }
+
+function findWinningLine(board){
+  const get = (c,r) => (c<0||c>=COLS||r<0||r>=ROWS) ? null : (board[c][r] !== undefined ? board[c][r] : null);
+  const dirs = [[1,0],[0,1],[1,1],[1,-1]];
+  for(let c=0;c<COLS;c++){
+    for(let r=0;r<ROWS;r++){
+      const mark = get(c,r);
+      if(!mark) continue;
+      for(const [dc,dr] of dirs){
+        const cells = [[c,r],[c+dc,r+dr],[c+2*dc,r+2*dr],[c+3*dc,r+3*dr]];
+        if(cells.every(([cc,rr]) => get(cc,rr) === mark)){
+          return { player: mark, cells };
+        }
+      }
+    }
+  }
+  return null;
+}
+function countImmediateWins(board, mark){
+  const cols = [];
+  for(let c=0;c<COLS;c++){
+    if(board[c].length>=ROWS) continue;
+    const b2 = cloneBoard(board); b2[c].push(mark);
+    if(findWinningLine(b2)) cols.push(c);
+  }
+  return { count: cols.length, cols };
+}
+
+/* -------------------------------- AI ------------------------------------ */
+// v0.1.7: neutrale "Gegnerstärke"-Stufenskala 0-10 (ersetzt die alte, versteckte
+// 0-5-Auto-Anpassung) – der Spieler stellt die Stufe selbst in den Einstellungen
+// ein, Kapitän Kiesel spielt nie heimlich stärker oder schwächer nach.
+const SKILL_CONFIG = {
+  0:{depth:1, mistake:0.70}, // Kindermodus (Entdecker): besonders sanfte Stufe für Kapitän Kiesel
+  1:{depth:1, mistake:0.55},
+  2:{depth:2, mistake:0.42},
+  3:{depth:2, mistake:0.32},
+  4:{depth:3, mistake:0.24},
+  5:{depth:3, mistake:0.16},
+  6:{depth:4, mistake:0.11},
+  7:{depth:4, mistake:0.07},
+  8:{depth:5, mistake:0.04},
+  9:{depth:5, mistake:0.02},
+  10:{depth:6, mistake:0.0}
+};
+const CENTER_ORDER = [3,2,4,1,5,0,6];
+function scoreWindow(cells, aiMark, humMark){
+  let ai=0, hum=0, empty=0;
+  for(const v of cells){ if(v===aiMark) ai++; else if(v===humMark) hum++; else empty++; }
+  if(ai>0 && hum>0) return 0;
+  let score=0;
+  if(ai===4) score+=100000; else if(ai===3 && empty===1) score+=100; else if(ai===2 && empty===2) score+=10;
+  if(hum===4) score-=100000; else if(hum===3 && empty===1) score-=120; else if(hum===2 && empty===2) score-=10;
+  return score;
+}
+function evaluateBoard(board, aiMark, humMark){
+  let total=0;
+  for(const v of board[3]) total += v===aiMark ? 6 : (v===humMark ? -6 : 0);
+  const get=(c,r)=> (r>=0 && r<ROWS && board[c] && r<board[c].length) ? board[c][r] : null;
+  for(let r=0;r<ROWS;r++) for(let c=0;c<=COLS-4;c++) total += scoreWindow([get(c,r),get(c+1,r),get(c+2,r),get(c+3,r)], aiMark, humMark);
+  for(let c=0;c<COLS;c++) for(let r=0;r<=ROWS-4;r++) total += scoreWindow([get(c,r),get(c,r+1),get(c,r+2),get(c,r+3)], aiMark, humMark);
+  for(let c=0;c<=COLS-4;c++) for(let r=0;r<=ROWS-4;r++) total += scoreWindow([get(c,r),get(c+1,r+1),get(c+2,r+2),get(c+3,r+3)], aiMark, humMark);
+  for(let c=3;c<COLS;c++) for(let r=0;r<=ROWS-4;r++) total += scoreWindow([get(c,r),get(c-1,r+1),get(c-2,r+2),get(c-3,r+3)], aiMark, humMark);
+  return total;
+}
+function minimax(board, depth, alpha, beta, maximizing, aiMark, humMark){
+  const win = findWinningLine(board);
+  if(win) return win.player===aiMark ? (1000000+depth) : -(1000000+depth);
+  const legal = legalMoves(board);
+  if(depth===0 || legal.length===0) return evaluateBoard(board, aiMark, humMark);
+  const order = CENTER_ORDER.filter(c=>legal.includes(c));
+  if(maximizing){
+    let value=-Infinity;
+    for(const c of order){
+      board[c].push(aiMark);
+      value = Math.max(value, minimax(board, depth-1, alpha, beta, false, aiMark, humMark));
+      board[c].pop();
+      alpha = Math.max(alpha, value);
+      if(alpha>=beta) break;
+    }
+    return value;
+  }else{
+    let value=Infinity;
+    for(const c of order){
+      board[c].push(humMark);
+      value = Math.min(value, minimax(board, depth-1, alpha, beta, true, aiMark, humMark));
+      board[c].pop();
+      beta = Math.min(beta, value);
+      if(alpha>=beta) break;
+    }
+    return value;
+  }
+}
+function aiChooseMove(board, skillLevel, aiMark, humMark){
+  const legal = legalMoves(board);
+  for(const c of legal){ const b2=cloneBoard(board); b2[c].push(aiMark); if(findWinningLine(b2)) return c; }
+  for(const c of legal){ const b2=cloneBoard(board); b2[c].push(humMark); if(findWinningLine(b2)) return c; }
+  const cfg = SKILL_CONFIG[skillLevel] || SKILL_CONFIG[2];
+  if(Math.random() < cfg.mistake) return legal[Math.floor(Math.random()*legal.length)];
+  let bestScore=-Infinity, bestMoves=[];
+  for(const c of CENTER_ORDER.filter(x=>legal.includes(x))){
+    const b2 = cloneBoard(board); b2[c].push(aiMark);
+    const score = minimax(b2, cfg.depth-1, -Infinity, Infinity, false, aiMark, humMark);
+    if(score>bestScore){ bestScore=score; bestMoves=[c]; }
+    else if(score===bestScore){ bestMoves.push(c); }
+  }
+  if(bestMoves.length===0) return legal[0];
+  return bestMoves[Math.floor(Math.random()*bestMoves.length)];
+}
+/* ----------------------------- CHAOS-MODUS ------------------------------- */
+function chaosShiftBottomRow(board){
+  const oldBottoms = board.map(col => col.length>0 ? col[0] : null);
+  const newBottoms = oldBottoms.map((_,i)=> oldBottoms[(i+COLS-1)%COLS]);
+  const nb = board.map(col=>col.slice());
+  for(let c=0;c<COLS;c++){
+    if(nb[c].length>0) nb[c].shift();
+    if(newBottoms[c]!==null) nb[c].unshift(newBottoms[c]);
+  }
+  return nb;
+}
+function chaosSwapStones(board, colA, rowA, colB, rowB){
+  const a = board[colA] && board[colA][rowA];
+  const b = board[colB] && board[colB][rowB];
+  if(!a || !b || a===b) return { ok:false };
+  const adjacent = (Math.abs(colA-colB)+Math.abs(rowA-rowB))===1;
+  if(!adjacent) return { ok:false };
+  const nb = board.map(col=>col.slice());
+  nb[colA][rowA]=b; nb[colB][rowB]=a;
+  return { ok:true, board:nb };
+}
+function tryChaosShift(enabledFlag, alreadyUsed, board){
+  if(!enabledFlag || alreadyUsed) return { ok:false };
+  return { ok:true, board: chaosShiftBottomRow(board) };
+}
+function tryChaosSwap(enabledFlag, alreadyUsed, board, colA, rowA, colB, rowB){
+  if(!enabledFlag || alreadyUsed) return { ok:false };
+  return chaosSwapStones(board, colA, rowA, colB, rowB);
+}
+
+/* ------------------------------- PUZZLES --------------------------------- */
+function makeForkPuzzle(id, q, row, type){
+  const board = emptyBoard();
+  const solverMark = 'X';
+  const trapMark = type==='block' ? 'O' : 'X';
+  const relevant = [q-1,q,q+1,q+2,q+3];
+  relevant.forEach((col, posIndex) => {
+    // Füll-Steine im Schachbrett-Muster (fr+Spaltenindex), damit keine horizontale
+    // Vorab-Reihe entsteht (sonst würde eine Füllreihe 5x dieselbe Farbe ergeben)
+    for(let fr=0; fr<row; fr++){ board[col].push((fr+posIndex)%2===0 ? 'O':'X'); }
+  });
+  board[q].push(trapMark);
+  board[q+2].push(trapMark);
+  return {
+    id, type, board, solutionCol: q+1, solverMark, trapMark,
+    goalText: type==='win2' ? '🎯 Gewinne in 2 Zügen!' : '🛡️ Blocke die Doppel-Falle!'
+  };
+}
+function validatePuzzle(p){
+  if(findWinningLine(p.board)) return { ok:false, reason:'pre-existing-win' };
+  const solver = p.solverMark, opp = solver==='X' ? 'O':'X';
+  if(p.type==='win2'){
+    const before = countImmediateWins(p.board, solver);
+    const b2 = cloneBoard(p.board); b2[p.solutionCol].push(solver);
+    const after = countImmediateWins(b2, solver);
+    return { ok: before.count<2 && after.count>=2 };
+  }else{
+    const b2 = cloneBoard(p.board); b2[p.solutionCol].push(solver);
+    const afterBlock = countImmediateWins(b2, opp);
+    let altDanger = false;
+    for(let c=0;c<COLS;c++){
+      if(c===p.solutionCol || p.board[c].length>=ROWS) continue;
+      const b3 = cloneBoard(p.board); b3[c].push(solver);
+      if(b3[p.solutionCol].length<ROWS){
+        const b4 = cloneBoard(b3); b4[p.solutionCol].push(opp);
+        if(countImmediateWins(b4, opp).count>=1){ altDanger=true; break; }
+      }
+    }
+    return { ok: afterBlock.count===0 && altDanger };
+  }
+}
+const PUZZLE_DEFS = [
+  [1,1,0,'win2'],[2,2,0,'win2'],[3,3,0,'win2'],
+  [4,1,0,'block'],[5,2,0,'block'],[6,3,0,'block'],
+  [7,1,1,'win2'],[8,2,1,'win2'],[9,3,1,'win2'],
+  [10,1,1,'block'],[11,2,1,'block'],[12,3,1,'block'],
+  [13,1,2,'win2'],[14,2,2,'win2'],[15,3,2,'win2']
+];
+const PUZZLES = PUZZLE_DEFS.map(([id,q,row,type]) => makeForkPuzzle(id,q,row,type));
+
+/* ------------------------- KAPITÄN KIESEL AVATAR -------------------------- */
+// Einzelner, liebenswerter Charakter-Coach: kapitaen_kiesel_avatar.jpg wurde
+// beim Einbetten auf 160x160px (JPEG q95, ~11KB) komprimiert, um den Gesamtbau
+// klein zu halten. Angezeigt wird er in der Kommentar-Leiste bei 88px (im
+// 84-96px-Zielbereich). Keine eigenen .m4a-Sprachaufnahmen – nur Text-Sprüche
+// + optionale weiche, stummschaltbare WebAudio-Signaltöne.
+const KIESEL_AVATAR_DATAURI = 'data:image/jpeg;base64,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';
+const KIESEL_BUBBLE_FADE_MS = 3800; // ca. 3.5-4s Auto-Fade, Timer startet bei jedem neuen Spruch neu
+const kieselFadeTimers = new WeakMap(); // Bubble-Element -> Timeout-Handle
+const kieselAvatarTimers = new WeakMap(); // Avatar-Element -> Timeout-Handle
+
+function kieselMoodToAnim(mood){
+  if(mood==='good' || mood==='great' || mood==='win' || mood==='puzzleWin') return 'react_good';
+  if(mood==='oops' || mood==='lose' || mood==='wrong') return 'react_clumsy';
+  return 'speaking'; // greet, hint, draw, neutrale P2P-Status-Zeilen
+}
+function setKieselAvatarState(avatarEl, stateName){
+  if(!avatarEl) return;
+  const prevTimer = kieselAvatarTimers.get(avatarEl);
+  if(prevTimer) clearTimeout(prevTimer);
+  avatarEl.classList.remove('idle','speaking','react_good','react_clumsy');
+  void avatarEl.offsetWidth; // Reflow erzwingen, damit eine erneute Animation sofort neu startet
+  avatarEl.classList.add(stateName);
+  if(stateName !== 'idle'){
+    const t = setTimeout(()=>{
+      avatarEl.classList.remove(stateName);
+      avatarEl.classList.add('idle');
+    }, stateName==='speaking' ? 900 : 950);
+    kieselAvatarTimers.set(avatarEl, t);
+  }
+}
+// Zeigt einen Kiesel-Spruch an: Text setzen, passende Avatar-Reaktion starten,
+// Kommentar-Leiste sofort sichtbar machen und den Auto-Fade-Timer neu starten.
+// Ersetzt einen bereits sichtbaren Spruch sofort (kein Flackern/Springen).
+function kieselSay(targetTextSelector, text, mood){
+  const textEl = $(targetTextSelector);
+  if(!textEl) return;
+  textEl.textContent = text;
+  const bubble = textEl.closest('.kiesel-bubble');
+  if(bubble){
+    const avatarEl = bubble.querySelector('.kiesel-avatar');
+    setKieselAvatarState(avatarEl, kieselMoodToAnim(mood));
+    bubble.classList.remove('faded');
+    const prevFade = kieselFadeTimers.get(bubble);
+    if(prevFade) clearTimeout(prevFade);
+    const fadeTimer = setTimeout(()=>{ bubble.classList.add('faded'); }, KIESEL_BUBBLE_FADE_MS);
+    kieselFadeTimers.set(bubble, fadeTimer);
+    if(!store.muted){
+      if(mood==='good' || mood==='great' || mood==='win' || mood==='puzzleWin') SFX.kieselPling();
+      else if(mood==='oops' || mood==='lose' || mood==='wrong') SFX.kieselPopp();
+    }
+  }
+}
+
+/* ------------------------------- VOICEBANK -------------------------------- */
+// VoiceBank (übernommen aus WOOP CHESS): 100% offline, keine KI-Stimmgenerierung zur Laufzeit.
+// "audio" ist bewusst leer (""): Platzhalter für Bernhards lokale Base64/Data-URI-Sprachaufnahmen.
+// Solange kein Clip eingebettet ist, greift der blockfreie Text-Fallback (Sprechblase/Untertitel).
+const VOICE_BANK = {
+  greet: [ {id:'greet_01', text:"Ahoi, Matrose! Bereit für eine Partie?", audio:''}, {id:'greet_02', text:'Der Wind steht gut – auf geht\'s!', audio:''} ],
+  good:  [ {id:'good_01', text:'Guter Zug, Matrose!', audio:''}, {id:'good_02', text:'Du segelst geschickt!', audio:''} ],
+  great: [ {id:'great_01', text:'Volltreffer auf hoher See!', audio:''}, {id:'great_02', text:'Starke Doppel-Falle!', audio:''} ],
+  oops:  [ {id:'oops_01', text:'Hmm, das war noch nicht die richtige Route.', audio:''}, {id:'oops_02', text:'Noch mal ansetzen, Matrose!', audio:''} ],
+  hint:  [ {id:'hint_01', text:'Kleiner Tipp gefällig?', audio:''}, {id:'hint_02', text:'Achte mal auf die Nachbar-Spalte.', audio:''} ],
+  lose:  [ {id:'lose_01', text:'Haha, dieses Mal hat Käpt\'n Kiesel das Ruder!', audio:''}, {id:'lose_02', text:'Sturm für dich – aber übe weiter, Matrose!', audio:''} ],
+  win:   [ {id:'win_01', text:'Alle Mann an Deck – du hast gewonnen! 🎉', audio:''}, {id:'win_02', text:'Respekt, Matrose! Das war Seemannskunst!', audio:''} ],
+  draw:  [ {id:'draw_01', text:'Unentschieden – ein faires Patt auf hoher See!', audio:''}, {id:'draw_02', text:'Keiner versenkt, alle Achtung!', audio:''} ]
+};
+const VoiceBank = {
+  speak(mood, targetSelector){
+    if(!VOICE_BANK_ENABLED) return null;
+    const bank = VOICE_BANK[mood];
+    if(!bank || bank.length===0) return null;
+    const entry = bank[Math.floor(Math.random()*bank.length)];
+    kieselSay(targetSelector || '#kieselText', entry.text, mood); // Avatar-Reaktion + Auto-Fade + Pling/Popp
+    if(store.muted) return entry; // ein Mute-Schalter steuert SFX & VoiceBank gemeinsam
+    if(entry.audio){
+      try{
+        const audio = new Audio(entry.audio);
+        audio.playbackRate = 0.95 + Math.random()*0.10; // dezente Tonhöhen-Varianz
+        audio.play().catch(()=>{ /* Autoplay evtl. blockiert – Untertitel steht bereits */ });
+      }catch(e){ /* block-free Fallback: Audiofehler darf das Spiel nie unterbrechen */ }
+    }
+    return entry;
+  }
+};
+
+/* ------------------------------ GAME STATE -------------------------------- */
+const state = {
+  screen:'menu',
+  mode:null, // 'ai' | '2p' | 'p2p'
+  board: emptyBoard(),
+  current:'X', // X=Koralle, O=Türkis
+  humMark:'X', aiMark:'O',
+  chaosThisMatch:false,
+  chaosSwapUsed:false, chaosShiftUsed:false,
+  chaosSwapArmed:false, chaosSwapFirstPick:null,
+  moveHistory:[],
+  locked:false,
+  puzzleIndex:0,
+  puzzleShowHint:false,
+  kidMode:false,
+  kidGhostCol:null,
+  kidDangerCols:null,
+  kidUndoSnapshot:null,
+  lastPlaced:null,
+  // --- v0.1.7: faires Zurücknehmen (vs. Kapitän Kiesel & Pass & Play) ---
+  undoStack:[],
+  undoPending:false,
+  // --- P2P-Online-Duell ---
+  p2pRole:null,          // 'host' | 'guest'
+  p2pMyMark:null,        // 'X' (Host/Koralle) | 'O' (Gast/Türkis)
+  p2pTurnCounter:0,      // naechste erwartete Zugnummer (0-indexiert)
+  p2pConnected:false
+};
+
+/* -------------------------------- RENDER ---------------------------------- */
+const $ = sel => document.querySelector(sel);
+function showScreen(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  $('#'+name+'Screen').classList.add('active');
+  state.screen = name;
+  syncTopbar();
+}
+// Standardisierte Topbar: ← Menü nur außerhalb des Hauptmenüs, kurzer Status-Text,
+// 🔊/🔇 immer synchron zum globalen Mute-Zustand.
+function syncTopbar(){
+  const back = $('#btnTopbarBack');
+  if(back) back.hidden = (state.screen==='menu');
+  const statusEl = $('#topbarStatus');
+  if(statusEl){
+    let label = '';
+    if(state.screen==='puzzle'){ label = 'Puzzle ' + (state.puzzleIndex+1) + ' / ' + PUZZLES.length; }
+    else if(state.screen==='game'){ label = state.mode==='p2p' ? 'Online-Duell' : (state.mode==='local' ? 'Pass & Play' : 'vs. Kapitän Kiesel'); }
+    statusEl.textContent = label;
+  }
+  const soundBtn = $('#btnTopbarSound');
+  if(soundBtn) soundBtn.textContent = store.muted ? '🔇' : '🔊';
+}
+function buildLogoBoard(){
+  const el = $('#logoBoard'); el.innerHTML='';
+  const pattern = ['coral','turq','coral','turq'];
+  for(let i=0;i<4;i++){ const d=document.createElement('div'); d.style.background = pattern[i]==='coral' ? 'var(--coral)' : 'var(--turq)'; d.style.border='2px solid var(--wood)'; el.appendChild(d); }
+}
+
+/* ------------------- v0.1.4: persistentes Brett-Skelett -------------------
+   Die 42 Löcher + 7 Spalten-Hitboxen werden pro Container nur EINMAL gebaut.
+   Zügen/Vorschauen aktualisieren danach gezielt nur noch die betroffenen
+   Zellen bzw. die Hover-/Vorschau-Elemente – kein kompletter innerHTML-
+   Neuaufbau mehr, dadurch flimmerfreier Hover- und Animationszustand. */
+const boardElCache = new WeakMap(); // container -> { colHits, holes, previewEl, recapBadge, hoverWired, clickWiredFor }
+
+function boardForContainer(container){
+  return container.id === 'puzzleBoard' ? PUZZLES[state.puzzleIndex].board : state.board;
+}
+function canInteractForHover(){
+  if(state.screen==='puzzle') return true; // im Puzzle ist der Solver immer "am Zug"
+  if(state.screen!=='game') return false;
+  if(state.locked) return false;
+  if(state.mode==='ai') return state.current===state.humMark;
+  if(state.mode==='p2p') return state.p2pConnected && state.current===state.p2pMyMark;
+  return true; // Pass & Play: lokal immer interaktionsbereit für den aktuellen Spieler
+}
+function currentHoverMark(){
+  if(state.screen==='puzzle') return PUZZLES[state.puzzleIndex].solverMark;
+  if(state.mode==='p2p') return state.p2pMyMark;
+  if(state.mode==='ai') return state.humMark;
+  return state.current;
+}
+function setColHoverHighlight(cache, col){
+  cache.colHits.forEach(h=>{
+    h.classList.toggle('col-hover', col!==null && parseInt(h.dataset.col,10)===col);
+  });
+}
+function ensurePreviewStone(cache, container){
+  if(!cache.previewEl){
+    const el = document.createElement('div');
+    el.style.position='absolute';
+    el.style.width='var(--cell)';
+    el.style.height='var(--cell)';
+    el.style.top='calc(-1 * (var(--cell) + var(--gap)) * 0.72)';
+    el.style.display='none';
+    container.appendChild(el);
+    cache.previewEl = el;
+  }
+  return cache.previewEl;
+}
+function showColPreview(cache, container, col, mark){
+  const el = ensurePreviewStone(cache, container);
+  el.className = 'stone preview ' + (mark==='X' ? 'coral':'turq');
+  el.style.left = `calc(${col} * (var(--cell) + var(--gap)))`;
+  el.style.display = 'block';
+}
+function hideColPreview(cache){
+  if(cache.previewEl) cache.previewEl.style.display = 'none';
+}
+function flashColumn(cache, col){
+  const hit = cache.colHits[col];
+  if(!hit) return;
+  hit.classList.remove('col-flash');
+  void hit.offsetWidth; // Reflow erzwingen, damit die Animation bei schnellen Folgezügen neu startet
+  hit.classList.add('col-flash');
+}
+// Generischer "visueller Tipp" für ❓ Regeln (30-Sekunden-Regel-Coach) und
+// 💡 Tipp im freien Spiel: hebt kurz die mittlere, noch offene Spalte hervor
+// (col-flash + hint-col-Puls), ohne das Spiel zu mutieren.
+function visualTipFlash(containerSelector){
+  const container = $(containerSelector);
+  if(!container) return;
+  const cache = boardElCache.get(container);
+  if(!cache) return;
+  const board = boardForContainer(container);
+  let col = CENTER_ORDER.find(c => board && board[c] && board[c].length < ROWS);
+  if(col===undefined) return;
+  flashColumn(cache, col);
+  const bottomHole = cache.holes[col] && cache.holes[col][ROWS-1];
+  if(bottomHole){
+    bottomHole.classList.add('hint-col');
+    setTimeout(()=>{ bottomHole.classList.remove('hint-col'); }, 1300);
+  }
+}
+function ensureBoardSkeleton(container){
+  let cache = boardElCache.get(container);
+  if(cache) return cache;
+  container.innerHTML = '';
+  container.style.position='relative';
+  container.style.height = `calc(${ROWS} * var(--cell) + ${ROWS-1} * var(--gap))`;
+  const colHits = [];
+  for(let c=0;c<COLS;c++){
+    const hit = document.createElement('div');
+    hit.className='col-hit';
+    hit.style.left = `calc(${c} * (var(--cell) + var(--gap)))`;
+    hit.dataset.col = c;
+    container.appendChild(hit);
+    colHits.push(hit);
+  }
+  const holes = Array.from({length:COLS}, ()=>Array(ROWS).fill(null));
+  for(let visualRow=0; visualRow<ROWS; visualRow++){
+    for(let c=0;c<COLS;c++){
+      const hole = document.createElement('div');
+      hole.className='cellhole';
+      const r = ROWS-1-visualRow;
+      container.appendChild(hole);
+      holes[c][r] = hole;
+    }
+  }
+  cache = { colHits, holes, previewEl:null, recapBadge:null, hoverWired:false, clickWiredFor:null };
+  boardElCache.set(container, cache);
+
+  // Sofortige Hover-/Landevorschau (alle Modi, wenn der Spieler am Zug ist)
+  colHits.forEach(hit=>{
+    const col = parseInt(hit.dataset.col,10);
+    const onHover = function(){
+      const board = boardForContainer(container);
+      if(!canInteractForHover() || !board[col] || board[col].length>=ROWS){
+        hideColPreview(cache); setColHoverHighlight(cache, null);
+        if(container.id==='board' && state.mode==='p2p') p2pSendHoverThrottled(null);
+        return;
+      }
+      showColPreview(cache, container, col, currentHoverMark());
+      setColHoverHighlight(cache, col);
+      if(container.id==='board' && state.mode==='p2p') p2pSendHoverThrottled(col);
+    };
+    hit.addEventListener('pointerenter', onHover);
+    hit.addEventListener('pointermove', onHover);
+    hit.addEventListener('pointerleave', function(){
+      hideColPreview(cache); setColHoverHighlight(cache, null);
+      if(container.id==='board' && state.mode==='p2p') p2pSendHoverThrottled(null);
+    });
+  });
+  return cache;
+}
+
+function renderBoardInto(container, board, options){
+  options = options || {};
+  const cache = ensureBoardSkeleton(container);
+
+  // Datenstand hat sich geändert: Hover-Vorschau zurücksetzen (nächste
+  // pointermove-Bewegung baut sie sofort wieder korrekt auf).
+  hideColPreview(cache);
+  setColHoverHighlight(cache, null);
+
+  for(let c=0;c<COLS;c++){
+    for(let r=0;r<ROWS;r++){
+      const hole = cache.holes[c][r];
+      const mark = board[c][r];
+      hole.className = 'cellhole';
+      hole.innerHTML = '';
+      if(options.dangerCols && options.dangerCols.includes(c)){
+        hole.classList.add('danger'); // Gefahren-Radar: nur auf Klick sichtbar, kein Auto-Spoiler
+      }
+      if(mark){
+        const stone = document.createElement('div');
+        stone.className = 'stone ' + (mark==='X' ? 'coral':'turq');
+        if(options.winCells && options.winCells.some(([cc,rr])=>cc===c && rr===r)){
+          hole.classList.add('win-cell');
+        }
+        if(!options.reducedMotion && options.newest && options.newest.col===c && options.newest.row===r){
+          stone.classList.add('falling'); // knackige Fall-Animation für den zuletzt gesetzten Stein
+          flashColumn(cache, c); // Spalten-Impuls direkt an den Zug gekoppelt
+        }
+        hole.appendChild(stone);
+      } else if(options.ghost && options.ghost.col===c && options.ghost.row===r){
+        const ghostStone = document.createElement('div');
+        ghostStone.className = 'stone kid-ghost ' + (options.ghost.mark==='X' ? 'coral':'turq');
+        hole.appendChild(ghostStone); // Kindermodus: 2-Tap-Spaltenvorschau vor dem Einwurf
+      }
+      const visualRow = ROWS-1-r;
+      if(options.hintCol===c && visualRow===ROWS-1){
+        hole.classList.add('hint-col');
+      }
+    }
+  }
+
+  if(cache.recapBadge){ cache.recapBadge.remove(); cache.recapBadge=null; }
+  if(options.recap && options.recap.col!==undefined && options.recap.row!==undefined){
+    const badge = document.createElement('div');
+    badge.className='recap-badge'; badge.textContent='⭐';
+    const visualRow = ROWS-1-options.recap.row;
+    badge.style.left = `calc(${options.recap.col} * (var(--cell) + var(--gap)))`;
+    badge.style.top = `calc(${visualRow} * (var(--cell) + var(--gap)))`;
+    container.appendChild(badge);
+    cache.recapBadge = badge;
+  }
+
+  // Spalten-Hitboxen während eines Chaos-Stein-Tausch-Picks durchlässig
+  // machen, damit die Steine darunter klickbar werden (statt sie wie zuvor
+  // komplett zu entfernen und bei jedem Render neu aufzubauen).
+  cache.colHits.forEach(hit=>{ hit.style.pointerEvents = options.blockColHits ? 'none' : ''; });
+
+  if(options.onColClick && cache.clickWiredFor !== options.onColClick){
+    cache.colHits.forEach(hit=>{
+      const col = parseInt(hit.dataset.col,10);
+      wirePointerTrigger(hit, ()=>options.onColClick(col));
+    });
+    cache.clickWiredFor = options.onColClick;
+  }
+}
+
+// v0.1.4: Zug-Auslösung reagiert auf pointerdown (sofortiges Feedback) statt
+// erst auf click zu warten, mit Entprellung gegen eine doppelte Auslösung
+// durch das nachfolgende, vom Touch/Pointer emulierte click-Ereignis.
+// v0.1.7 #010: Entprell-Fenster von 700ms auf ein kurzes, sauberes Minimum
+// gesenkt (reicht locker, um den synthetischen click nach pointerdown zu
+// unterdrücken, bremst aber zügiges Klicken/Tippen nicht mehr spürbar aus).
+const POINTER_TRIGGER_SUPPRESS_MS = 150;
+function wirePointerTrigger(el, handler){
+  let suppressUntil = 0;
+  el.addEventListener('pointerdown', function(e){
+    suppressUntil = Date.now() + POINTER_TRIGGER_SUPPRESS_MS;
+    handler(e);
+  });
+  el.addEventListener('click', function(e){
+    if(Date.now() < suppressUntil) return;
+    handler(e);
+  });
+}
+function wireDelegatedPointerTrigger(containerEl, hitSelector, handler){
+  let suppressUntil = 0;
+  containerEl.addEventListener('pointerdown', function(e){
+    const hit = e.target.closest(hitSelector);
+    if(!hit) return;
+    suppressUntil = Date.now() + POINTER_TRIGGER_SUPPRESS_MS;
+    handler(parseInt(hit.dataset.col,10));
+  });
+  containerEl.addEventListener('click', function(e){
+    if(Date.now() < suppressUntil) return;
+    const hit = e.target.closest(hitSelector);
+    if(hit) handler(parseInt(hit.dataset.col,10));
+  });
+}
+
+// v0.1.7 #013: Singleplayer/Lokal-Bugfix "Tipp während KI-Denkpause wirkt
+// wie ein Hänger" – liefert NUR für diese beiden Modi true, P2P bleibt
+// unangetastet (eigene Verbindungs-Wartelogik läuft komplett separat weiter,
+// siehe onBoardColClickP2P/isChannelOpen()).
+function isInputPausedForUser(){
+  if(state.mode==='p2p') return false;
+  return !!state.locked || (state.mode==='ai' && state.current===state.aiMark);
+}
+function syncBoardLockVisual(){
+  const board = $('#board');
+  if(board) board.classList.toggle('board-locked', isInputPausedForUser());
+}
+function updateTurnPill(){
+  const dot = $('#turnPill .stone-dot');
+  const text = $('#turnText');
+  if(state.mode==='ai'){
+    if(state.current===state.humMark){ dot.className='stone-dot coral'; text.textContent='Du bist dran'; }
+    else { dot.className='stone-dot turq'; text.textContent='Kapitän Kiesel denkt nach...'; }
+  }else if(state.mode==='p2p'){
+    dot.className = 'stone-dot ' + (state.current==='X' ? 'coral':'turq');
+    text.textContent = (state.current===state.p2pMyMark) ? 'Du bist dran' : 'Mitspieler ist dran...';
+  }else{
+    dot.className = 'stone-dot ' + (state.current==='X' ? 'coral':'turq');
+    text.textContent = (state.current==='X' ? 'Spieler 1 (Koralle)' : 'Spieler 2 (Türkis)') + ' ist dran';
+  }
+  syncBoardLockVisual();
+}
+
+function renderGame(){
+  const board = $('#board');
+  const win = findWinningLine(state.board);
+  const kidActive = KID_MODE_AVAILABLE && state.kidMode;
+  const ghost = (kidActive && state.kidGhostCol!==null)
+    ? computeGhostPreview(state.board, state.kidGhostCol, state.current)
+    : null;
+  renderBoardInto(board, state.board, {
+    winCells: win ? win.cells : null,
+    blockColHits: state.chaosSwapArmed,
+    newest: state.lastPlaced,
+    reducedMotion: !!store.reducedMotion,
+    ghost: ghost,
+    dangerCols: kidActive ? state.kidDangerCols : null
+  });
+  updateTurnPill();
+  $('#chaosControls').style.display = (CHAOS_MODE_AVAILABLE && state.chaosThisMatch) ? 'flex' : 'none';
+  $('#btnChaosSwap').disabled = state.chaosSwapUsed;
+  $('#btnChaosShift').disabled = state.chaosShiftUsed;
+  $('#kidControls').style.display = kidActive ? 'flex' : 'none';
+  if(kidActive){ $('#btnUndoKid').disabled = !state.kidUndoSnapshot; }
+  const undoRow = $('#undoRow');
+  if(undoRow){
+    undoRow.style.display = undoAvailableForMode() ? 'flex' : 'none';
+    $('#btnUndoMove').disabled = !canUndo();
+  }
+  $('#undoConfirmBar').classList.toggle('active', !!state.undoPending);
+  updateP2pGameStatus();
+}
+
+function renderPuzzle(){
+  const p = PUZZLES[state.puzzleIndex];
+  $('#puzzleGoal').textContent = p.goalText;
+  $('#puzzleProgress').textContent = `Puzzle ${state.puzzleIndex+1} / ${PUZZLES.length}` + (store.solvedPuzzles.includes(p.id) ? ' ✅' : '');
+  renderBoardInto($('#puzzleBoard'), p.board, {
+    onColClick: onPuzzleColClick,
+    hintCol: state.puzzleShowHint ? p.solutionCol : null
+  });
+  syncTopbar();
+}
+
+/* ------------------------------ GAME FLOW -------------------------------- */
+function startFreePlay(){
+  state.mode='ai'; state.board=emptyBoard(); state.current='X';
+  state.humMark='X'; state.aiMark='O';
+  state.moveHistory=[]; state.locked=false;
+  resetChaosForMatch();
+  resetKidModeForMatch();
+  clearUndoStack();
+  // Bildschirmwechsel + Brett zuerst (Skelett ist dank Prewarm schon bereit),
+  // AudioContext-Anlage (meist ohnehin schon per Early-Unlock erledigt) läuft
+  // danach, in einer eigenen Task (ensureAudioDeferred), damit sie weder den
+  // Start noch – wichtiger – den ersten, eiligen Spalten-Tipp direkt danach
+  // spürbar bremst (v0.1.7 #011, reiner Singleplayer-/Lokal-Fix).
+  showScreen('game'); renderGame();
+  ensureAudioDeferred();
+  VoiceBank.speak('greet');
+}
+function startLocal2p(){
+  state.mode='2p'; state.board=emptyBoard(); state.current='X';
+  state.moveHistory=[]; state.locked=false;
+  resetChaosForMatch();
+  resetKidModeForMatch();
+  clearUndoStack();
+  showScreen('game'); renderGame();
+  ensureAudioDeferred();
+  kieselSay('#kieselText', 'Pass & Play – Koralle beginnt!', 'greet');
+}
+function resetChaosForMatch(){
+  state.chaosThisMatch = CHAOS_MODE_AVAILABLE && $('#chaosCheckbox').checked;
+  state.chaosSwapUsed=false; state.chaosShiftUsed=false;
+  state.chaosSwapArmed=false; state.chaosSwapFirstPick=null;
+}
+function resetKidModeForMatch(){
+  state.kidMode = KID_MODE_AVAILABLE && $('#kidModeCheckbox').checked;
+  state.kidGhostCol=null; state.kidDangerCols=null; state.kidUndoSnapshot=null; state.lastPlaced=null;
+}
+function startPuzzles(){
+  state.puzzleIndex=0; state.puzzleShowHint=false;
+  showScreen('puzzle'); renderPuzzle();
+}
+
+/* ------------------------------ P2P ONLINE-DUELL ---------------------------- */
+// Host = Koralle (X, beginnt), Gast = Türkis (O). Chaos-Modus bleibt für eine
+// saubere Sync-Basis im P2P-Modus deaktiviert; Kindermodus-Mutationen (1 Zug
+// zurück) würden den Zustand zwischen beiden Browsern desynchronisieren und
+// sind daher im P2P-Match ebenfalls gesperrt (reine Anzeige-Hilfen betreffen
+// nur die lokale Vorschau und mutieren das Brett nicht).
+function p2pResetBoardForNewMatch(){
+  state.mode='p2p';
+  state.board=emptyBoard(); state.current='X';
+  state.moveHistory=[]; state.locked=false;
+  state.p2pTurnCounter=0;
+  state.chaosThisMatch=false; state.chaosSwapUsed=false; state.chaosShiftUsed=false;
+  state.chaosSwapArmed=false; state.chaosSwapFirstPick=null;
+  state.kidMode=false; state.kidGhostCol=null; state.kidDangerCols=null; state.kidUndoSnapshot=null;
+  state.lastPlaced=null;
+  p2pHoverLastSentCol = undefined; p2pHoverLastSentAt = 0;
+  if(p2pHoverTrailingTimer){ clearTimeout(p2pHoverTrailingTimer); p2pHoverTrailingTimer=null; }
+}
+
+// --- v0.1.4: gedrosselter P2P-Hover-Broadcast (max. alle 80ms) -------------
+// Rein kosmetisch: sendet nur die angezielte Spalte, mutiert nie Board/Zugnummer.
+let p2pHoverLastSentAt = 0;
+let p2pHoverLastSentCol = undefined;
+let p2pHoverTrailingTimer = null;
+function p2pSendHoverThrottled(col){
+  if(state.mode!=='p2p' || !state.p2pConnected) return;
+  if(col === p2pHoverLastSentCol) return;
+  const doSend = function(c){
+    p2pHoverLastSentAt = Date.now();
+    p2pHoverLastSentCol = c;
+    try{ window.WoopP2PCopyPaste.sendMove({ kind:'hover', col: c }); }
+    catch(e){ /* rein kosmetisch – kein Rollback noetig, wenn Kanal nicht offen ist */ }
+  };
+  const elapsed = Date.now() - p2pHoverLastSentAt;
+  if(elapsed >= 80){
+    if(p2pHoverTrailingTimer){ clearTimeout(p2pHoverTrailingTimer); p2pHoverTrailingTimer=null; }
+    doSend(col);
+  } else if(!p2pHoverTrailingTimer){
+    p2pHoverTrailingTimer = setTimeout(function(){
+      p2pHoverTrailingTimer = null;
+      doSend(col);
+    }, 80 - elapsed);
+  }
+}
+function p2pBeginMatchUI(){
+  p2pResetBoardForNewMatch();
+  $('#p2pOverlay').classList.remove('active');
+  showScreen('game'); renderGame(); updateP2pGameStatus();
+  // Nur die Audio-Anlage läuft verzögert (ensureAudioDeferred) – die
+  // eigentliche Online-Wartezeit, bis der Datenkanal offen ist, steckt
+  // unverändert in onBoardColClickP2P/isChannelOpen() und bleibt bestehen.
+  ensureAudioDeferred();
+  kieselSay('#kieselText', state.p2pMyMark==='X'
+    ? 'Online-Duell verbunden – du (Koralle/Host) beginnst!'
+    : 'Online-Duell verbunden – Koralle (Host) beginnt, du bist Türkis!', 'greet');
+  p2pSetActionStatus(state.p2pMyMark==='X' ? '✅ Verbunden – du bist dran!' : '✅ Verbunden – warte auf Koralle (Host)...');
+}
+function updateP2pGameStatus(){
+  const row = $('#p2pGameStatus');
+  if(state.mode!=='p2p'){ row.style.display='none'; return; }
+  row.style.display='flex';
+  const dot = $('#p2pGameStatusDot');
+  const text = $('#p2pGameStatusText');
+  if(!state.p2pConnected){
+    dot.className = 'p2p-status-dot err';
+    text.textContent = '🔌 Getrennt';
+    return;
+  }
+  dot.className = 'p2p-status-dot ' + (state.p2pMyMark==='X' ? 'host':'guest');
+  text.textContent = state.p2pMyMark==='X'
+    ? '🌐 Online verbunden als Host (Koralle)'
+    : '🌐 Online verbunden als Gast (Türkis)';
+}
+function p2pSetOverlayStatus(kind, text, hint){
+  $('#p2pStatusDot').className = 'p2p-status-dot ' + kind;
+  $('#p2pStatusText').textContent = text;
+  if(hint!==undefined) $('#p2pStatusHint').textContent = hint;
+}
+function p2pHandleStateChange(s){
+  switch(s){
+    case 'idle':
+      p2pSetOverlayStatus('ready', 'Bereit', 'Wähle deine Rolle, um den Verbindungsaufbau zu starten.');
+      state.p2pConnected=false;
+      break;
+    case 'creating_offer': case 'joining': case 'connecting':
+      p2pSetOverlayStatus('progress', 'Verbinde...');
+      break;
+    case 'offer_ready':
+      p2pSetOverlayStatus('progress', 'Code bereit', 'Einladungscode kopieren und an den Mitspieler senden.');
+      break;
+    case 'answer_ready':
+      p2pSetOverlayStatus('progress', 'Antwort bereit', 'Antwortcode kopieren und an den Host senden.');
+      break;
+    case 'connected_host':
+      state.p2pRole='host'; state.p2pMyMark=p2pMarkForRole('host'); state.p2pConnected=true;
+      p2pSetOverlayStatus('host', 'Verbunden als Host (Koralle)');
+      p2pBeginMatchUI();
+      break;
+    case 'connected_guest':
+      state.p2pRole='guest'; state.p2pMyMark=p2pMarkForRole('guest'); state.p2pConnected=true;
+      p2pSetOverlayStatus('guest', 'Verbunden als Gast (Türkis)');
+      p2pBeginMatchUI();
+      break;
+    case 'disconnected':
+      state.p2pConnected=false;
+      p2pSetOverlayStatus('err', 'Getrennt', 'Keine Verbindung möglich? Prüfe Firewall/NAT oder ein anderes Netzwerk.');
+      if(state.mode==='p2p'){
+        kieselSay('#kieselText', 'Verbindung getrennt. Zurück ins Hauptmenü, um erneut zu starten.', 'oops');
+        p2pSetActionStatus('🔌 Kanal getrennt.');
+        updateP2pGameStatus();
+      }
+      break;
+    default:
+      p2pSetOverlayStatus('progress', s);
+  }
+}
+window.WoopP2PCopyPaste.onStateChange(p2pHandleStateChange);
+window.WoopP2PCopyPaste.onMove(function(data){
+  if(!data || typeof data !== 'object') return;
+  if(data.kind === 'drop'){ p2pHandleIncomingDrop(data); }
+  else if(data.kind === 'rematch'){ p2pHandleIncomingRematch(); }
+  else if(data.kind === 'sync_request'){ p2pHandleSyncRequest(); }
+  else if(data.kind === 'sync_state'){ p2pHandleSyncState(data); }
+  else if(data.kind === 'hover'){ p2pHandleIncomingHover(data); }
+});
+function p2pOpponentMark(){ return state.p2pMyMark==='X' ? 'O' : 'X'; }
+function p2pMarkForRole(role){ return role==='host' ? 'X' : 'O'; }
+// Reine Validierungsfunktion (keine Mutation) für eingehende Zug-Nachrichten –
+// so im Selbsttest ohne Live-Zustand/Netzwerk prüfbar.
+function validateP2pDropMessage(data, board, currentMark, opponentMark, expectedTurn){
+  if(!data || typeof data !== 'object') return false;
+  if(typeof data.col !== 'number' || data.col<0 || data.col>=COLS) return false;
+  if(typeof data.turn !== 'number' || data.turn !== expectedTurn) return false;
+  if(currentMark !== opponentMark) return false; // nur der Gegner darf gerade diesen Zug gesendet haben
+  if(!board[data.col] || board[data.col].length>=ROWS) return false; // Spalte voll/ungueltig
+  return true;
+}
+function p2pHandleIncomingDrop(data){
+  if(state.mode!=='p2p') return;
+  if(!validateP2pDropMessage(data, state.board, state.current, p2pOpponentMark(), state.p2pTurnCounter)){
+    // Bugfix v0.1.3: statt die Nachricht still zu verwerfen (=> dauerhafte
+    // Desync + "stilles Nichts" beim nächsten Klick), Problem klar loggen/
+    // anzeigen und einen Sync-Abgleich anstoßen.
+    const reason = (typeof data.turn==='number' && data.turn!==state.p2pTurnCounter)
+      ? 'Zugnummer '+data.turn+' erwartet '+state.p2pTurnCounter
+      : 'ungültige Zug-Nachricht';
+    p2pRequestSync(reason);
+    return;
+  }
+  const mark = state.current;
+  if(!placeMove(data.col, mark)) return;
+  state.p2pTurnCounter++;
+  state.lastPlaced = { col:data.col, row: state.board[data.col].length-1 };
+  SFX.drop();
+  p2pSetActionStatus('↙️ Mitspieler hat Spalte '+p2pColLabel(data.col)+' gewählt. Du bist dran!');
+  const win = findWinningLine(state.board);
+  renderGame();
+  if(win){ return endMatch(win.player); }
+  if(isBoardFull(state.board)){ return endMatch(null); }
+  state.current = state.current==='X' ? 'O':'X';
+  updateTurnPill();
+}
+function p2pHandleIncomingRematch(){
+  if(state.mode!=='p2p') return;
+  $('#resultOverlay').classList.remove('active');
+  p2pResetBoardForNewMatch();
+  showScreen('game'); renderGame(); updateP2pGameStatus();
+  kieselSay('#kieselText', 'Der Mitspieler hat eine neue Partie gestartet!', 'greet');
+  p2pSetActionStatus('🔄 Neue Partie gestartet.');
+}
+function p2pSendRematch(){
+  try{ window.WoopP2PCopyPaste.sendMove({ kind:'rematch' }); }
+  catch(e){ p2pSetActionStatus('🔌 Kanal getrennt – „Nochmal spielen" konnte nicht gesendet werden.'); }
+  $('#resultOverlay').classList.remove('active');
+  p2pResetBoardForNewMatch();
+  showScreen('game'); renderGame(); updateP2pGameStatus();
+  p2pSetActionStatus('🔄 Neue Partie gestartet.');
+}
+function p2pLeaveToMenu(){
+  try{ window.WoopP2PCopyPaste.disconnect(); }catch(e){}
+  state.p2pConnected=false; state.p2pRole=null; state.p2pMyMark=null;
+  $('#p2pOverlay').classList.remove('active');
+  resetP2pOverlayUI();
+  p2pSetActionStatus('');
+  showScreen('menu');
+}
+function resetP2pOverlayUI(){
+  $('#p2pRoleChoice').style.display='flex';
+  $('#p2pHostFlow').style.display='none';
+  $('#p2pGuestFlow').style.display='none';
+  $('#p2pOfferCode').value=''; $('#p2pAnswerInput').value='';
+  $('#p2pOfferInput').value=''; $('#p2pGuestAnswerCode').value='';
+  $('#p2pHostCopyFeedback').style.display='none';
+  $('#p2pGuestCopyFeedback').style.display='none';
+}
+function p2pCopyToClipboard(text, feedbackEl){
+  const show = function(){
+    feedbackEl.style.display='inline';
+    setTimeout(()=>{ feedbackEl.style.display='none'; }, 2000);
+  };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(show).catch(()=>{ p2pFallbackCopy(text); show(); });
+  } else { p2pFallbackCopy(text); show(); }
+}
+function p2pFallbackCopy(text){
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); }catch(e){}
+  document.body.removeChild(ta);
+}
+
+/* ------------------------- P2P-Status-Feedback (Bugfix v0.1.3) ------------------------- */
+// Eigene, von der dauerhaften Verbindungsanzeige (updateP2pGameStatus) getrennte
+// Zeile für die unmittelbare Rückmeldung zu JEDEM Klick/Ereignis – behebt das
+// gemeldete "stille Nichts" beim Klicken.
+function p2pSetActionStatus(text){
+  const el = $('#p2pActionStatus');
+  if(el) el.textContent = text;
+}
+function p2pColLabel(col){ return (col+1); }
+
+// Separater P2P-Klickpfad (Bugfix v0.1.3): jede Blockade meldet sich explizit
+// im Status, und ein fehlgeschlagener Versand nimmt den lokalen Zug zurück,
+// statt die Bretter stillschweigend auseinanderlaufen zu lassen.
+function onBoardColClickP2P(col){
+  if(state.locked){ p2pSetActionStatus('🏁 Partie beendet – „Nochmal spielen" wählen.'); return; }
+  if(!state.p2pConnected){ p2pSetActionStatus('🔌 Kanal getrennt – kein Zug möglich.'); return; }
+  if(!window.WoopP2PCopyPaste.isChannelOpen()){ p2pSetActionStatus('⏳ Kanal noch nicht bereit – bitte kurz warten...'); return; }
+  if(state.current !== state.p2pMyMark){ p2pSetActionStatus('⏳ Warte auf Mitspieler...'); return; }
+  if(!state.board[col] || state.board[col].length>=ROWS){ p2pSetActionStatus('Spalte '+p2pColLabel(col)+' ist voll.'); return; }
+
+  p2pSetActionStatus('Spalte '+p2pColLabel(col)+' gewählt...');
+
+  // Rollback-Schnappschuss: falls der Versand scheitert, darf der lokale
+  // Zustand NICHT vom Zustand des Mitspielers abweichen (Kern des Bugs).
+  const boardSnapshot = cloneBoard(state.board);
+  const currentSnapshot = state.current;
+  const turnSnapshot = state.p2pTurnCounter;
+  const historySnapshotLen = state.moveHistory.length;
+
+  const mark = state.current;
+  const turnToSend = state.p2pTurnCounter;
+  if(!placeMove(col, mark)) return;
+
+  try{
+    window.WoopP2PCopyPaste.sendMove({ kind:'drop', col:col, turn:turnToSend });
+  }catch(e){
+    // Rollback: Mitspieler hat den Zug nie erhalten -> lokal zurücknehmen,
+    // statt mit abweichendem Brettzustand weiterzuspielen.
+    state.board = boardSnapshot;
+    state.current = currentSnapshot;
+    state.p2pTurnCounter = turnSnapshot;
+    state.moveHistory.length = historySnapshotLen;
+    renderGame();
+    p2pSetActionStatus('⚠️ Zug konnte nicht gesendet werden (Kanal getrennt?) – Zug zurückgenommen.');
+    void (0, '[4-in-a-Row Duel P2P] sendMove fehlgeschlagen, Zug zurückgenommen:', e);
+    return;
+  }
+
+  state.p2pTurnCounter++;
+  state.lastPlaced = { col, row: state.board[col].length-1 };
+  SFX.drop();
+  p2pSetActionStatus('✅ Zug gesendet – Warte auf Mitspieler...');
+  const win = findWinningLine(state.board);
+  renderGame();
+  if(win){ return endMatch(win.player); }
+  if(isBoardFull(state.board)){ return endMatch(null); }
+  state.current = state.current==='X' ? 'O':'X';
+  updateTurnPill();
+}
+
+// --- Sync-Abgleich (Bugfix v0.1.3) ---------------------------------------
+// Wird ausgelöst, wenn eine eingehende Zug-Nachricht nicht zum erwarteten
+// lokalen Zustand passt (z.B. durch eine zuvor verlorene Nachricht). Statt
+// die Nachricht still zu verwerfen und die Bretter dauerhaft auseinanderlaufen
+// zu lassen, wird der Zustand explizit zwischen Host und Gast abgeglichen.
+function p2pRequestSync(reason){
+  p2pSetActionStatus('⚠️ Sync-Problem erkannt ('+reason+') – gleiche Zustand ab...');
+  void (0, '[4-in-a-Row Duel P2P] Sync angefordert:', reason, {
+    board: state.board, current: state.current, turn: state.p2pTurnCounter
+  });
+  try{ window.WoopP2PCopyPaste.sendMove({ kind:'sync_request' }); }
+  catch(e){ p2pSetActionStatus('🔌 Kanal getrennt – Sync nicht möglich.'); }
+}
+function p2pHandleSyncRequest(){
+  // v0.1.4 Host-Sync-Autorität: NUR der Host antwortet auf sync_request mit
+  // sync_state. Der Gast sendet bei Abweichung ausschließlich sync_request
+  // (siehe p2pRequestSync) und übernimmt den sync_state des Hosts – so kann
+  // es bei gleichzeitigem Sync-Versuch beider Seiten kein gegenseitiges
+  // Überschreiben mehr geben.
+  if(state.p2pRole !== 'host') return;
+  try{
+    window.WoopP2PCopyPaste.sendMove({
+      kind:'sync_state', board: state.board, current: state.current, turn: state.p2pTurnCounter
+    });
+    p2pSetActionStatus('🔄 Zustand an Mitspieler gesendet.');
+  }catch(e){ /* Kanal evtl. bereits getrennt */ }
+}
+
+// v0.1.4: rein kosmetische Spalten-Hover-Anzeige des Mitspielers – mutiert
+// weder Board noch Zugnummer/aktuellen Spieler.
+function p2pHandleIncomingHover(data){
+  if(state.mode!=='p2p') return;
+  const cache = boardElCache.get($('#board'));
+  if(!cache) return;
+  cache.colHits.forEach(h=>h.classList.remove('col-hover-remote'));
+  if(typeof data.col === 'number' && data.col>=0 && data.col<COLS){
+    cache.colHits[data.col].classList.add('col-hover-remote');
+  }
+}
+function p2pHandleSyncState(data){
+  if(state.mode!=='p2p') return;
+  if(!Array.isArray(data.board) || typeof data.current !== 'string' || typeof data.turn !== 'number') return;
+  state.board = data.board.map(col => Array.isArray(col) ? col.slice() : []);
+  state.current = data.current;
+  state.p2pTurnCounter = data.turn;
+  state.lastPlaced = null;
+  renderGame();
+  updateTurnPill();
+  p2pSetActionStatus('✅ Zustand synchronisiert.');
+}
+function p2pManualSync(){
+  if(state.mode!=='p2p' || !state.p2pConnected) return;
+  p2pRequestSync('manuell angefordert');
+}
+
+function onBoardColClick(col){
+  // --- P2P-Online-Duell: eigener, strikt separater Zweig mit Status-Feedback
+  // und Rollback bei Versandfehlern (Bugfix v0.1.3, siehe unten). Nie wieder
+  // "stilles Nichts": jeder frühe Ausstieg meldet sich im Status-Streifen.
+  if(state.mode==='p2p'){ return onBoardColClickP2P(col); }
+
+  // v0.1.7 #013: Bugfix "Tipp während Kapitän Kiesels KI-Denkpause wirkt wie
+  // ein Hänger" (Singleplayer/Lokal). Vorher wurde ein Tipp hier komplett
+  // lautlos verworfen – spürbar war nur das optisch unveränderte Brett. Jetzt
+  // gibt es sofort eine leise, neutrale Rückmeldung ("Moment noch"), damit der
+  // Spieler merkt: der Tipp kam an, es ist nur kurz nicht sein Zug – statt
+  // den Eindruck zu bekommen, das Spiel reagiert nicht mehr.
+  if(state.locked){ SFX.locked(); return; }
+  if(state.mode==='ai' && state.current!==state.humMark){ SFX.locked(); return; }
+
+  // Klick auf ein Spaltenfeld bricht eine offene "Zurücknehmen?"-Rückfrage
+  // zwanglos ab (keine erzwungene Entscheidung) – das Spiel läuft normal weiter.
+  if(state.undoPending){ state.undoPending = false; }
+
+  // Kindermodus: 2-Tap-Spaltenvorschau gegen Fehltipps (1. Tap = Ghost-Stein zeigen, 2. Tap = einwerfen).
+  if(KID_MODE_AVAILABLE && state.kidMode){
+    if(state.kidGhostCol !== col){
+      state.kidGhostCol = col;
+      state.kidDangerCols = null; // Radar-Hinweis beim Umplanen zurücksetzen
+      renderGame();
+      return;
+    }
+    state.kidGhostCol = null;
+  }
+
+  const mark = state.current;
+  if(KID_MODE_AVAILABLE && state.kidMode){
+    state.kidUndoSnapshot = snapshotGame(state); // "1 Zug zurück" merkt sich den Stand vor diesem Zug
+  } else {
+    pushUndoSnapshot(); // allgemeines "Zurücknehmen" merkt sich den Stand vor diesem Zug
+  }
+  if(!placeMove(col, mark)) return;
+  state.lastPlaced = { col, row: state.board[col].length-1 };
+  SFX.drop();
+  const win = findWinningLine(state.board);
+  renderGame();
+  if(win){ return endMatch(win.player); }
+  if(isBoardFull(state.board)){ return endMatch(null); }
+  state.current = state.current==='X' ? 'O':'X';
+  updateTurnPill();
+  if(state.mode==='ai' && state.current===state.aiMark){
+    state.locked = true;
+    setTimeout(()=>{
+      const skillForAi = (KID_MODE_AVAILABLE && state.kidMode) ? 0 : store.skillLevel;
+      const c = aiChooseMove(state.board, skillForAi, state.aiMark, state.humMark);
+      pushUndoSnapshot(); // Schnappschuss vor der KI-Antwort, damit "Zurücknehmen" die volle Runde (Zug+Antwort) aufhebt
+      placeMove(c, state.aiMark);
+      state.lastPlaced = { col:c, row: state.board[c].length-1 };
+      state.kidDangerCols = null;
+      SFX.drop();
+      const w2 = findWinningLine(state.board);
+      renderGame();
+      state.locked=false;
+      if(w2){ return endMatch(w2.player); }
+      if(isBoardFull(state.board)){ return endMatch(null); }
+      state.current = state.humMark;
+      updateTurnPill();
+      if(Math.random()<0.3) showKieselLine();
+    }, 420);
+  } else if(Math.random()<0.25){
+    showKieselLine();
+  }
+}
+function placeMove(col, mark){
+  if(state.board[col].length>=ROWS) return false;
+  const row = state.board[col].length;
+  state.board[col].push(mark);
+  state.moveHistory.push({ col, row, mark });
+  return true;
+}
+function showKieselLine(){ VoiceBank.speak(Math.random()<0.5 ? 'good' : 'great'); }
+
+/* --------------------------- KINDERMODUS-HELFER ---------------------------- */
+// Reine Hilfsfunktion (keine Board-Mutation): Vorschau-Position für den Ghost-Stein.
+function computeGhostPreview(board, col, mark){
+  if(col<0 || col>=COLS || !board[col] || board[col].length>=ROWS) return null;
+  return { col, row: board[col].length, mark };
+}
+// Schnappschuss für "1 Zug zurück" (Kindermodus) und das allgemeine
+// "Zurücknehmen" (vs. Kapitän Kiesel & Pass & Play, siehe weiter unten).
+function snapshotGame(s){
+  return { board: cloneBoard(s.board), moveHistory: s.moveHistory.slice(), current: s.current, lastPlaced: s.lastPlaced ? Object.assign({}, s.lastPlaced) : null };
+}
+function restoreGameSnapshot(target, snap){
+  target.board = cloneBoard(snap.board);
+  target.moveHistory = snap.moveHistory.slice();
+  target.current = snap.current;
+  target.lastPlaced = snap.lastPlaced ? Object.assign({}, snap.lastPlaced) : null;
+}
+
+/* --------------------- ALLGEMEINES FAIRES ZURÜCKNEHMEN ---------------------
+   Gilt für "Freies Spiel vs. Kapitän Kiesel" und "Pass & Play" (nicht P2P-
+   Online, nicht Kindermodus – dort gibt es die eigene, unkomplizierte
+   1-Zug-zurück-Taste ohne Rückfrage). Klarer, direkter Ablauf: Taste drücken,
+   dann per Rückfrage mit "Nein, passt!" zwanglos abbrechen ODER einfach auf
+   ein Spaltenfeld klicken und normal weiterspielen (bricht die Rückfrage
+   automatisch ab, ohne den Spielfluss zu blockieren). */
+function undoAvailableForMode(){
+  return (state.mode==='ai' || state.mode==='2p') && !(KID_MODE_AVAILABLE && state.kidMode) && state.screen==='game';
+}
+function canUndo(){
+  return undoAvailableForMode() && !state.locked && state.undoStack.length>0;
+}
+function pushUndoSnapshot(){
+  if(!undoAvailableForMode()) return;
+  state.undoStack.push(snapshotGame(state));
+  if(state.undoStack.length>20) state.undoStack.shift();
+}
+function clearUndoStack(){ state.undoStack=[]; state.undoPending=false; }
+function requestUndo(){
+  if(!canUndo()) return;
+  state.undoPending = true;
+  renderGame();
+}
+function cancelUndo(){
+  if(!state.undoPending) return;
+  state.undoPending = false;
+  renderGame();
+}
+function confirmUndo(){
+  if(!canUndo()) return;
+  // Im Modus "vs. Kapitän Kiesel" macht ein Schnappschuss-Paar (eigener Zug +
+  // KI-Antwort) eine volle Runde aus – zurück auf den Stand VOR dem eigenen
+  // letzten Zug. Bei Pass & Play reicht ein einzelner Schnappschuss (ein Zug
+  // pro Klick).
+  let snap = state.undoStack.pop();
+  if(state.mode==='ai' && state.undoStack.length>0) snap = state.undoStack.pop();
+  restoreGameSnapshot(state, snap);
+  state.undoPending = false;
+  state.locked = false;
+  SFX.click();
+  renderGame();
+  updateTurnPill();
+}
+
+function findTurningPoint(moveHistory, winner){
+  const board = emptyBoard();
+  const rows = [];
+  let forkIdx = -1;
+  for(let i=0;i<moveHistory.length;i++){
+    const mv = moveHistory[i];
+    board[mv.col].push(mv.mark);
+    rows[i] = board[mv.col].length-1;
+    if(forkIdx===-1 && mv.mark===winner){
+      if(countImmediateWins(board, winner).count>=2) forkIdx=i;
+    }
+  }
+  if(forkIdx!==-1) return { moveIndex:forkIdx, col:moveHistory[forkIdx].col, row:rows[forkIdx], type:'fork' };
+  for(let i=moveHistory.length-2;i>=0;i--){
+    if(moveHistory[i].mark===winner) return { moveIndex:i, col:moveHistory[i].col, row:rows[i], type:'setup' };
+  }
+  return null;
+}
+
+function endMatch(winnerMark){
+  state.locked = true;
+  syncBoardLockVisual();
+  let title, comment, recap=null;
+  if(winnerMark===null){
+    title = '🤝 Unentschieden!'; comment = VoiceBank.speak('draw').text; SFX.draw();
+  } else {
+    const winnerLabel = winnerMark==='X' ? 'Koralle' : 'Türkis';
+    if(state.mode==='ai'){
+      if(winnerMark===state.humMark){ title='🏆 Du gewinnst!'; comment=VoiceBank.speak('win').text; SFX.win(); }
+      else { title='⚓ Kapitän Kiesel gewinnt!'; comment=VoiceBank.speak('lose').text; SFX.lose(); }
+    } else if(state.mode==='p2p'){
+      if(winnerMark===state.p2pMyMark){ title='🏆 Du gewinnst!'; comment=VoiceBank.speak('win').text; SFX.win(); }
+      else { title=`⚓ ${winnerLabel} gewinnt!`; comment=VoiceBank.speak('lose').text; SFX.lose(); }
+    } else {
+      title = `🏆 ${winnerLabel} gewinnt!`; comment = VoiceBank.speak('win').text; SFX.win();
+    }
+    recap = findTurningPoint(state.moveHistory, winnerMark);
+    if(recap){
+      comment += recap.type==='fork'
+        ? ' ⭐ Wendepunkt: Hier entstand die Doppel-Falle!'
+        : ' ⭐ Entscheidender Zug: Dieser Stein hat alles vorbereitet!';
+    }
+  }
+  renderBoardInto($('#board'), state.board, {
+    winCells: winnerMark ? (findWinningLine(state.board)||{}).cells : null,
+    recap: recap
+  });
+  $('#resultTitle').textContent = title;
+  $('#resultComment').textContent = comment;
+  $('#btnResultRematch').style.display = (state.mode==='p2p') ? 'block' : 'none';
+  $('#resultOverlay').classList.add('active');
+}
+
+/* --------------------------------- CHAOS UI -------------------------------- */
+function onChaosShift(){
+  const res = tryChaosShift(state.chaosThisMatch, state.chaosShiftUsed, state.board);
+  if(!res.ok) return;
+  state.board = res.board; state.chaosShiftUsed = true;
+  SFX.chaos();
+  const win = findWinningLine(state.board);
+  renderGame();
+  if(win) endMatch(win.player);
+  else if(isBoardFull(state.board)) endMatch(null);
+}
+function onChaosSwapClickCell(col, row){
+  if(!state.chaosThisMatch || state.chaosSwapUsed) return;
+  if(!state.board[col][row]) return;
+  if(!state.chaosSwapArmed){
+    state.chaosSwapArmed = true; state.chaosSwapFirstPick = {col,row};
+    return;
+  }
+  const first = state.chaosSwapFirstPick;
+  const res = tryChaosSwap(state.chaosThisMatch, state.chaosSwapUsed, state.board, first.col, first.row, col, row);
+  state.chaosSwapArmed=false; state.chaosSwapFirstPick=null;
+  if(!res.ok) return;
+  state.board = res.board; state.chaosSwapUsed = true;
+  SFX.chaos();
+  const win = findWinningLine(state.board);
+  renderGame();
+  if(win) endMatch(win.player);
+}
+
+/* -------------------------------- PUZZLE FLOW ------------------------------ */
+function onPuzzleColClick(col){
+  const p = PUZZLES[state.puzzleIndex];
+  if(col === p.solutionCol){
+    store.solvedPuzzles = Array.from(new Set([...store.solvedPuzzles, p.id]));
+    saveStore();
+    SFX.puzzleWin();
+    VoiceBank.speak(Math.random()<0.5 ? 'great' : 'good', '#puzzleBubbleText');
+    renderPuzzle();
+  } else {
+    SFX.wrong();
+    VoiceBank.speak('oops', '#puzzleBubbleText');
+  }
+}
+
+/* v0.1.7 #011: benannte Navigations-/Aktionsfunktionen – vormals an jetzt
+   entfernte, doppelte Zurück-/Neu-Knöpfe über dem Brett delegiert, werden
+   jetzt direkt von der Topbar (← Menü / ↻ Neu) aufgerufen. */
+function backFromGame(){
+  if(state.mode==='p2p'){ try{ window.WoopP2PCopyPaste.disconnect(); }catch(e){} state.p2pConnected=false; state.p2pRole=null; state.p2pMyMark=null; p2pSetActionStatus(''); }
+  showScreen('menu');
+}
+function backFromPuzzle(){ showScreen('menu'); }
+function restartMatch(){
+  if(state.mode==='p2p'){ p2pSendRematch(); }
+  else { state.mode==='ai' ? startFreePlay() : startLocal2p(); }
+}
+function retryPuzzle(){ state.puzzleShowHint=false; renderPuzzle(); }
+
+/* --------------------------------- EVENTS ---------------------------------- */
+function wireEvents(){
+  $('#btnFreePlay').addEventListener('click', ()=>{ SFX.click(); startFreePlay(); });
+  $('#btnLocal2p').addEventListener('click', ()=>{ SFX.click(); startLocal2p(); });
+  $('#btnP2pOpen').addEventListener('click', ()=>{ SFX.click(); resetP2pOverlayUI(); p2pSetOverlayStatus('ready','Bereit','Wähle deine Rolle, um den Verbindungsaufbau zu starten.'); $('#p2pOverlay').classList.add('active'); });
+  $('#btnPuzzles').addEventListener('click', ()=>{ SFX.click(); startPuzzles(); });
+  $('#btnResultRematch').addEventListener('click', ()=>{ p2pSendRematch(); });
+
+  // --- Standardisierte Topbar (← Menü, ❓ Regeln, 💡 Tipp, 🔊 Ton, ↻ Neu, ⚙ Einstellungen) ---
+  // v0.1.7 #011: Topbar-Zurück/-Neu sind jetzt die EINZIGEN Navigations-
+  // knöpfe fürs Spiel-/Puzzle-Screen (keine doppelten Buttons mehr über dem
+  // Brett) – die Funktionen leben als benannte Funktionen statt an entfernte
+  // Buttons delegiert zu werden.
+  $('#btnTopbarBack').addEventListener('click', ()=>{
+    if(state.screen==='game'){ backFromGame(); }
+    else if(state.screen==='puzzle'){ backFromPuzzle(); }
+  });
+  $('#btnTopbarRestart').addEventListener('click', ()=>{
+    SFX.click();
+    if(state.screen==='game'){ restartMatch(); }
+    else if(state.screen==='puzzle'){ retryPuzzle(); }
+  });
+  $('#btnTopbarSound').addEventListener('click', ()=>{ store.muted=!store.muted; saveStore(); updateSoundToggle(); });
+  $('#btnTopbarTip').addEventListener('click', ()=>{
+    if(state.screen==='puzzle'){ $('#btnPuzzleHint').click(); return; }
+    if(state.screen==='game'){
+      visualTipFlash('#board');
+      kieselSay('#kieselText', 'Kleiner Tipp: Achte auf offene Dreier-Reihen – bei dir und beim Gegner!', 'hint');
+    }
+  });
+  $('#btnTopbarRules').addEventListener('click', ()=>{ $('#rulesOverlay').classList.add('active'); });
+  $('#btnCloseRules').addEventListener('click', ()=>{ $('#rulesOverlay').classList.remove('active'); });
+  $('#btnRulesShowTip').addEventListener('click', ()=>{
+    const container = state.screen==='puzzle' ? '#puzzleBoard' : '#board';
+    visualTipFlash(container);
+    $('#rulesOverlay').classList.remove('active');
+    const bubbleSel = state.screen==='puzzle' ? '#puzzleBubbleText' : '#kieselText';
+    kieselSay(bubbleSel, 'Schau genau auf die mittlere Spalte – von dort aus hast du die meisten Gewinn-Linien!', 'hint');
+  });
+
+  // --- P2P-Overlay-Verdrahtung ---
+  $('#btnP2pRoleHost').addEventListener('click', ()=>{
+    $('#p2pRoleChoice').style.display='none';
+    $('#p2pHostFlow').style.display='block';
+  });
+  $('#btnP2pRoleGuest').addEventListener('click', ()=>{
+    $('#p2pRoleChoice').style.display='none';
+    $('#p2pGuestFlow').style.display='block';
+  });
+  $('#btnP2pCreateOffer').addEventListener('click', async function(){
+    this.disabled = true;
+    try{
+      const code = await window.WoopP2PCopyPaste.createHostOffer();
+      $('#p2pOfferCode').value = code;
+      p2pCopyToClipboard(code, $('#p2pHostCopyFeedback'));
+    }catch(e){ p2pSetOverlayStatus('err', 'Fehler beim Erstellen', e.message || String(e)); }
+    finally{ this.disabled = false; }
+  });
+  $('#btnP2pConfirmAnswer').addEventListener('click', async function(){
+    const answerCode = $('#p2pAnswerInput').value;
+    this.disabled = true;
+    try{ await window.WoopP2PCopyPaste.completeHostHandshake(answerCode); }
+    catch(e){ p2pSetOverlayStatus('err', 'Ungültiger Antwortcode', e.message || String(e)); }
+    finally{ this.disabled = false; }
+  });
+  $('#btnP2pCreateAnswer').addEventListener('click', async function(){
+    const offerCode = $('#p2pOfferInput').value;
+    this.disabled = true;
+    try{
+      const answer = await window.WoopP2PCopyPaste.joinWithOffer(offerCode);
+      $('#p2pGuestAnswerCode').value = answer;
+      p2pCopyToClipboard(answer, $('#p2pGuestCopyFeedback'));
+    }catch(e){ p2pSetOverlayStatus('err', 'Ungültiger Host-Code', e.message || String(e)); }
+    finally{ this.disabled = false; }
+  });
+  $('#btnP2pClose').addEventListener('click', ()=>{ p2pLeaveToMenu(); });
+  $('#btnP2pManualSync').addEventListener('click', ()=>{ p2pManualSync(); });
+  $('#btnPuzzlePrev').addEventListener('click', ()=>{ state.puzzleIndex=(state.puzzleIndex-1+PUZZLES.length)%PUZZLES.length; state.puzzleShowHint=false; renderPuzzle(); });
+  $('#btnPuzzleNext').addEventListener('click', ()=>{ state.puzzleIndex=(state.puzzleIndex+1)%PUZZLES.length; state.puzzleShowHint=false; renderPuzzle(); });
+  $('#btnPuzzleHint').addEventListener('click', ()=>{ state.puzzleShowHint=true; renderPuzzle(); VoiceBank.speak('hint', '#puzzleBubbleText'); });
+
+  $('#btnChaosShift').addEventListener('click', onChaosShift);
+  $('#btnChaosSwap').addEventListener('click', ()=>{
+    if(state.chaosSwapUsed) return;
+    state.chaosSwapArmed = !state.chaosSwapArmed;
+    state.chaosSwapFirstPick = null;
+    kieselSay('#kieselText', state.chaosSwapArmed ? 'Wähle deinen Stein, dann den Nachbar-Stein zum Tauschen!' : 'Stein-Tausch abgebrochen.', 'hint');
+    renderGame();
+  });
+
+  $('#btnDangerRadar').addEventListener('click', ()=>{
+    if(!(KID_MODE_AVAILABLE && state.kidMode) || state.locked) return;
+    if(state.mode==='ai' && state.current!==state.humMark) return;
+    if(state.kidDangerCols){ state.kidDangerCols = null; renderGame(); return; }
+    const opp = state.mode==='ai' ? state.aiMark : (state.current==='X' ? 'O' : 'X');
+    const threat = countImmediateWins(state.board, opp);
+    state.kidDangerCols = threat.cols.length ? threat.cols : null;
+    renderGame();
+  });
+  $('#btnUndoKid').addEventListener('click', ()=>{
+    if(!(KID_MODE_AVAILABLE && state.kidMode) || !state.kidUndoSnapshot || state.locked) return;
+    restoreGameSnapshot(state, state.kidUndoSnapshot);
+    state.kidUndoSnapshot=null; state.kidGhostCol=null; state.kidDangerCols=null; state.lastPlaced=null;
+    renderGame();
+  });
+
+  // v0.1.7: allgemeines faires Zurücknehmen (vs. Kapitän Kiesel & Pass & Play)
+  $('#btnUndoMove').addEventListener('click', requestUndo);
+  $('#btnUndoConfirmYes').addEventListener('click', confirmUndo);
+  $('#btnUndoConfirmNo').addEventListener('click', cancelUndo);
+
+  $('#btnSettings').addEventListener('click', openSettings);
+  $('#btnCloseSettings').addEventListener('click', ()=> $('#settingsOverlay').classList.remove('active'));
+  $('#toggleSound').addEventListener('click', ()=>{
+    store.muted = !store.muted; saveStore(); updateSoundToggle();
+  });
+  // v0.1.7: echter Lautstärkeregler – "input" aktualisiert nur die Anzeige
+  // (kein Ton bei jedem Zwischenwert = kein ungewolltes Weiterklimpern),
+  // ein kurzer Vorhör-Ton + das Speichern passiert erst beim Loslassen ("change").
+  $('#volumeSlider').addEventListener('input', ()=>{
+    store.volume = parseInt($('#volumeSlider').value,10);
+    $('#volumeValue').textContent = store.volume + '%';
+  });
+  $('#volumeSlider').addEventListener('change', ()=>{
+    saveStore();
+    if(!store.muted){ ensureAudio(); SFX.click(); }
+  });
+  // v0.1.7: Gegnerstärke-Regler (0-10), neutral beschriftet, sofort wirksam
+  $('#difficultySlider').addEventListener('input', ()=>{
+    store.skillLevel = parseInt($('#difficultySlider').value,10);
+    $('#difficultyValue').textContent = store.skillLevel;
+  });
+  $('#difficultySlider').addEventListener('change', ()=>{ saveStore(); });
+  $('#toggleReducedMotion').addEventListener('click', ()=>{
+    store.reducedMotion = !store.reducedMotion; saveStore(); updateReducedMotionToggle();
+  });
+  $('#toggleChaosGlobal').addEventListener('click', ()=>{
+    if(!CHAOS_MODE_AVAILABLE) return;
+    store.chaosGlobalPref = !store.chaosGlobalPref; saveStore(); updateChaosToggleUI();
+  });
+  $('#btnMuteInline').addEventListener('click', ()=>{ store.muted=!store.muted; saveStore(); updateSoundToggle(); });
+  $('#btnExport').addEventListener('click', exportData);
+  $('#fileImport').addEventListener('change', importData);
+  $('#btnResetProgress').addEventListener('click', ()=>{
+    if(confirm('Fortschritt wirklich zurücksetzen?')){ store = defaultStore(); saveStore(); updateSoundToggle(); updateChaosToggleUI(); updateDifficultyUI(); }
+  });
+  $('#btnResultClose').addEventListener('click', ()=>{ $('#resultOverlay').classList.remove('active'); });
+
+  // delegate board clicks (game screen) via column hit areas created in renderBoardInto
+  // v0.1.4: pointerdown statt click für sofortiges Reaktionsgefühl (mit Klick-Entprellung)
+  wireDelegatedPointerTrigger($('#board'), '.col-hit', onBoardColClick);
+  $('#board').addEventListener('click', (e)=>{
+    if(!state.chaosThisMatch) return;
+    const hole = e.target.closest('.cellhole');
+    if(!hole || !state.chaosSwapArmed) return;
+    const holes = Array.from($('#board').querySelectorAll('.cellhole'));
+    const idx = holes.indexOf(hole);
+    const visualRow = Math.floor(idx / COLS); const c = idx % COLS;
+    const r = ROWS-1-visualRow;
+    onChaosSwapClickCell(c, r);
+    renderGame();
+  });
+}
+
+function updateSoundToggle(){
+  const muteBtn = $('#toggleSound');
+  if(muteBtn) muteBtn.textContent = store.muted ? '🔇' : '🔊';
+  $('#btnMuteInline').textContent = store.muted ? '🔇' : '🔊';
+  const soundBtn = $('#btnTopbarSound');
+  if(soundBtn) soundBtn.textContent = store.muted ? '🔇' : '🔊';
+  updateVolumeUI();
+}
+function updateVolumeUI(){
+  const slider = $('#volumeSlider');
+  if(slider) slider.value = (typeof store.volume==='number' ? store.volume : 80);
+  const valEl = $('#volumeValue');
+  if(valEl) valEl.textContent = (typeof store.volume==='number' ? store.volume : 80) + '%';
+}
+function updateDifficultyUI(){
+  const slider = $('#difficultySlider');
+  if(slider) slider.value = store.skillLevel;
+  const valEl = $('#difficultyValue');
+  if(valEl) valEl.textContent = store.skillLevel;
+}
+function updateReducedMotionToggle(){
+  $('#toggleReducedMotion').classList.toggle('on', !!store.reducedMotion);
+  document.body.classList.toggle('reduced-motion', !!store.reducedMotion);
+}
+function updateKidModeToggleUI(){
+  if(!KID_MODE_AVAILABLE){
+    $('#kidModeCheckbox').closest('.chaos-toggle').style.display='none';
+  }
+}
+function updateChaosToggleUI(){
+  if(!CHAOS_MODE_AVAILABLE){
+    $('#chaosSettingsRow').style.display='none';
+    $('#chaosCheckbox').closest('.chaos-toggle').style.display='none';
+    return;
+  }
+  $('#toggleChaosGlobal').classList.toggle('on', !!store.chaosGlobalPref);
+  $('#chaosCheckbox').disabled = !store.chaosGlobalPref;
+}
+function openSettings(){
+  $('#settingsOverlay').classList.add('active');
+  updateSoundToggle(); updateChaosToggleUI(); updateReducedMotionToggle(); updateDifficultyUI();
+}
+function exportData(){
+  const blob = new Blob([JSON.stringify(store, null, 2)], { type:'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'wooptastic_4iar_spielstand.json';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+function importData(e){
+  const file = e.target.files && e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try{
+      const parsed = JSON.parse(reader.result);
+      store = Object.assign(defaultStore(), sanitizeImport(parsed));
+      saveStore(); updateSoundToggle(); updateChaosToggleUI(); updateDifficultyUI();
+      alert('Spielstand importiert!');
+    }catch(err){ alert('Import fehlgeschlagen: ungültige Datei.'); }
+  };
+  reader.readAsText(file);
+}
+
+/* --------------------------------- INIT ------------------------------------ */
+// v0.1.7 #010: Brett-Skelett (Spalten-Hitboxen + 42 Loch-Elemente + Hover-
+// Verdrahtung) nicht mehr erst beim ersten Partie-Start aufbauen, sondern
+// schon im Leerlauf nach dem Menü-Anzeigen – dann ist beim echten "Start"
+// (Freies Spiel/Pass & Play/Puzzle/P2P) nur noch Zustand+Render nötig.
+function prewarmBoardSkeletons(){
+  const board = $('#board'); if(board) ensureBoardSkeleton(board);
+  const puzzleBoard = $('#puzzleBoard'); if(puzzleBoard) ensureBoardSkeleton(puzzleBoard);
+}
+function scheduleIdle(fn){
+  if(window.requestIdleCallback){ requestIdleCallback(fn, { timeout: 500 }); }
+  else { setTimeout(fn, 0); }
+}
+
+function init(){
+  buildLogoBoard();
+  document.querySelectorAll('.kiesel-avatar').forEach(img=>{ img.src = KIESEL_AVATAR_DATAURI; });
+  wireEvents();
+  updateSoundToggle();
+  updateDifficultyUI();
+  syncTopbar();
+  updateChaosToggleUI();
+  updateReducedMotionToggle();
+  updateKidModeToggleUI();
+  if(!CHAOS_MODE_AVAILABLE){ $('.chaos-toggle').style.display='none'; }
+
+  // v0.1.7 #011: Sicherheitsnetz – Selbsttests dürfen die reale P2P-Status-
+  // zeile nie sichtbar hinterlassen (siehe Bugfix in p2pHostSyncAuthority);
+  // zur Sicherheit hier zusätzlich einmalig zurücksetzen, bevor der Spieler
+  // überhaupt ins Menü kommt.
+  p2pSetActionStatus('');
+  showScreen('menu');
+  wireEarlyAudioUnlock();
+  scheduleIdle(prewarmBoardSkeletons);
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+<footer style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">© Bernhard Stiegler / Wooptastic Entertainment</footer>
+</body>
+</html>

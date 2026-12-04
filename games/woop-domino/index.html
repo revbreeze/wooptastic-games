@@ -1,0 +1,2424 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="author" content="Bernhard Stiegler / Wooptastic Entertainment">
+<meta name="version" content="0.1.6">
+<!-- Bernhard Stiegler / Wooptastic Entertainment -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>WOOP-DOMINO · Bernhard Stiegler / Wooptastic Entertainment</title>
+<style>
+  :root{
+    --ink:#23272E;
+    --bg-deep:#1b1e23;
+    --ink2:#2E3440;
+    --panel-light:#3a4048;
+    --panel-border:#454d58;
+    --parchment:#F4E9D8;
+    --parchment2:#e8d9c0;
+    --wood-dark:#c49a6c;
+    --amber:#D98F3B; /* Wooptastic-1.00-Standardfarbe: Akzent für übergreifende UI-Chrome (Spielende-Dialog) */
+    --amber-strong:#b06f26;
+    --accent:#5AA9A3;
+    --accent-soft:rgba(90,169,163,0.35);
+    --accent-strong:#3f7d78;
+    --tile-face:#FFFDF8;
+    --tile-border:#23272E;
+    --text-light:#F4E9D8;
+    --text-muted:#b9ac95;
+    --danger:#c0392b;
+    --ok:#7a9a5b;
+    font-size:16px;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0;padding:0;width:100%;height:100%;
+    background:linear-gradient(180deg,#2a2f37 0%, var(--ink) 100%);
+    color:var(--text-light);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    overflow:hidden;
+    -webkit-user-select:none;user-select:none;
+    touch-action:none;
+  }
+  #app{
+    position:fixed;inset:0;
+    display:flex;flex-direction:column;
+    background:transparent;
+  }
+  /* ---------- Topbar ---------- */
+  #topbar{
+    flex:0 0 auto;
+    display:flex;align-items:center;justify-content:space-between;
+    background:linear-gradient(180deg,var(--ink2),var(--ink));
+    border-bottom:2px solid var(--bg-deep);
+    padding:8px 10px;
+    gap:8px;
+    min-height:52px;
+  }
+  #topbar .tb-group{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;flex:0 0 auto;}
+  #topbar .tb-center{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;overflow:hidden;}
+  #titleText{font-weight:700;font-size:1.02rem;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text-light);}
+  #statusBar{
+    width:100%; text-align:center; font-size:0.9rem; min-height:1.3em; padding:4px 10px;
+    color:var(--text-light); font-weight:bold; flex:0 0 auto;
+    background:linear-gradient(180deg,var(--ink2),var(--ink));
+    border-bottom:2px solid var(--bg-deep);
+  }
+  #statusText{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;display:inline-block;}
+  .tb-btn{
+    background:var(--panel-light); color:var(--text-light); border-radius:50%;
+    width:44px; height:44px; padding:0; display:flex; align-items:center; justify-content:center;
+    font-size:1rem; line-height:1; cursor:pointer; flex:none;
+    box-shadow:0 2px 0 var(--bg-deep); touch-action:manipulation;
+    border:none; transition:transform .08s ease;
+  }
+  @media (max-width:400px){
+    /* schmale Hochformat-Handys: Buttons behalten die 44px-Touch-Mindestgröße,
+       nur das Icon wird dezent kleiner, damit die Leiste ruhig bleibt */
+    .tb-btn{font-size:.9rem;}
+  }
+  .tb-btn:active{transform:translateY(2px); box-shadow:0 0 0 var(--bg-deep);}
+  .tb-btn.accent{background:var(--accent);color:#fff;box-shadow:0 2px 0 var(--accent-strong);}
+  .tb-btn .lbl{display:none;}
+  #statusText{max-width:none;}
+  /* Entschlackte Kopfzeile auf schmalen Hochformat-Handys: seltener genutzte
+     Knöpfe (Tipp, Ton) wandern in die Einstellungen statt die Leiste zu stauen */
+  @media (max-width:420px){
+    #topbar #btnTip, #topbar #btnSound{display:none;}
+  }
+
+  /* ---------- Screens ---------- */
+  #screens{flex:1 1 auto;position:relative;min-height:0;}
+  .screen{position:absolute;inset:0;display:none;flex-direction:column;}
+  .screen.active{display:flex;}
+
+  /* Menu */
+  #screenMenu{
+    align-items:center;justify-content:flex-start;
+    background:radial-gradient(ellipse at 50% 20%, #2c323b, var(--ink) 70%);
+    overflow-y:auto;padding:max(18px, 4vh) 14px 24px;
+  }
+  .menu-box{
+    max-width:480px;width:100%;text-align:center;
+    display:flex;flex-direction:column;
+  }
+  .menu-logo{
+    flex:0 0 auto;
+    width:min(190px,72vw);height:auto;aspect-ratio:180/112;margin:0 auto 10px;
+  }
+  .menu-title{font-size:1.6rem;font-weight:800;letter-spacing:.03em;margin:0 0 2px;}
+  .menu-sub{font-size:.85rem;opacity:.75;margin:0 0 18px;}
+  .mode-card{
+    display:flex;align-items:center;gap:12px;text-align:left;
+    background:var(--ink2);border:2px solid var(--panel-border);border-left:4px solid var(--accent);border-radius:16px;
+    padding:14px 16px;margin:0 0 12px;cursor:pointer;
+    box-shadow:0 3px 0 var(--bg-deep); touch-action:manipulation;
+  }
+  .mode-card:active{transform:translateY(2px);box-shadow:0 1px 0 var(--bg-deep);}
+  .mode-card .ic{font-size:1.6rem;flex:0 0 auto;width:40px;text-align:center;}
+  .mode-card .tx strong{display:block;font-size:1rem;}
+  .mode-card .tx span{display:block;font-size:.78rem;opacity:.75;margin-top:2px;}
+  .kid-toggle{
+    display:flex;align-items:center;justify-content:center;gap:10px;
+    margin:14px 0 4px;font-size:.9rem;
+  }
+  .switch{position:relative;width:46px;height:26px;display:inline-block;}
+  .switch input{opacity:0;width:0;height:0;}
+  .slider{position:absolute;inset:0;background:#454c56;border-radius:999px;transition:background .15s;}
+  .slider:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:transform .15s;}
+  input:checked + .slider{background:var(--accent);}
+  input:checked + .slider:before{transform:translateX(20px);}
+
+  /* Gegnerstaerke-Regler (neutral, 0-10) */
+  .ai-level-row{margin:10px 0 2px;text-align:left;}
+  .ai-level-row .ai-level-label{display:flex;align-items:center;justify-content:space-between;font-size:.85rem;margin-bottom:4px;}
+  .ai-level-row .ai-level-label span.val{font-weight:700;color:var(--accent);}
+  .ai-level-row input[type="range"]{width:100%;accent-color:var(--accent);touch-action:manipulation;}
+
+  /* Game screen */
+  #screenGame{background:linear-gradient(180deg,#2a2f37 0%, var(--ink) 100%);}
+  #gameCanvasWrap{position:relative;flex:1 1 auto;min-height:0;}
+  #gameCanvas{
+    position:absolute;top:10px;left:10px;display:block;touch-action:none;
+    border-radius:14px;border:3px solid var(--accent);
+    box-shadow:0 4px 18px rgba(0,0,0,0.45);
+  }
+  #passGate{
+    position:absolute;inset:0;background:rgba(35,39,46,.95);
+    display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+    color:var(--text-light);text-align:center;padding:20px;
+  }
+  #passGate.show{display:flex;}
+  #passGate strong{font-size:1.2rem;}
+  #passGate button{
+    background:var(--accent);color:#1d1409;border:none;border-radius:10px;
+    padding:12px 20px;font-size:1rem;font-weight:700;cursor:pointer;
+  }
+
+  /* Spielende-Dialog: mittig über dem Spielfeld, ruhig und eindeutig */
+  #endDialog{
+    position:absolute;inset:0;background:rgba(27,30,35,.92);
+    display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+    color:var(--text-light);text-align:center;padding:24px;z-index:45;
+  }
+  #endDialog.show{display:flex;}
+  #endDialog strong{font-size:1.3rem;max-width:88vw;}
+  #endDialogActions{display:flex;flex-direction:column;gap:10px;width:100%;max-width:280px;}
+  .end-btn{
+    border:none;border-radius:12px;padding:13px 20px;font-size:1rem;font-weight:700;
+    cursor:pointer;touch-action:manipulation;min-height:44px;
+    background:var(--panel-light);color:var(--text-light);box-shadow:0 2px 0 var(--bg-deep);
+  }
+  .end-btn:active{transform:translateY(2px);box-shadow:0 0 0 var(--bg-deep);}
+  .end-btn.accent{background:var(--amber);color:#2B2017;box-shadow:0 2px 0 var(--amber-strong);}
+
+  /* Faires Zurücknehmen: kurzes, nicht-erzwingendes Angebot nach dem eigenen Zug */
+  #takebackBar{
+    position:absolute;left:50%;top:10px;transform:translate(-50%,-14px);
+    display:flex;align-items:center;gap:8px;
+    background:var(--ink2);border:2px solid var(--accent);border-radius:999px;
+    padding:7px 10px 7px 14px;z-index:40;
+    opacity:0;pointer-events:none;transition:opacity .25s ease, transform .25s ease;
+    box-shadow:0 4px 14px rgba(0,0,0,.4); max-width:92vw;
+  }
+  #takebackBar.show{opacity:1;pointer-events:auto;transform:translate(-50%,0);}
+  #takebackBar span{font-size:.82rem;color:var(--text-light);white-space:nowrap;}
+  #takebackBar button{
+    border:none;border-radius:999px;cursor:pointer;touch-action:manipulation;
+    font-size:.8rem;font-weight:700;padding:7px 12px;
+  }
+  #takebackBar .tb-yes{background:var(--accent);color:#fff;}
+  #takebackBar .tb-no{background:transparent;color:var(--text-muted);padding:7px 8px;}
+
+  /* Modals */
+  .modal{
+    position:fixed;inset:0;background:rgba(10,12,15,.6);
+    display:flex;align-items:center;justify-content:center;z-index:50;padding:16px;
+  }
+  .modal[hidden]{display:none;}
+  .modal-box{
+    background:var(--parchment);color:#2B2017;
+    border-radius:18px;max-width:460px;width:100%;max-height:86vh;overflow-y:auto;
+    padding:20px;border:2px solid var(--wood-dark);
+    box-shadow:0 6px 24px rgba(0,0,0,0.5);
+  }
+  .modal-box h2{margin:0 0 10px;font-size:1.2rem;color:var(--accent-strong);}
+  .modal-box h3{margin:14px 0 6px;font-size:1rem;color:var(--accent-strong);}
+  .modal-box p, .modal-box li{font-size:.92rem;line-height:1.45;}
+  /* Bestätigen-Leiste bleibt beim Scrollen im Modal immer sichtbar am unteren
+     Rand "angedockt" (sticky) - man muss nie erst runterscrollen, um sie zu
+     finden. Bleedet über die modal-box-Seitenränder, damit sie als echte
+     Leiste wirkt statt als freischwebender Button. */
+  .modal-footer{
+    position:sticky; bottom:-20px; left:0; right:0;
+    margin:16px -20px -20px; padding:12px 20px 20px;
+    background:var(--parchment); border-top:1px solid var(--wood-dark);
+    display:flex; justify-content:center;
+  }
+  .modal-close{
+    display:block;background:var(--accent);color:#fff;
+    border:none;border-radius:10px;padding:10px 22px;font-weight:700;cursor:pointer;
+    box-shadow:0 2px 0 var(--accent-strong); touch-action:manipulation;
+    min-height:44px;
+  }
+  .modal-close:active{transform:translateY(2px);box-shadow:0 0 0 var(--accent-strong);}
+  .rule-step{display:flex;gap:10px;align-items:flex-start;margin:10px 0;}
+  .rule-step .num{
+    flex:0 0 auto;width:26px;height:26px;border-radius:50%;background:var(--accent-strong);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.85rem;
+  }
+  .settings-row{display:flex;align-items:center;justify-content:space-between;margin:10px 0;gap:10px;}
+  textarea.statebox{width:100%;min-height:70px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.72rem;border-radius:8px;border:1px solid var(--wood-dark);padding:6px;background:#fffaf1;color:#2B2017;}
+  .small-btn{
+    background:var(--panel-light);color:var(--text-light);border:none;border-radius:10px;
+    padding:9px 14px;font-size:.85rem;cursor:pointer;margin:4px 4px 4px 0;touch-action:manipulation;
+    box-shadow:0 2px 0 var(--bg-deep); transition:transform .08s ease;
+  }
+  .small-btn:active{transform:translateY(2px);box-shadow:0 0 0 var(--bg-deep);}
+  .tb-btn{touch-action:manipulation;}
+
+  /* Online screen */
+  #screenOnline{background:var(--parchment);color:#2B2017;padding:18px;overflow-y:auto;align-items:stretch;}
+  #screenOnline .inner{max-width:520px;margin:0 auto;width:100%;}
+  #screenOnline h2{color:var(--accent-strong);}
+  #screenOnline textarea{width:100%;min-height:80px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.72rem;border-radius:10px;border:2px solid var(--wood-dark);padding:8px 10px;margin:6px 0;background:#fffaf1;color:#2B2017;box-shadow:none;}
+  .online-card{background:var(--parchment2);border:2px solid var(--wood-dark);border-radius:14px;padding:14px;margin:0 0 14px;}
+  .p2p-note{font-size:.78rem;opacity:.7;}
+
+  /* P2P-Status (WoopP2PCopyPaste) — Palette wie WOOP-CHESS */
+  .p2p-status-pill{display:inline-flex;align-items:center;gap:8px;background:var(--parchment2);border-radius:999px;padding:7px 14px;font-size:.85rem;font-weight:700;margin:4px 0 2px;color:#2B2017;}
+  .p2p-status-dot{width:11px;height:11px;border-radius:50%;background:#9aa4b0;border:2px solid var(--wood-dark);flex:none;}
+  .p2p-status-dot.ready{background:#cbb996;}
+  .p2p-status-dot.progress{background:var(--accent);animation:p2pPulse 1.1s infinite;}
+  .p2p-status-dot.host{background:var(--accent-strong);}
+  .p2p-status-dot.guest{background:#3b7fd9;}
+  .p2p-status-dot.err{background:var(--danger);}
+  @keyframes p2pPulse{0%,100%{opacity:1;}50%{opacity:.35;}}
+  .p2p-hint{font-size:.78rem;opacity:.75;line-height:1.4;margin-bottom:8px;}
+  .p2p-role-row{display:flex;gap:10px;margin:10px 0;}
+  .p2p-role-row button{flex:1;touch-action:manipulation;}
+  .p2p-copy-feedback{font-size:.75rem;color:var(--ok);font-weight:700;margin-left:6px;}
+  #tbOnlineGroup{display:none;}
+  .footer-credit{font-size:.7rem;opacity:.55;text-align:center;margin-top:14px;}
+
+  /* ---------- Meister Bruno: Regel-Erklärer & Tüftler-Kommentator ---------- */
+  #brunoBar{
+    flex:0 0 auto;
+    display:flex;align-items:center;gap:12px;
+    padding:9px 14px;min-height:106px;
+    background:linear-gradient(180deg,var(--ink2),var(--ink));
+    border-bottom:2px solid var(--bg-deep);
+  }
+  #brunoAvatarWrap{position:relative;flex:0 0 auto;width:88px;height:88px;}
+  .bruno-avatar, .bruno-fallback{
+    width:88px;height:88px;border-radius:50%;
+    display:block;object-fit:cover;
+    border:3px solid var(--accent);box-shadow:0 3px 9px rgba(0,0,0,.45);
+    background:var(--parchment2);
+  }
+  .bruno-fallback{
+    display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(circle at 35% 30%, #fff8ec, var(--parchment2) 70%);
+    color:#2B2017;font-weight:800;font-size:.95rem;letter-spacing:.01em;
+  }
+  .bruno-wrap.idle img, .bruno-wrap.idle .bruno-fallback{animation:brunoIdleBob 2.6s ease-in-out infinite;}
+  .bruno-wrap.speaking img, .bruno-wrap.speaking .bruno-fallback{animation:brunoSpeak .55s ease-in-out infinite;border-color:var(--accent);}
+  .bruno-wrap.react_good img, .bruno-wrap.react_good .bruno-fallback{animation:brunoGood .6s ease;border-color:var(--ok);box-shadow:0 0 0 4px rgba(122,154,91,.35);}
+  .bruno-wrap.react_clumsy img, .bruno-wrap.react_clumsy .bruno-fallback{animation:brunoClumsy .5s ease;border-color:var(--wood-dark);box-shadow:0 0 0 4px rgba(196,154,108,.35);}
+  @keyframes brunoIdleBob{0%,100%{transform:translateY(0);}50%{transform:translateY(-3px);}}
+  @keyframes brunoSpeak{0%,100%{transform:scale(1);}50%{transform:scale(1.07);}}
+  @keyframes brunoGood{0%{transform:scale(1) rotate(0);}40%{transform:scale(1.18) rotate(-5deg);}100%{transform:scale(1) rotate(0);}}
+  @keyframes brunoClumsy{0%,100%{transform:translateX(0) rotate(0);}20%{transform:translateX(-3px) rotate(-4deg);}60%{transform:translateX(3px) rotate(3deg);}100%{transform:translateX(0) rotate(0);}}
+  @media (prefers-reduced-motion: reduce){
+    .bruno-wrap img, .bruno-wrap .bruno-fallback{animation:none !important;}
+  }
+  #brunoTextWrap{flex:1 1 auto;min-width:0;min-height:2.6em;display:flex;align-items:center;}
+  #brunoText{
+    font-size:.92rem;line-height:1.35;color:var(--text-light);
+    opacity:0;transition:opacity .4s ease;display:block;
+    max-width:100%;
+  }
+  #brunoText.show{opacity:1;}
+  #brunoBtnClose{
+    flex:0 0 auto;background:transparent;border:none;color:var(--text-muted);
+    font-size:.95rem;cursor:pointer;padding:4px 6px;touch-action:manipulation;
+  }
+  .bruno-header{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+  .bruno-header img, .bruno-header .bruno-fallback{width:52px;height:52px;flex:0 0 auto;}
+  .bruno-header strong{display:block;font-size:1rem;color:var(--accent-strong);}
+  .bruno-header span{display:block;font-size:.78rem;opacity:.7;color:#2B2017;}
+
+  /* Toast */
+  #toast{
+    position:fixed;left:50%;bottom:18px;transform:translateX(-50%);
+    background:var(--ink2);color:var(--text-light);border:1px solid var(--accent);
+    padding:10px 16px;border-radius:10px;font-size:.85rem;max-width:84vw;text-align:center;
+    opacity:0;pointer-events:none;transition:opacity .2s;z-index:100;
+  }
+  #toast.show{opacity:1;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div id="topbar">
+    <div class="tb-group">
+      <button class="tb-btn" id="btnMenu" title="Zurück zum Menü">← <span class="lbl">Menü</span></button>
+    </div>
+    <div class="tb-center">
+      <svg id="topbarLogo" width="22" height="22" viewBox="0 0 48 48" aria-hidden="true">
+        <rect x="4" y="4" width="18" height="40" rx="4" fill="#F4E9D8" stroke="#23272E" stroke-width="2.2"/>
+        <rect x="26" y="4" width="18" height="40" rx="4" fill="#F4E9D8" stroke="#23272E" stroke-width="2.2"/>
+        <line x1="2" y1="24" x2="46" y2="24" stroke="#23272E" stroke-width="2.2"/>
+        <circle cx="13" cy="13" r="2.3" fill="#23272E"/>
+        <circle cx="13" cy="35" r="2.3" fill="#23272E"/>
+        <circle cx="35" cy="13" r="2.3" fill="#5AA9A3"/>
+        <circle cx="29" cy="19" r="2.3" fill="#5AA9A3"/>
+        <circle cx="41" cy="19" r="2.3" fill="#5AA9A3"/>
+        <circle cx="29" cy="29" r="2.3" fill="#5AA9A3"/>
+        <circle cx="41" cy="29" r="2.3" fill="#5AA9A3"/>
+        <circle cx="35" cy="35" r="2.3" fill="#5AA9A3"/>
+      </svg>
+      <span id="titleText">WOOP-DOMINO</span>
+    </div>
+    <div class="tb-group" id="tbOnlineGroup">
+      <span class="p2p-status-dot err" id="p2pGameStatusDot" title="P2P-Verbindungsstatus"></span>
+      <button class="tb-btn" id="btnP2pSync" title="Zustand mit Mitspieler:in abgleichen">🔄</button>
+    </div>
+    <div class="tb-group">
+      <button class="tb-btn" id="btnRules" title="Regeln">❓ <span class="lbl">Regeln</span></button>
+      <button class="tb-btn" id="btnTip" title="Tipp zeigen">💡 <span class="lbl">Tipp</span></button>
+      <button class="tb-btn" id="btnSound" title="Ton">🔊 <span class="lbl">Ton</span></button>
+      <button class="tb-btn" id="btnRestart" title="Neu starten">↻ <span class="lbl">Neu</span></button>
+      <button class="tb-btn" id="btnSettings" title="Einstellungen">⚙ <span class="lbl">Einstellungen</span></button>
+    </div>
+  </div>
+  <div id="statusBar"><span id="statusText"></span></div>
+
+  <div id="brunoBar">
+    <div id="brunoAvatarWrap" class="bruno-wrap idle">
+      <img id="brunoAvatarImg" class="bruno-avatar" src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAEBAQEBAQEBAQEBAQEBAQICAQEBAQMCAgICAwMEBAMDAwMEBAYFBAQFBAMDBQcFBQYGBgYGBAUHBwcGBwYGBgb/2wBDAQEBAQEBAQMCAgMGBAMEBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgb/wAARCACgAKADASIAAhEBAxEB/8QAHwAAAgIBBQEBAAAAAAAAAAAAAAgHCQoBAwUGCwQC/8QAVxAAAQMDAwIDAwIODgUMAwAAAQIDBAUGBwAIERIhEzFBCSJRFGEVFhcjM0JXYnGBkZeh0xgZJDJSVVaUlrHB0dLUNFNjcncmNTc4Q0RzdJOys7TCxOH/xAAbAQACAwEBAQAAAAAAAAAAAAAGBwAEBQMCAf/EAEARAAECBAQDBAYJAgUFAAAAAAECAwAEBREGEiExQVFxE2GBkSIycqGx0QcUFRYjM0JSYsHwJENTksJjorKz4f/aAAwDAQACEQMRAD8AzUNGjRpXwcQaNGjUiQaNHn5a4OoXBT6eS31/KpA55Zjq54P3yvIfpOvqUqUbCObjrbKbqNhHOa2nn2I4KpDzLAHmXnAn+vUZ1C6qg6086p9mmw2kkvOJWEJQn4rcV5D5+QNLbXtyeJqbUnaNTrhqGQbmbV0rt/G1Gfr8vr/gqLAKEn/eWNaEtS5uaNkJJ6C/nygbquLaRSUgvOJQDtmUE3PcDqT3DWHIduOjNEgzPE48vAZUr+zXxqu2lgjpRLV27nwQP7dKEzfudrgCnLO2vXo1FVyWJ+SbvgUBKk+YPglS3Bz37EefHx19qKZvHmDxEWHt+oSUJALFSyDPmKWT6hTTICQPLg/i1b+yEoPpuJHVaPgDeMX76uPn8Fh5Q5hh23gVJAPgYbBN20sn3kS0jjz8IH+3X1tXJRnfKWpo/wC3YUn9PGlFVS948Thxdjbe62lfI+T0+/6hEUg+iip1kgj04Hfvr4nb4z7QEpcu7a9dUqMnjxpuNL2g10JHqfA5Q4fwDU+yErPoOJPRaPgTeJ99XWfzmHkjmWHSPNKSB4mHdZkR5I5jvsvj/ZOhR/Jre0jFG3K4ol1JqjVutVbG9yOOdLdDydQX6BIK/glbw8NX4l6ZKmXXOSyw+zLYqkF5PLDpdDra0/FDqT3H4CdVJmlzcqfTSR1Fr9OcbFKxdSKsCWXErtvlUDbqNwe46xKujXA0+4qfPKW1L+SSCQA1IUACfvVeR/HxrntZ6kqSbGCZp5p5N0m4g0aNGvkdINGjRqRINGjRqRINbT77MZpb8hxLTLY5UtZ/R85+bX5lSmIbDkmQsNtNjuT5k+gHxJ1Cd63tTKVSqnc10VOHQrboMRb8yXMe6WY7Q81KPqo9gAO5JAA78a7sS631gARnVGosU9kqUQLC+ugAG5J4AR2qr3M/LDjMQqiQwk9ayrpWpIHcqP2o45PHw89K5Ky/XL2q8+0NvlqJyZXKdI8Gt3rNlGLaVHc54UH5v/eHE88+FH6iePPX5oFi3tuYDdZvRNexxgF9aV0exkFUKv3axwFJfqDiT1RYS/NLKT1uJ7kjkK04HFi4qst5f/JrH+P7MpS3X1ktwKZTojaeVrUTwlI7dyeVKJ+2URzsOqkqUkpUAtwbj9KfaI3PcCAOJOqYBpZuu4vX2jaixKnZdh2jg/6aVAhCTwWoFSv0oAyrK30zaki6XWqpuEyBXMuy0r627NgFVFtSMfPpTCZUFv8ABPZTyuTwORqd5dQxHgi2EOzp2O8O2hHaCWnJcuJQoikpHkkqKPEPn5dR1Rjup9r9cNUlVOzdrENNu0VpwtOZfuGnBypSwOQVU6C6kojtnt0uvpU6fMIb1S7el8XlkevSrpyBdVw3tccxwqkVu6au5Okkkk8JW4T0J5J4SjhI9ANL2tY9LhyIJWBw9VA6AaeQF+cNjDX0X06mfipbCFndRut1XtLUSo9Co25CMqm9vambLrNecjxcjVq/ZKD7ycd2VKnM89XB/dDoabPqeyiCB845X6pe2p2/x3G00rEuZ6q2QrxnZDlLhFJB7cJMhfVyO/pxrGvJJPJJJ+JOtNCLmLaus6WHQfO8HrWFKUga3PU/K0ZJ9P8AbVYBfccTVMRZmpbSW+Wno79LmFSufIpEhHA4788n8Gp8sv2qey+8HUR5t/XFYUhZ936oNjyYjAPPHeQwHmx8e5A489YmmtQSDyCQfiDqN4tq6DrY9R8rRHMKUpY0uOh+d4zlqVcGIc82065RqzjvMNpvs8PiDNiVyKlCh5LQCstng/bBJHzag2q7Tqbbz71XwBfNewrU3F9bltsqVVrWlK8yHac8o+HyQOVNKBA8hrD8tO7rqsOuRbmsi5K7aFxQnAqLXbYqzsGWgg8/ZGlAkfMeQfUHVye1r2vl5W5Lp1o7n4jl8W268lsZSoVPQ3XIKTwAuZFbCW5jY7kqbCHgPR09tFlGx8WlZFkoB8UHqDp5g9YBMS/RhTqoO0W2HFJ2ULodT7K0kKHgoX5GLPE5bubHdTh2zuKtRmwZc6V4FGyVQ3lSrRqjhPCQJJ96G4rz8N/jz8xpoqNcz0RLKHVidT3EJLS0OBRCCOQptXPBSR3HoR5a5um1Kw8tWPFqdMlW3kHHl7UhLkaQ14c6m1GI4O3IIIPnwUqAUhQIISoEBSLhxpeu3BT9wYuYrN/4RbdU7cGJlLVLrFusnkuSKK4o9T0dPdSoqyVJHJST5hhtOSNWSAAEOHYX9FXQn1T3E2PAjQFTTLFewgvtFKU/LDdVvxWx/MAAOJHFSQFp4pXqoPFGksTGUSIzqXWl+Sk+h+BHofm1v6gKw79pFwUWl3faFVi1y3a7FS7Fkx18tuo9UqHmhxJ5BSeFJIII1OkOYxOjokxl9ba/Mc90q9Un5xrImJdyXWUqG396wb0ypy9SYStCgbgEEG4IOxB4gx9OjRo1wjSg1oSEgqUQlKQSpSjwAB5nWuuoXXUywyinsq4ckJ6pJB7hv0H4/wCoa9oQVqsI4zD6ZdorMdRuq5IhbmVGbMZgUKkRnXn5cx3w2mmUJKnHnCfIBIJ59ANLrjezZe4+uU/Kt+QJUbC9CqCZGH8fVNgITXXmzwK3U2uT1NhQPgMK7ce+oH7b47kpj2fMnowpFW6MaWMItTzrPjvFAmuKPXBoSVDv9cKQ68B3CEgefm9zDDEVhmLFYZixYzKG40aM0ENtNoACEISOyUpSAAB2AAGt15wUqWCUfmqG/wC1J/5KGt+CdtVaLuTlFYwqi3HtZNlVrcHXEnW/Nto6W2U4CDoj0t73lHgcqWpXYepJ1i++1G3g1PMmTqpgyzamW8S4qri49U+RPEIr1wsEpkPveXWzGc62mkHkdaHHfNSenJludyuM2zcrtsMJlXM3blQVbcZbwbDlREdfyVJWTwnl7wxyew8z21ifL9mDvpkqMmZiGO9MkkuTHnMk0dSlvL95xRPyruSoqJPxOlpipU+uXSywgkK3sCdthpz/AKQ8sMJkUTCnXlAFO1yBqeOvL+sV+aNN3lTYrudwnaEi+sm2BTbatxqoxYUd36e6ZLlTJ8lwNxocOIy+p6TJdWeEMsoUtXCjxwlRHxt7ItzS0IX9TltvrQD4b1209C08jnhSS9yCPIg+R0tphl6UUA6kpJ5i3xhjSy0TiMzRzDmNfhCoaNNl+wf3M/c8j/0wp/67R+wf3M/c8j/0wp/67VftW+cWfqz/AO0+RhTdGmy/YP7mfueR/wCmFP8A12j9g/uZ+55H/phT/wBdqdq3zifVn/2nyMKFPnRaZDkz5rvgxYrfU84EFR8+AAkdyokgADuSQB3OuE+i9x9IkfSZK+S/6gVxgz+nnz8Djp5479Hic+nn2039f2H7oalTFsw8fQ0zo8qPJgePeEAtqfYdS4hK+HuelRR0njuOefTXT8V7Zd0Ga2pS8abc8l3C5Ta7KpdbW85AgwabVIyul+JOmPyUJjOI5SopcAWUKStKFJUObsqyua0aTnVyFz8IpzShKDM6cieZ0HvhxPZh70JOEsk0Swa/WTIwfmCssMTUzFqDdErDx8OPUGkn7GFOdLMhHA5BC1e813ytSFtrIPKHG18EA90qB+P4dYgtD9lTvpplJTGfxHBVPeekyJb0XI9ICEyH3FOKDfMrkJSpfAJ4PbnsTrLDxqm6kY5x83fccRL3ZsakN3jFTKS/4dVREbTLHiJJSv66HPeSSCe4PGmJhdU800tl1KglPqkgjw18/GF5iYSLrqHmlAqV6wBB14HTy8IVfKdi1HA1cq2acaU2VLx1V5ipWb8ZUpkKSwkj65XKY1yOh5HYvNJ91xPKgAQeJ2s+64EmJTa7R57NVt2uQ2pEWZCX1tPx3E8odQfwH+sHvqZVJStKkLQhxC0lLjbiApKkkcEKB7EEEgg9iNIdT6QdvWV2sYjraxDleZJm4icccJbo1ZHvzaLyfJtznxWR85SPXTLYd+1JcoXq6kaH9yRuD/JI1B4pB5C6Nn5M4RqaX2NJR1ViODTijoRybcUbEbJcIIFlqs+SVJWlK0KC0LSFIWk9iD5HWuul2nUy4hdMdVyW0lcQk/a/bJ/TyPx67prCWgtrsYYcs+mZZCxH5WtDTbjrh6W2kFTij6ADk6V3L+RmbBsq78gS2RKkUuCpVJpvHeVOcIbhxkj1K3Vtp49RzpgrolGPSltpPSuY6Gx3+1HdX6APy6Tq7YKci5/wtjFaRIodoiVfN7Rlt9TTiIZ8GmMuDyIVKWpfB/ga1aQw0t7M56guT0SLkeOw77QHY0qEyxJ9lLmzyylCO5bhCQbcQm+c/wAQYnjb1jGRizGdKpdaccl3xcchdayTVZCup2TXZgC5HUfg37rSR6Bvt56m/WpJJJJJJPJJPcnWms2Yfcmn1OL9ZRuYKaXTpWkU5uVZFkNpCRz04k8SdyeJuY4C6rqtqxrZr953nX6Ta1pWrSJFQuW5K9OTGhQYTCCp1551R4ShKQTz+ADkkA1by/bTbJ2Zb7MFvcNXITbpEat0jb/NMSSj0da8V1twoPmOpCSR6DVVftRfaG5ayJe2edoEK1rdtbENs3xEpNY+W015yvVR+kTWpPjOvlwIbjPvMNEMBshTPTyolXIp+VfNeWpSltwVLUeVFURRJPx/faB6pidxh/JLgG17k8+6GBS8MofYzzBIvawFtu+Lzrr9phhXK2ZajljJFs5xTT7Jnyqft9slnEjkqPQaapPhyau6oPBKqtP495Q5+TR0tsIIJeUrtX7ZrtxHlb+fPzMvfr9UBrvqstgKdTTGkk8BTsfpBPw7q89MPirAe7XN/gOYqwJf15QZHHhVuHZb0am8H1+WyFNscfP18aCnpaZrM4VlJWs8Br5Cxg6Ynm6PJpbSpKEJ56eZJ35xbr+2bbcf5P58/My9+v0ftm23H+T+fPzMvfr9JBmD2fO7bbzi2m5Yy1QLLRFqd1U2ksY8smrOVq5lOzQvw3UR47akOhKmwlSGluK5WO3HJ0q/0sZBPlh7Ov5kK3/ldcJ2iP050NvtKSq17Hex8I7ylfM81nZcSpN7XGov5xcP+2bbcf5P58/My9+v0ftm23H+T+fPzMvfr9U8fSxkL7j2dfzH1v8AyunLwV7PfchuGxjVcm2LbkSjt0u6JFLTZuTEyrYrMostNrVIYalsJSpkl4IClKSFKQsAng6+SlGen3uzZaUpVr2G9h4RJqvGSazvOJSna50EN5+2a7cT52/nz8zL36/XS6X7SrCuNMuUbNGLrXzcapWpMKl5vs+RiRyJGuy3UkpbeU4XilFTp/iKdjvKHvo8WO4ehaOiv/I+2zcliaoqpl9bdM8U5wdXhzqPiufWoLgT5qRLgtvMqHfz69RWLZyAeeMP5zPB79OEa2f/ANXXVqWmqPOBfZqQsc7jzBA0ji7PtViTU2VpW2rQ2sfeDvGTHH9tRsqcktNSYm42mxFuhL9UnbfZngMo57uOBt5bnSB3IShSuPIE9tWf2NfNnZNs62sg4+uWkXjZN40dmfbFz0GWH4k2I6OUONqH4CCkgKSpKkqCVJIGDPQ7MyfctfXa9sYUz1cF1MxGJCrco+Fawucll5xTbDim1R09CFuNuIS4spQVJI6hweMtX2beBMhbb9pFj45yk23T73m3LcNw1e1WJ6JLVBFXnLkt0wOI9xS2UKBc6CUB5x4JKgOosSg1ao1JxQdbskDQ2I+O8LeuUqQpqE9ku6r6g2v10h7dRFnTGDeXMaV60mHnINxNBFQsesML6XYNdi8uQnkK9Prg6D8UrVqXdH6PwaK2H3JZ9LiDZSSCPCA+oyErVZByWfF23AUkdxFj07jw3hS8LZGkX9Ytr3o8wINwJSuNdNLI4MSsRVlqawoenDiFHj4KGmwZdRIZafaPLb7aVoPzEaSCmwk463L5SshCRHoOWKFGvW146EdLSJ6FfJqs2geXKlpadPH8LnTe2pKL9NUwpXK4jxSOfPpV3H9utOrMthztGxZKgFDuBF7eB9HqIEMFT00uWMvMG7zZU2s81INs1uGdNlgclCOGvF4mVEjg8hqOVlP3yj/ckaXzbpGFwZc3L5DcClojXTS7RorqiCExqZGDkgJPwL8gE/OO/fU7XItK68vqI6W/BSo/AAAn+s6hjZahUjDNQuJzlT95ZYu2qOyCjgOhdQU2haSe6k9LI4KiT6eQ17YPZUd1XPKnzOb/AIRXnf8AGY2lGzsjtXf9iQ0P/dfqIbPRo0axIYcQDkjaptnzBcarwypgXFOQLrXCajO3JdNotSJrjDQ4bQt7spYSOw6uSBwAQABqlTcNZ3s78Zbuq9ZdzW1toxraFHxfblFo9IqrceDS5d5Tp06RMZU6VBpM9qIxBQptxYWhDqeQnr4N424e+qtjHAuZMh0BYbr9nY3qs2gPqSCGp4ZKIzpB7ENuuNr49ejjVZN34Hx7d2Gazgi5rdpFw2fUbak0+ZGr1ORM8ac4hXXUXC4CVSlyFGQp77IpwqJJ5OgTGU5KSzaWSjVZuSLAgAju3MMHA8jNzbq3wvRGgBuQSfHgPjEV3ddWzTYHacnc1XMP4sh06JGTT7YTQbIYqU6tVCZwYkWlo94OvuKbCkqQQEpSpRWlIPMcSd3Xto86Qk3PYWF9sO2GxJjYctuy82XTPm3Q7DUkFsSkRO0RZTx7hDakk8EDjnVe+OsDYgtvfnsAt63rZnWpji4tvNfyhQ8eSbnnTrdRf7EcMlVMgyHltREtIR8oDTICQoA8DgAObv8Ad3NM20zWKTkC588YqsW68FXRMxllTBFs06fIlZRjvITSqRVHp7LrLEHwCt9aQlKnur3lpQ2Qc6kTVWZ7OnSbv5t1XUSkDcW9Ekn1dblQ5AamNqqSdKeLk/NtflWTZICiTob3UNPW5JPMnSOtYm3IVCy9xNqWBvc2y21gXcHkp9+FiTPls3E9c1q3XKX2chRarIccdhSlgpSG1r9/rSk+H1pCrYPGe/1z4PqC6oHVK24i4bp3DexlreXNxtBj2RleFiOHd0SSzTV09yHccCelNLqUZlXC4y5TZbWEDjhMogAJKQO/WVu49o1ULKs6pOezVqFyGbaFLfXczm4+lQjUeuK2r5YqO4jqZL3PilCu6Ovg9xodnae5N3dGULClJUCsAXFtUlarkG+1zbfY6EEjUG5IhpWZSClKkkIJNjfRQQLAi29hfbcExbX4zw/7Z7/1T/fqu3Le+fJozHcW3XZPiGRn3OViBn6qd2Vq6V0KyrKW5x4bNRqKSFPSe55YaUkpKSnlagpCY9q27X2jcSkVWaz7MadBciUmU8zURuVpMnwFIaUoO+ElvlzoKeroT3V09I7nUZ7Hq5WMQ+yXkZwxNQpOQ8u3JQbovS7BFpxnVGq3K5VXWpzq2SeZL0aK0paWVHhRZCTwFq58ydOVKjtVhKlZkpSAsEZlX1UUq0AtzF+gMepuopnFdk3mSnKpSiUEHKm2iQoWJN+RsO8iGih7rPbZYaj/AE1XRiPaluPtSMrxazjvEt3VCBcyIwBK0Q3JXCZLoB4CQFlRT2SerTVYZ3j2FvfsmNl/HMeZRE059yj3rZdQgKh1Wg1uN70qJUWD3Q8nrB6uSlSAFJPmE117It5D+5PdJuJtPDt0Zpy/s/tuyKHUbDyhuAteBT7kplxuBlE2luOwWGWXGHVKlOtNLR4rYYUQfDUnqXfNGEceXP7RzdRa1Qfvv6m9X2cwsm5isGw7/nW/TavdVPLjUVFXEVxHjtSWuHFtkp61KJ595XUSVeZqz3aU2ddv2YCrpJUDa2llHTQ6WKdd73BA9SZWlsFqoSbWrhKbKASQTfW6R3a3zabWsRFxmGc8YoVvmx1TLbytYtan1vGF22XkGJR7vYkoh1IOwqlRoUt1C1NokuONTktMKUHFlawkHuk3Mfo49NUh4T24Yixrgq28J2tYlr0Cz6vacBm54dBoyIpqE15hBemvLSOtcgOrU4h1ai42QnpKekcWibXr2ruRdvWIrwuiW5UbmqVoiPcdUd/fzJ0GQ9CflK++eXDU6fncOtTBdRZdYXKoBsjUE8QTy4a9d94xMd0x1t5E2q116EDgRtrx06bRPGjRo0cQvoUHc/HFBvDbfktAUgUTKS7erDyVcD5BW4ymuFH4B5ls9/U/HjU92g8puoSIxP2aKeRx9sgj+86hfeqwr9jvdVXaChItS4req8d1KOfCVFqTBKyfNKQlauSng8c/HUr22+HKzCeQpJRLKlIUnyKVoJBH5Rrcc/Forav2lafKyviswvJcfU8czTadlhl3xUFNH3MiC4v+fJv/AIiP/aNRVsoIO2mwOCDxProPB8j9FZOpfuVPhVwOHulSGV/iHAP9WoV2akwsZXnarvSJVlZwu6BJT08K4XLD7alenJS+D27ccfPr4n0qGsDgps+5Y+JEQ/hY+lydi3MJ8SthQ9yT5Q2mjRo1iQw46lf1l0bJFi3nj24fGFCvq1ahSKuuOAXW2JbCmlON89utHWFp++SnVP2SqxmPHNKoOLbwx/cdFyXfFRNp2zlRURtVkzqiuG6v6KMVBLpV1qjR5ElMFaEyPGR4PHA8Q3XagvcjhkZ4xBc+P4VVRbl2F2HVcc3apvq+hFz015Mily1AEEtpfbShxPPvMuup9dYFeobFYZBPrpvl+R7r2glw3iB6iTNv8tZGbu7x3xRBvC2vTsk2rh76idzRsa5t2vuRJuBMgVFguttluOhl6BOCQeqLKaZbC/dUAv3ilSSsFbWN9WW7KiNW1uP2IbhoF5w3UJdlYktFi9LWqkpvyfhvdfCEEklIWXCkK46j31aXadY+qpbTNclU120L3os2RSMh2TUR9folwRFdE6nPjjkFtw8oXxw4y404nlK0nTWYI2/0254su5rydeepzM5TEGjU+YW0vrQAVrdWng9I6gAkcc9+ToCw5T52uTgkQ2FKTc+kSnKL66jhc7WOp0tcw7KzWKLh2jmfDxRmABSlIWHDbT0VaXsN8w0FjewEUWT7S3Pe0krFm0vNmI6ptg2YWrdMOsXVj29Kmh69cjzYTnXGiymWuPkEBLgClJVwVcnguqCC3ZbnKrC28OZAlxG2mHvpXchU1lhAQlLknpjtIQkeQHigADyA1aNW7Pw7ZNE+UVW2LeplLQvw2UNwVLdcWrk9LYB6lK8z28hySQNIhnS07Kv1mFEsOVWKNDamByoUmvxEOwXikhTbiB1FwKQoAgK5A8xwdaWLMLfYaEBUw36OobFwqxOp1uTe2pJF7WGwEB2EcTN1ubUUy7gSs6uKAI02BtYADgEg2J13JjhLSoqLbta2KC2hCBQrfhRQnpBHU0ylKuQfP3gfPz1VE9Ye5b2dl5ZDrW3fFD+5DZ7ka7JNwO4VtWqpiXbj6tS1JMtdKS5yJkF1Y6gynkp6Ug+GQXHLoMcptOmtxEZIdrlddix0IW9SWkoQ+4OepbvKgrjy7J7nuSfTTiW/auG71ozjtHtm36jTgrwpbEiApLza/PpcCj1A+RB57+h1zwfhk1xJAmW7q3bNyo242FiLcCCbX13Ij7i3EyaK+lSpdwhB0cTYJ13AJBBvxCgAfAGMW+RvzyddbEmgYE2E7lqtfk6UvqYyTZbFm25BmOdi9NlhXSpAUk9RT0FQR+/HIOmH2Y7bLix2ct3tuBr1LyTn/c4FHMlyUhoogw6ahhTcaiU7qHaKw0paergBSukgdKEk28Z22+Ui36Y3dVlLdiRETW2ajQpstTjTfiEhDjK1ckDngFJ59ODpS7nq8HE1r1C76jDk3LWutmDato0dBVLrNZlLDcGmRE8crkSXlIbHA91JUs+6lRFLEtNnKBNmRLYSVAG6SVZhfTU20uNrDUa30gvoVaouJKQJ4vFeS4CSlKAhVtTlTpex9YqIsSBa5EcDiqs5ZrcSs4asvHVzXxkzFbkK3ZOQGmGkWe06qGl2nVCpVJToMdYiKjPvxAhb/iEobSoOIVq3fFmP6ZijGth40o8l6fTrFtaJTWalJbCHZbjSPr0lxI8lvPKddUO/BcI5PnqNtr2GJ+D8RUm2rmnR6zke5KtNuPLlwRhy3MuiprDs0NHk/WGAGYrXfjwYzZ9dMNo6w/QmaQxm/wAxQGbu7h4wlsS4herUxkH5SCcvf3mDRo0aIYGIWbeUQNruaOSBzarQHJ9fljGu72h/pVuf+Vj/APwjUY71HS9gmVbzXSZV6ZBtakQ0FPJK3qk0slPpyEsqPft276mG3Gga6wlJ5SwXSDx5hKSP7tbifRoaRzUv/wAWxC9dPa4/etwalx49o+fgR5xyl5R+HIUkAhK21NrPzg8j9BOlzwZJ+ljcHuDsR3paYvOHRL0oLZX9kK2zDn9I+Z1tsn8I+bTV3FE+V0l/pHLkYh1Hbvwn98B+InSV5XnjHORcMZx5LVJtq4HLcyHIQkHpoNY4bS6r71qSGl8+nV+HUpf+IZcY4rSQOoIUnzIy+MeMXH7LnmKh+llxKlewoFpwnuSlZWfZh8NGtSCklJIJB4JSeQfwa01hwxYNGjRqRIQzc3t/vUXSvcHgCjxq3kByJGi5fxQqYiIi+qRGT0x3orzig2xWoaCsMur4RJaPyd1Q4ZUnreBdxlMepEqp2m+a/bqqmuPcFv1KM5AqVJqbXAeiy4ziQ7Dlo7JWw8kHsD3HSo2L+fnpWs2bTrFy3XnciUKtV/EOa009EZrLVghsyJrDf2KPWae6DGqsdPcBMhPiIBPhOt9tDs7SZxifE9T19m+N+ShyI1Gv966wVU2tybsh9QqKO0lztzT046dxuNtRpH33hmOybwtWr0KTTK1Dmz6c8imznKZGmfIZikKSzIQhbgStTaiFdJ4CuOk9idVYozBnXH8WLQ8l7ebqyA/SmfAXk3Bc5ioxqwEHhEp6lvLQ7DdcHSVtJKm0qKinhIA0xVZsPdhjXraurEVIzlRmDwm9Nu1abZqDieB779uVJ1t1CvPkRpMgfAemo0nZ+sahL8K86BmLHkpJ6VR7+wHcVPIWe4QFiEttSiASAlZ5AJ8tBmJaliSrOgzksnMBbMlGpHtXPutuecH+F5LDVKZIk5glKjeyl7HbbT332HER0BWas33vHl0fGW2q8bVnVGKthi/c7VJmjU6krX2MkQWXFvy1t8lSWh0pWQOT08g2f48y1aFi2RQLefi1ms1yn0iOiv1xiixoH0UqCWwl6UppDhS2XFAq6ByEA9I7DVfsLcFj+tueDaFJy3f8wnpTEsLAtx1Jzr456FKEFKEq6eVcKUPdHOpJo1mbq8k9DVnYUh4cpL54Ve25GuNsSGkkfv2bdpzjsl1Q7cJfejD0OvOGqhiOkvFUnLJzEWupBuBv61x778o9YoksN1RgJnJgpSDewXuemvuA57xKeedxtKYt76K3bMYtKzYc9puLESlyXMqE9wlLEdlltJclSVk9LcdhClqUewPmN/bTgO965eMHcNnygC2K1RkvpwPhqY8h56040hstv1aqqQotrrcllXR0JKkwWSppKi6t1QlPC+0azMY3DAyVedw1vNObIcVxuHku9YzbDNIQ4OHGqFSWv3NTEEe6Vthchaezjy+402Pl5aNZOlT0zP8A16oL7R/hySOQG39331hf1CtyMtT/AKhTUZGOJ4q68de/Uiw0GkHl5aNGjRFApBo0a1CVKUlKR1KUoBI+JPlqRITrcTJFyZe23Y3aAdbg3HU7yr7QX+9jUyOWopUPgZD54+dP4dMLZzBVJlyT3DLAQD98o/3J0qdg1BOScz5nzEgiRQIUtiy8eyikcLg0xRVPeR965MWrv6hPw05dsxDGpTa1DhcxZcV/u+Sf0D9Ot2pD6tLNsHdKRfqo5j4i+U9IXWFSKrVJmfGqXXCU+w2A0kjuVkLg7lx2DgEEKAUkjhST6j1Gl8yNY1LuihXVYldbU5RLmpD8SQoJ94MupIS4n75CulQ+dOmD11y5KWqfED7KeqTDSSlI81N+o/F5/l1lyrymHgQbfPhBfWZBqoSSkLTmBBBB4g6EeIiDdsF/VW47Jm2BebiU5MwzNboF5Nqd6lS2W0D5BUE+pbkMBJ6vLqQvvpldInk2JXcd3ZR9wti0+TValbFOMHKNqQD79etbnqX0J8lSYp5dbPnwFDyHBdC2LloV5W7RbstipMVi3riprUuj1OMfceYWOQePQg8gpPdKgQe4Or1Vl0lQmGxZC9x+1XEdOKe423BjAwfUnEtKpswq7zAFid3GtkL7yB6Dn8xewCk35zW61HkPpKo8aTISDwVR46lgH8IGqI/a/e1snbJPoPgTAEO27h3NXpbf0Uq9cuRj5ZTLEobxUiJNkQ+wlzpKkPfJ4ziktpQ2p50LQUNuYfuRN2m7LLdfeunJm6fcZd9feKv3Y7mOp0xhoKPJQxDgvMR2Edh7jbaQOBq5TMMztRZDhISk7X3Phyjbnq5LSbuQDMob90enH8gn/wAX1D+Yuf4dHyCf/F9Q/mLn+HXlwfVizZ93ncD+f24v89o+rFmz7vO4H8/txf57Wn9yn/8AVHkfnFH7ztf6Z849RxcOUngOw5aOfIOxVJ5/KNbraqiyOGV1BkfwWVOJH5BrzeNr29bL2Fr2WLny5mK4LBuhbLN0MVrKdXqbsIpJDcyP48lZSpvqV1oTx4iCfVKdXtwcqXzU4USo07Jt7T6fUIrb8GdDvya4y8y4kKQ4hYe4UlSSCCPMHVyXwA9MJuHwD7J+cLDGn02/cueS09IKW2sXSsLAB5i2U2I5XOljxjKscXUnQUurqLqT5pdU4ofkOtpESUrs3DlL7c8NRVH+oaxXZGTr+isPypWSb4jRozK3JMmTfc1DbbaAVLWtRe4SlKQSSewAJ1Rnuv3t5XzDeDVLszL2XaLj20pDqKG9QspVamu1OQfdcmPFmShRQQOltCiQlHvcdSzxH/o/el0XL4/2n5x5wZ9N4xpUFMsyCkISLqWVggchbKLknYX2ueEejj8gn/xfUP5i5/h0fIJ/8X1D+Yuf4deXB9WLNn3edwP5/bi/z2n12Bbd9xW+/IV5WPRt22a8fM2XaiKnPqlTzTc0xTvW6G0NobTPHrzySfh8+qSsGPJFy6PI/OGkjEiFqsGzfrHoTOxpLCet+LKYRz+/fjKQn8pGtnWFHut2a70vZsY4p242xvaD5wqNQYu2HSpDFJyTW+sB8KLZWxNkvx30dSe7brakkc6tc9j57XuubwqvJ21blkW7TdxlFtpyo2LfVAiCBBv2mxRzO6oSR4cWqRkFDrjTR8J9ordaQ34bjYzKhhubkpcupUFpG9tCPDlF+VrLD7wbUMqjtGQBpe9ymSKnYdgJolohEnJmT6h9L2OYHi9KhMkpIelq9Q3GaKnVK9D0dxzqcK3WqTbdGqtw1+oxqRQ6HT3ZdYqk1fS1HjNp6luKPwAHl5k8AdyNJHjz6L5bveduIuyDKpkCZTV07CVr1AcOUy3lHlyc6j7WTMPvn1S3wPIjVOlSyFLL7gu2j/uVwT/U/wAQeJEYmL6o8hhNPllWmH7i43bb2W53EA5Uc1lOlgq0u4rx7TrJtW0MeUVS3KfbtLajKlqHvOqT7z76j/CWtTi/wq0ySUpQlKEAJQhICEj0A8hrrFsUsw4ypj6eJEtI6EnzS16fjPn+DjXaNU5x9cw+VKNz/U7xtUOnM02QQ22nKkAADkkCwHlBo8tGjVWNmI6uSjGI6Z8VHEV5X11CR9jWfm/gn/8AmlJiz6jtbr1VuGlwpVT273TUjJvK3aYyp2RZs5zgOVGE0OeqC4T1PNJHLZ95I4835WhLiFNrSlaFpIWhQ5BB8wdRnX7dMIOuNI+U015KkututhYQlXYoWD2KSCR37Edj8+tITqWwW3BmQrQjn48COB+IJBC8Q0Fb6kzEurI82SUKAvlJ3BH6kK2WnS41BCglSfO29oXkWZljfvvMvyZVYtbRO3D12nUOpQJHix1UalFuBTEsq9WxFiM8fOpXx0n2mE3e0unUTeDu+o9HhRqbSqXulvpim06G30MsMoqjoQhCfRIHYD00vem1KJbRKoCfVAFuloHVqeWoqctmO9tr8bX4coNGjRqxHmDy8tWQbI9ywtyZCwxfVRCbfqcrosOsTXeEwZbiv9CWo+TLqiegnshw9PZK+1b+tUqKSFJJSpJBSpJ4II8iDrqy6pleYRgYlw7T8U0hcnMDQ6g8UqGyh3j3i4OhizrfBuV+WO1HCFjT/wByR3PDyRWYjv2V1J5+hrah9qkgF4jzUPD8gvmsTX6Wtbi1uOKUta1FS1rUVKUonkkk9ySeTydfnUeeU8vMY8YXw1IYUo6JSXG2qlcVK4qPXgOAsOEGrFfZnbsb62tbgIyLKolt1v6sDcW3at9MTLihFbU6XEPt9CkklJSeUkjnkdxx3rq1OG2j/rCYX/4iQP8A8tcwhLigk7Ej4xerk3MSFFmH2jZaG1qB0NiEkg66b84t49rHvvyplSzLR2+3JbtkxaBW3GLkl1ujQnmpIcjPONNsJSt1QA5HUVc+vHHqKpNnGQapineHtKyNRqixSZ9rblLN66hLf8JhEKbUWoU9Ly+Rw0uHNlJX6dKjzqf/AGjP/Sbjn/hu7/8Afc0omCYEKq7gNutLqUVmbTqluMsCPUIUhPLbzDlfhpcQoeqVJUQR8DrxOsMoS4i3o6/CMjANZqtawrLTkwvO+oEkkAXIUoD1QANhsI9BGu1aXunr7PTHlU/bPatcU5TY0xtbUi/J0dZCHnUcgppbahylJ7vKHJHA91rLbogmOIkvNBECMQG2wjpSsgdkgeXSO3l29NbdGtlMhxTTbKKfR4TimozUZkNoDaD0pbaSOwSkADt2AHA1JbbaGm22mkhDbSAltCR2AGk/PTqVJDbYyoTsOXMk8VHifKwAAZ2HqC62tUzMq7R5yxUq1s1tgka5W06hKb8SSVKUpSv3o0aNZMGsGjRo1IkGggEEEAgjgpUOQR8+jWh5IPB4PHY6kSPNI3xoQ1vk3tNNpShtvd1kANoSOAAKs9wBpX9Wde2L283Bt59oVnlyfTJsezM/3I9kXGFbfSSzOjVTpNVYbc78uRakJTa088pS4yrjpWnVYunZTnEPSDakm4KR8IWE62pubWkjiYNGjRq5FaDRo0akSDRo0akSDXYLTuesWVc9v3fbz7MauWzVmZtJfkRkvNpfbPKeptXZSe5BB8wfx66/o1NjHJ9lqZZU24LpUCCDsQdCD1iUssZivnNNcptwX3KpcifSKR8hp6KPSEwmW4/iKcI6ATyorWSST8AONcltuQlzc1tcQtIUhe6LHAWk+RBuODyNQ3qwT2V+3Wv7mt++3a0qXTZsu1saX5T7/wArVeMghqm0CgyESWi64OOlUmc3BjNjnqUp1XHZCuK088lqUcWs7A/CPtHpsrIpalpZASgGwSNhrf8A+x6LUhKUSZKEJSlCJTgSlI4AHUewGtnWqlqcUpxZBW4oqWQPtieT+nWmkeNobm0GjRo19iR//9k=" alt="Meister Bruno" draggable="false">
+    </div>
+    <div id="brunoTextWrap"><span id="brunoText"></span></div>
+  </div>
+
+  <div id="screens">
+
+    <!-- ================= MENU ================= -->
+    <section id="screenMenu" class="screen active">
+      <div class="menu-box">
+        <svg class="menu-logo" viewBox="0 0 180 112" aria-hidden="true">
+          <defs>
+            <!-- identische Elfenbein-Fläche wie drawTile() im Spiel (#FFFDF8 -> #ECD9BC) -->
+            <linearGradient id="menuTileFace" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#FFFDF8"/>
+              <stop offset="1" stop-color="#ECD9BC"/>
+            </linearGradient>
+            <radialGradient id="menuTileShadow" cx="50%" cy="50%" r="50%">
+              <stop offset="0" stop-color="#140E08" stop-opacity=".38"/>
+              <stop offset="1" stop-color="#140E08" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+
+          <!-- Stein 1 (hinten links, 6|4) -->
+          <ellipse cx="52" cy="75.5" rx="12.4" ry="9.3" fill="url(#menuTileShadow)"/>
+          <g transform="translate(52,50) rotate(-16)">
+            <rect x="-13.5" y="-29" width="27" height="58" rx="5.5" fill="url(#menuTileFace)" stroke="#2B2017" stroke-width="2.4"/>
+            <path d="M-9.5,-26.5 h19" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round" opacity=".5"/>
+            <line x1="-9.5" y1="0" x2="9.5" y2="0" stroke="#3F7D78" stroke-opacity=".5" stroke-width="1.3"/>
+            <circle cx="-6.1" cy="-23.0" r="2.1" fill="#2B2017"/>
+            <circle cx="6.1" cy="-23.0" r="2.1" fill="#2B2017"/>
+            <circle cx="-6.1" cy="-14.5" r="2.1" fill="#2B2017"/>
+            <circle cx="6.1" cy="-14.5" r="2.1" fill="#2B2017"/>
+            <circle cx="-6.1" cy="-6.0" r="2.1" fill="#2B2017"/>
+            <circle cx="6.1" cy="-6.0" r="2.1" fill="#2B2017"/>
+            <circle cx="-6.1" cy="7.8" r="2.1" fill="#2B2017"/>
+            <circle cx="6.1" cy="7.8" r="2.1" fill="#2B2017"/>
+            <circle cx="-6.1" cy="21.2" r="2.1" fill="#2B2017"/>
+            <circle cx="6.1" cy="21.2" r="2.1" fill="#2B2017"/>
+          </g>
+
+          <!-- Stein 2 (hinten rechts, 2|5) -->
+          <ellipse cx="130" cy="71.5" rx="12.4" ry="9.3" fill="url(#menuTileShadow)"/>
+          <g transform="translate(130,46) rotate(13)">
+            <rect x="-13.5" y="-29" width="27" height="58" rx="5.5" fill="url(#menuTileFace)" stroke="#2B2017" stroke-width="2.4"/>
+            <path d="M-9.5,-26.5 h19" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round" opacity=".5"/>
+            <line x1="-9.5" y1="0" x2="9.5" y2="0" stroke="#3F7D78" stroke-opacity=".5" stroke-width="1.3"/>
+            <circle cx="-6.1" cy="-21.2" r="2.1" fill="#2B2017"/>
+            <circle cx="6.1" cy="-7.8" r="2.1" fill="#2B2017"/>
+            <circle cx="-6.1" cy="7.8" r="2.1" fill="#2B2017"/>
+            <circle cx="6.1" cy="7.8" r="2.1" fill="#2B2017"/>
+            <circle cx="0" cy="14.5" r="2.1" fill="#2B2017"/>
+            <circle cx="-6.1" cy="21.2" r="2.1" fill="#2B2017"/>
+            <circle cx="6.1" cy="21.2" r="2.1" fill="#2B2017"/>
+          </g>
+
+          <!-- Stein 3 (vorne links, 1|3) -->
+          <ellipse cx="68" cy="93.5" rx="12.4" ry="9.3" fill="url(#menuTileShadow)"/>
+          <g transform="translate(68,68) rotate(-7)">
+            <rect x="-13.5" y="-29" width="27" height="58" rx="5.5" fill="url(#menuTileFace)" stroke="#2B2017" stroke-width="2.4"/>
+            <path d="M-9.5,-26.5 h19" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round" opacity=".5"/>
+            <line x1="-9.5" y1="0" x2="9.5" y2="0" stroke="#3F7D78" stroke-opacity=".5" stroke-width="1.3"/>
+            <circle cx="0" cy="-14.5" r="2.1" fill="#2B2017"/>
+            <circle cx="-6.1" cy="7.8" r="2.1" fill="#2B2017"/>
+            <circle cx="0" cy="14.5" r="2.1" fill="#2B2017"/>
+            <circle cx="6.1" cy="21.2" r="2.1" fill="#2B2017"/>
+          </g>
+
+          <!-- Stein 4 (vorne rechts, Doppel-Sechs als Blickfang) -->
+          <ellipse cx="112" cy="91.5" rx="12.4" ry="9.3" fill="url(#menuTileShadow)"/>
+          <g transform="translate(112,66) rotate(9)">
+            <rect x="-13.5" y="-29" width="27" height="58" rx="5.5" fill="url(#menuTileFace)" stroke="#2B2017" stroke-width="2.4"/>
+            <path d="M-9.5,-26.5 h19" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round" opacity=".5"/>
+            <line x1="-9.5" y1="0" x2="9.5" y2="0" stroke="#3F7D78" stroke-opacity=".5" stroke-width="1.3"/>
+            <circle cx="-6.1" cy="-23.0" r="2.1" fill="#2B2017"/>
+            <circle cx="6.1" cy="-23.0" r="2.1" fill="#2B2017"/>
+            <circle cx="-6.1" cy="-14.5" r="2.1" fill="#2B2017"/>
+            <circle cx="6.1" cy="-14.5" r="2.1" fill="#2B2017"/>
+            <circle cx="-6.1" cy="-6.0" r="2.1" fill="#2B2017"/>
+            <circle cx="6.1" cy="-6.0" r="2.1" fill="#2B2017"/>
+            <circle cx="-6.1" cy="6.0" r="2.1" fill="#2B2017"/>
+            <circle cx="6.1" cy="6.0" r="2.1" fill="#2B2017"/>
+            <circle cx="-6.1" cy="14.5" r="2.1" fill="#2B2017"/>
+            <circle cx="6.1" cy="14.5" r="2.1" fill="#2B2017"/>
+            <circle cx="-6.1" cy="23.0" r="2.1" fill="#2B2017"/>
+            <circle cx="6.1" cy="23.0" r="2.1" fill="#2B2017"/>
+          </g>
+        </svg>
+        <p class="menu-title">WOOP-DOMINO</p>
+        <p class="menu-sub">Klassisches Anlege-Domino · Wooptastic Entertainment</p>
+
+        <div class="mode-card" data-mode="ai">
+          <div class="ic">🤖</div>
+          <div class="tx"><strong>Gegen Computer</strong><span>Freies Spiel gegen eine anpassungsfähige Gegnerin</span></div>
+        </div>
+        <div class="mode-card" data-mode="local">
+          <div class="ic">👥</div>
+          <div class="tx"><strong>2 Spieler lokal</strong><span>Pass &amp; Play auf einem Gerät</span></div>
+        </div>
+        <div class="mode-card" data-mode="online">
+          <div class="ic">🌐</div>
+          <div class="tx"><strong>WoopRoomP2P (Online)</strong><span>Experimenteller Online-Raum, Code zum Verbinden</span></div>
+        </div>
+
+        <div class="ai-level-row">
+          <div class="ai-level-label"><span>Gegnerstärke</span><span class="val" id="aiLevelMenuVal">5 / 10</span></div>
+          <input type="range" id="aiLevelMenu" min="0" max="10" value="5" aria-label="Gegnerstärke">
+        </div>
+        <div class="kid-toggle">
+          <label class="switch">
+            <input type="checkbox" id="kidToggle">
+            <span class="slider"></span>
+          </label>
+          <span>Kindermodus (nachsichtiger Gegner, Hilfen &amp; „1 Zug zurück“)</span>
+        </div>
+        <div class="footer-credit">Bernhard Stiegler / Wooptastic Entertainment</div>
+      </div>
+    </section>
+
+    <!-- ================= GAME ================= -->
+    <section id="screenGame" class="screen">
+      <div id="gameCanvasWrap">
+        <canvas id="gameCanvas"></canvas>
+        <div id="passGate">
+          <strong id="passGateText">Spieler 2 ist dran</strong>
+          <span>Gerät weitergeben, dann antippen</span>
+          <button id="passGateBtn">Weiter</button>
+        </div>
+        <div id="takebackBar">
+          <span>Zug zurücknehmen?</span>
+          <button class="tb-yes" id="takebackYes">↺ Zurück</button>
+          <button class="tb-no" id="takebackNo">Nein, passt!</button>
+        </div>
+        <div id="endDialog" role="dialog" aria-modal="true" aria-labelledby="endDialogText">
+          <strong id="endDialogText">Partie beendet</strong>
+          <div id="endDialogActions">
+            <button class="end-btn accent" id="endDialogReplay">↻ Nochmal spielen</button>
+            <button class="end-btn" id="endDialogMenu">← Menü</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= ONLINE ================= -->
+    <section id="screenOnline" class="screen">
+      <div class="inner">
+        <h2>🌐 WoopRoomP2P</h2>
+        <p class="p2p-note">Serverlose Peer-zu-Peer-Verbindung per Code-Austausch (Copy &amp; Paste) – keine Server, keine Accounts. Funktioniert am zuverlässigsten im selben Netzwerk; über das offene Internet ggf. eingeschränkt (NAT/Firewall).</p>
+
+        <div class="p2p-status-pill"><span class="p2p-status-dot" id="p2pStatusDot"></span><span id="p2pStatusText">Bereit</span></div>
+        <div class="p2p-hint" id="p2pStatusHint">Wähle deine Rolle, um den Verbindungsaufbau zu starten.</div>
+
+        <div class="p2p-role-row" id="p2pRoleChoice">
+          <button class="small-btn" id="btnP2pRoleHost">🖥️ Host<br><small style="font-weight:400;">Code erstellen</small></button>
+          <button class="small-btn" id="btnP2pRoleGuest">🚪 Gast<br><small style="font-weight:400;">Code einfügen</small></button>
+        </div>
+
+        <div class="online-card" id="p2pHostFlow" style="display:none;">
+          <h3>Schritt 1 · Einladungscode erstellen</h3>
+          <button class="small-btn" id="btnP2pCreateOffer">📋 Code erstellen &amp; kopieren</button>
+          <span class="p2p-copy-feedback" id="p2pHostCopyFeedback" style="display:none;">✓ kopiert</span>
+          <textarea id="p2pOfferCode" readonly placeholder="Einladungscode erscheint hier..."></textarea>
+          <h3>Schritt 2 · Antwortcode vom Gast einfügen</h3>
+          <textarea id="p2pAnswerInput" placeholder="WOOP1:..."></textarea>
+          <button class="small-btn" id="btnP2pConfirmAnswer">✅ Antwortcode bestätigen &amp; verbinden</button>
+        </div>
+
+        <div class="online-card" id="p2pGuestFlow" style="display:none;">
+          <h3>Host-Code einfügen</h3>
+          <textarea id="p2pOfferInput" placeholder="WOOP1:..."></textarea>
+          <button class="small-btn" id="btnP2pCreateAnswer">📋 Antwortcode erzeugen &amp; kopieren</button>
+          <span class="p2p-copy-feedback" id="p2pGuestCopyFeedback" style="display:none;">✓ kopiert</span>
+          <textarea id="p2pGuestAnswerCode" readonly placeholder="Antwortcode erscheint hier..."></textarea>
+          <div class="p2p-note">Sende diesen Code an den Host.</div>
+        </div>
+
+        <p id="p2pActionStatus" style="font-size:.85rem;opacity:.85;min-height:1.2em;"></p>
+        <button class="small-btn" id="p2pBack">← Zurück zum Menü</button>
+        <div class="footer-credit">Bernhard Stiegler / Wooptastic Entertainment</div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<!-- ============ MODAL: RULES ============ -->
+<div class="modal" id="modalRules" role="dialog" aria-modal="true" aria-labelledby="rulesTitle" hidden>
+  <div class="modal-box">
+    <div class="bruno-header">
+      <div id="brunoAvatarWrapModal" class="bruno-wrap idle">
+        <img class="bruno-avatar" src="data:image/jpeg;base64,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" alt="Meister Bruno" draggable="false">
+      </div>
+      <div>
+        <strong>Meister Bruno erklärt</strong>
+        <span>Regeln in 30 Sekunden</span>
+      </div>
+    </div>
+    <h2 id="rulesTitle">❓ Spielregeln in 30 Sekunden</h2>
+    <div class="rule-step"><div class="num">1</div><div><strong>Gleiche Augenzahl anlegen:</strong> Lege einen Stein mit der gleichen Augenzahl an ein offenes Ende der Kette an. Passt kein Stein in deiner Hand, ziehst du einen Stein vom Stapel – bis du legen kannst oder der Stapel leer ist.</div></div>
+    <div class="rule-step"><div class="num">2</div><div><strong>Pasch-Steine quer legen:</strong> Ein Doppelstein (z. B. 4-4) zeigt auf beiden Hälften die gleiche Zahl, passt an beide Enden und wird traditionell quer gelegt. Behalte hohe Pasch-Steine im Auge – sie öffnen dir später mehr Möglichkeiten!</div></div>
+    <div class="rule-step"><div class="num">3</div><div><strong>Gewinnen:</strong> Wer zuerst alle seine Steine abgelegt hat oder – falls niemand mehr legen kann – die wenigsten Augen auf der Hand hält, gewinnt die Partie.</div></div>
+    <h3>Regel-Coach</h3>
+    <p>Im <strong>Kindermodus</strong> leuchten passende Steine in deiner Hand und die offenen Anlege-Enden automatisch auf. Ohne Kindermodus hilft dir der 💡-Tipp-Button auf Wunsch weiter. Meister Bruno kommentiert außerdem laufend am unteren Spruch-Band.</p>
+    <div class="modal-footer"><button class="modal-close" id="rulesClose">Verstanden</button></div>
+  </div>
+</div>
+
+<!-- ============ MODAL: SETTINGS ============ -->
+<div class="modal" id="modalSettings" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
+  <div class="modal-box">
+    <h2 id="settingsTitle">⚙ Einstellungen</h2>
+
+    <div class="settings-row">
+      <label for="chkReducedMotion">Bewegungen reduzieren (Barrierefreiheit)</label>
+      <input type="checkbox" id="chkReducedMotion">
+    </div>
+    <div class="settings-row">
+      <label for="chkMute">Ton stummschalten</label>
+      <input type="checkbox" id="chkMute">
+    </div>
+    <div class="settings-row">
+      <label for="rngVolume">Lautstärke</label>
+      <input type="range" id="rngVolume" min="0" max="100" value="80">
+    </div>
+    <div class="settings-row">
+      <label for="chkKidsInGame">Kindermodus</label>
+      <input type="checkbox" id="chkKidsInGame">
+    </div>
+    <div class="settings-row">
+      <span>Tipp (falls nicht in der Kopfzeile sichtbar)</span>
+      <button class="small-btn" id="btnTipSettings">💡 Tipp zeigen</button>
+    </div>
+    <div class="ai-level-row">
+      <div class="ai-level-label"><span>Gegnerstärke</span><span class="val" id="aiLevelGameVal">5 / 10</span></div>
+      <input type="range" id="rngAiLevel" min="0" max="10" value="5" aria-label="Gegnerstärke">
+    </div>
+
+    <h3>Spielstand exportieren / importieren</h3>
+    <textarea class="statebox" id="stateExportBox" readonly></textarea>
+    <button class="small-btn" id="btnStateExport">Exportieren</button>
+    <button class="small-btn" id="btnStateCopy">Kopieren</button>
+    <textarea class="statebox" id="stateImportBox" placeholder="Spielstand-JSON hier einfügen..."></textarea>
+    <button class="small-btn" id="btnStateImport">Importieren</button>
+
+    <div class="footer-credit">Bernhard Stiegler / Wooptastic Entertainment</div>
+    <div class="modal-footer"><button class="modal-close" id="settingsClose">Schließen</button></div>
+  </div>
+</div>
+
+<div id="toast" aria-live="polite"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ======================================================================
+   WOOP-DOMINO v0.1.2 #003 — Wooptastic Entertainment
+   Single-File HTML5/Canvas/WebAudio Prototyp
+   Leitplanken: 0% Ads/MTX/Tracker, 100% Offline, 100% Phobieschutz, Ponytail-Prinzip
+   v0.1.1: WoopRoomP2P ersetzt durch serverloses WebRTC-P2P-Modul
+   WoopP2PCopyPaste (WOOP1:-Copy/Paste-Codes, unveraendert uebernommen aus
+   4-IN-A-ROW-DUEL_v0.1.4_b005.html, Wooptastic Entertainment) mit
+   Host-Sync-Autoritaet, Rollback bei Sendefehlern und eigenen Selbsttests.
+   NEU in v0.1.2 #003: Design-Standard aus WOOP-CHESS_v0.1.7_b009.html
+   uebernommen (Anthrazit-/Schiefer-Atmosphaere, warme Parchment-/Holz-
+   Brettoptik mit abgerundeten Ecken, Gold-Rahmen und feiner Tiefe,
+   2.5D-Steine mit Bodenschatten/Verlaufsfuellung/Gold-Innenakzenten,
+   zentriertes Status-Banner unter der Topbar, reduzierte kreisrunde
+   Icon-Buttons im WOOP-CHESS-Stil). Alle Spielmechaniken, Modi (inkl.
+   WebRTC-P2P "WOOP1:" und VoiceBank-Vorbereitung) sowie saemtliche
+   Leitplanken unveraendert erhalten/nicht ueberschrieben.
+   NEU in v0.1.3 #004: Umstellung auf den WOOP-CHESS/Classic-Baukasten-
+   Standard (Anthrazit-Edition) mit einheitlichem Akzentton (#5AA9A3 statt
+   Bernstein-Orange) ueberall (Topbar, Steine, Anlege-Zonen-Hints, Icons,
+   Hervorhebungen). Neu: Meister Bruno (meister_bruno_avatar.jpg) als
+   interaktives Maskottchen/Regel-Erklaerer/Tueftler-Kommentator - rundes
+   Charakter-Badge mit CSS-Zustandsanimationen (idle/speaking/react_good/
+   react_blunder), sauberem <img>-Fallback auf ein gezeichnetes "MB"-Abzeichen
+   falls die Bilddatei (noch) fehlt, optionalen weichen WebAudio-Toenen und
+   einer Spruch-Leiste unter dem Status-Banner, die nach ca. 3.5-4s sanft
+   ausblendet (Opacity-Uebergang, keine Layout-Verschiebung). Bruno erklaert
+   beim Erststart sowie per Klick auf "❓ Regeln" die 3 Kernschritte und
+   kommentiert waehrend der Partie (Pasch gelegt, Nachziehen, Blockade/
+   Aussetzen, Rundensieg/-niederlage/Unentschieden). Footer-Urhebervermerk
+   "Bernhard Stiegler / Wooptastic Entertainment" zusaetzlich im Hauptmenue
+   ergaenzt. Alle bestehenden Spielmechaniken, Modi (KI, Pass & Play, Kinder-
+   modus, WebRTC-P2P "WOOP1:", VoiceBank) unveraendert erhalten/nicht
+   ueberschrieben.
+   NEU in v0.1.4 #005: Anthrazit-Edition-Standard mit Meister Bruno als
+   alleinigem, deutlich groesserem Charakter-Coach (84-96px rundes Badge,
+   zuvor 44px) neben der Kommentar-/Regel-Leiste - es ist zu jedem Zeitpunkt
+   nur dieser eine Charakter sichtbar. Hinweis: meister_bruno_avatar.jpg lag
+   in WOOPTASTIC/03-COMMANDER-SPIELBAR-TESTEN/WOOP-DOMINO/ (und im gesamten
+   Drive) noch nicht vor - an ihrer Stelle wurde ein eigens gezeichnetes,
+   unverwechselbares Meister-Bruno-Portrait erzeugt (keine reale Person, kein
+   fremdes Markenzeichen), als meister_bruno_avatar.jpg im selben Ordner
+   abgelegt UND zusaetzlich auf 160x160px komprimiert (JPEG q97, ca. 11.7 KB)
+   als Data-URI direkt in dieses Build eingebettet - kein externer Datei-
+   Request noetig, 100% offline lauffaehig. Tonfall durchgehend gemuetlich-
+   tueftlerisch/liebenswert, niemals schroff: Zustand "react_blunder" in
+   "react_clumsy" umbenannt (CSS-Keyframe, JS-State, Selbsttests) und die
+   zugehoerigen Sprueche so umformuliert, dass sie Brunos eigene liebenswerte
+   Patschertheit zeigen statt Kritik am Spielzug. Neue "placeLines"-Kategorie
+   kommentiert normale Anlege-Zuege (u.a. "Gleiche Augenzahl anlegen - ganz
+   entspannt!"). Kommentar-Leiste (Auto-Ausblenden nach ca. 3.6-3.9s, reine
+   Opacity-Transition, feste Mindesthoehe) unveraendert beibehalten; neue
+   Meldungen ersetzen alte sofort und starten den Ausblend-Timer neu. Alle
+   bestehenden Spielmechaniken, Modi (KI, Pass & Play, Kindermodus, WebRTC-P2P
+   "WOOP1:", VoiceBank) unveraendert erhalten/nicht ueberschrieben.
+   ====================================================================== */
+const GAME_VERSION = 'v0.1.6 #008';
+const AI_THINK_MIN_MS = 450, AI_THINK_MAX_MS = 900; // menschliches KI-Tempo, leicht variierend
+
+/* =========================================================================
+   window.WoopP2PCopyPaste — geprueftes P2P-Modul (unveraendert uebernommen
+   aus 4-IN-A-ROW-DUEL_v0.1.4_b005.html, Wooptastic Entertainment)
+   ========================================================================= */
+window.WoopP2PCopyPaste = (function(){
+
+
+  const PREFIX = "WOOP1:";
+  const MAX_CODE_LENGTH = 20000;        // Laengenlimit gegen Missbrauch
+  const ICE_GATHER_TIMEOUT_MS = 1400;   // Timeout-Fallback fuers ICE-Gathering
+  const DANGEROUS_KEYS = ["__proto__", "constructor", "prototype"];
+  const BASE64_CHARSET_RE = /^[A-Za-z0-9+/=]+$/;
+
+  let pc = null;
+  let dataChannel = null;
+  let role = null;           // 'host' | 'guest' | null
+  let currentState = "idle";
+  let onMoveCb = null;
+  let onStateChangeCb = null;
+
+
+  function setState(next){
+    currentState = next;
+    if (typeof onStateChangeCb === "function") {
+      try { onStateChangeCb(next); } catch(e){ /* consumer error, ignore */ }
+    }
+  }
+
+  // --- Codierung (Base64 + Praefix) -----------------------------------
+
+  function encode(obj){
+    const json = JSON.stringify(obj);
+    const b64 = btoa(unescape(encodeURIComponent(json)));
+    return PREFIX + b64;
+  }
+
+  function assertSafeObject(value, depth){
+    depth = depth || 0;
+    if (depth > 12) throw new Error("payload_too_deep");
+    if (value === null || typeof value !== "object") return;
+    const keys = Object.keys(value);
+    for (let i = 0; i < keys.length; i++){
+      if (DANGEROUS_KEYS.indexOf(keys[i]) !== -1){
+        throw new Error("prototype_pollution_key:" + keys[i]);
+      }
+      assertSafeObject(value[keys[i]], depth + 1);
+    }
+  }
+
+  function decode(input){
+    if (typeof input !== "string") throw new Error("invalid_type");
+    const trimmed = input.trim();
+    if (trimmed.length === 0) throw new Error("empty_input");
+    if (trimmed.length > MAX_CODE_LENGTH) throw new Error("code_too_long");
+    if (trimmed.indexOf(PREFIX) !== 0) throw new Error("missing_prefix");
+    const b64 = trimmed.slice(PREFIX.length);
+    if (b64.length === 0) throw new Error("empty_payload");
+    if (!BASE64_CHARSET_RE.test(b64)) throw new Error("invalid_base64_charset");
+    let json;
+    try {
+      json = decodeURIComponent(escape(atob(b64)));
+    } catch(e){
+      throw new Error("invalid_base64_decode");
+    }
+    let parsed;
+    try {
+      parsed = JSON.parse(json);
+    } catch(e){
+      throw new Error("invalid_json");
+    }
+    assertSafeObject(parsed);
+    return parsed;
+  }
+
+  // --- ICE-Gathering mit Timeout-Fallback -----------------------------
+
+  function waitForIceGathering(peerConnection){
+    return new Promise(function(resolve){
+      if (peerConnection.iceGatheringState === "complete"){
+        resolve();
+        return;
+      }
+      let finished = false;
+      const finish = function(){
+        if (finished) return;
+        finished = true;
+        peerConnection.removeEventListener("icegatheringstatechange", onChange);
+        peerConnection.removeEventListener("icecandidate", onCandidate);
+        resolve();
+      };
+      const onChange = function(){
+        if (peerConnection.iceGatheringState === "complete") finish();
+      };
+      // Fruehzeitiger Ausstieg, sobald mindestens ein nutzbarer (srflx- oder
+      // host-)Kandidat gesammelt wurde, statt immer auf "complete" oder das
+      // volle Timeout zu warten - das genuegt fuer eine funktionsfaehige
+      // Verbindung und verkuerzt den Verbindungsaufbau spuerbar.
+      const onCandidate = function(ev){
+        if (ev && ev.candidate && typeof ev.candidate.candidate === "string"
+            && /\btyp (host|srflx)\b/.test(ev.candidate.candidate)){
+          finish();
+        }
+      };
+      peerConnection.addEventListener("icegatheringstatechange", onChange);
+      peerConnection.addEventListener("icecandidate", onCandidate);
+      setTimeout(finish, ICE_GATHER_TIMEOUT_MS);
+    });
+  }
+  function getIceGatherTimeoutMs(){ return ICE_GATHER_TIMEOUT_MS; }
+
+  // --- Peer-Connection / DataChannel Verdrahtung ----------------------
+
+  // "connected_<role>" wird NUR vom DataChannel-"open"-Event ausgeloest
+  // (das ist der einzige verlaessliche Zeitpunkt, an dem sendMove()
+  // tatsaechlich funktioniert) - connectionstatechange dient nur noch der
+  // Verbindungsabbruch-Erkennung. Verhindert die Race-Condition zwischen
+  // Peer-Verbindung.connectionState und RTCDataChannel.readyState.
+  function createPeerConnection(){
+    const conn = new RTCPeerConnection({ iceServers: [] });
+    conn.addEventListener("connectionstatechange", function(){
+      if (conn.connectionState === "disconnected" ||
+          conn.connectionState === "failed" ||
+          conn.connectionState === "closed"){
+        setState("disconnected");
+      }
+    });
+    return conn;
+  }
+
+  function isChannelOpen(){
+    return !!dataChannel && dataChannel.readyState === "open";
+  }
+
+  function wireDataChannel(channel){
+    const markOpen = function(){ setState("connected_" + role); };
+    channel.addEventListener("open", markOpen);
+    // Verteidigung gegen Race Condition: falls das "open"-Event bereits
+    // gefeuert hat, BEVOR wir hier unsere Listener angehaengt haben, pruefen
+    // wir den Zustand direkt synchron nach.
+    if (channel.readyState === "open"){ markOpen(); }
+    channel.addEventListener("close", function(){
+      setState("disconnected");
+    });
+    channel.addEventListener("message", function(ev){
+      let data;
+      try {
+        data = JSON.parse(ev.data);
+        assertSafeObject(data);
+      } catch(e){
+        return; // fehlerhafte/boesartige Nachricht stillschweigend verwerfen
+      }
+      if (typeof onMoveCb === "function"){
+        try { onMoveCb(data); } catch(e){ /* consumer error, ignore */ }
+      }
+    });
+  }
+
+  // --- Oeffentliche API ------------------------------------------------
+
+  async function createHostOffer(){
+    role = "host";
+    setState("creating_offer");
+    pc = createPeerConnection();
+    dataChannel = pc.createDataChannel("woop");
+    wireDataChannel(dataChannel);
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    await waitForIceGathering(pc);
+    setState("offer_ready");
+    return encode({ type: "offer", sdp: pc.localDescription.sdp });
+  }
+
+  async function joinWithOffer(offerCode){
+    const parsed = decode(offerCode);
+    if (parsed.type !== "offer" || typeof parsed.sdp !== "string"){
+      throw new Error("invalid_offer_payload");
+    }
+    role = "guest";
+    setState("joining");
+    pc = createPeerConnection();
+    pc.addEventListener("datachannel", function(ev){
+      dataChannel = ev.channel;
+      wireDataChannel(dataChannel);
+    });
+    await pc.setRemoteDescription({ type: "offer", sdp: parsed.sdp });
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+    await waitForIceGathering(pc);
+    setState("answer_ready");
+    return encode({ type: "answer", sdp: pc.localDescription.sdp });
+  }
+
+  async function completeHostHandshake(answerCode){
+    if (role !== "host" || !pc) throw new Error("not_host_or_no_offer");
+    const parsed = decode(answerCode);
+    if (parsed.type !== "answer" || typeof parsed.sdp !== "string"){
+      throw new Error("invalid_answer_payload");
+    }
+    setState("connecting");
+    await pc.setRemoteDescription({ type: "answer", sdp: parsed.sdp });
+  }
+
+  function sendMove(moveObj){
+    if (!dataChannel || dataChannel.readyState !== "open"){
+      throw new Error("channel_not_open");
+    }
+    dataChannel.send(JSON.stringify(moveObj));
+  }
+
+  function onMove(cb){ onMoveCb = cb; }
+  function onStateChange(cb){ onStateChangeCb = cb; }
+
+  function disconnect(){
+    if (dataChannel){ try { dataChannel.close(); } catch(e){} }
+    if (pc){ try { pc.close(); } catch(e){} }
+    dataChannel = null;
+    pc = null;
+    role = null;
+    setState("idle");
+  }
+
+  function getState(){ return currentState; }
+  function getRole(){ return role; }
+
+  // --- Selbsttests (keine Netzwerkvoraussetzung) ----------------------
+
+
+  return {
+    createHostOffer: createHostOffer,
+    joinWithOffer: joinWithOffer,
+    completeHostHandshake: completeHostHandshake,
+    sendMove: sendMove,
+    onMove: onMove,
+    onStateChange: onStateChange,
+    disconnect: disconnect,
+    getState: getState,
+    getRole: getRole,
+    isChannelOpen: isChannelOpen,
+    getIceGatherTimeoutMs: getIceGatherTimeoutMs
+  };
+})();
+
+/* ---------------------------------------------------------------------
+   0. VoiceBank-Modul (vorbereitet, 16 Slots, Data-URI-Hook + Untertitel)
+   --------------------------------------------------------------------- */
+const VoiceBank = {
+  slots: {
+    greet_01:  { audio: '', subtitle: 'Willkommen zur Partie!' },
+    greet_02:  { audio: '', subtitle: 'Auf ein gutes Spiel!' },
+    turn_player:{ audio: '', subtitle: 'Du bist am Zug.' },
+    turn_ai:   { audio: '', subtitle: 'Der Computer überlegt...' },
+    win_01:    { audio: '', subtitle: 'Hervorragend gewonnen!' },
+    win_02:    { audio: '', subtitle: 'Glückwunsch zum Sieg!' },
+    loss_01:   { audio: '', subtitle: 'Gutes Spiel! Neuer Versuch?' },
+    loss_02:   { audio: '', subtitle: 'Knappe Partie!' },
+    draw_01:   { audio: '', subtitle: 'Unentschieden!' },
+    draw_02:   { audio: '', subtitle: 'Remis – ausgeglichenes Duell.' },
+    hint_01:   { audio: '', subtitle: 'Achte auf die offenen Enden.' },
+    hint_02:   { audio: '', subtitle: 'Dieser Stein passt gut!' },
+    undo_01:   { audio: '', subtitle: 'Zug zurückgenommen.' },
+    special_01:{ audio: '', subtitle: 'Toller Doppelstein!' },
+    special_02:{ audio: '', subtitle: 'Sonderzug angewendet!' },
+    error_01:  { audio: '', subtitle: 'Hier nicht möglich.' }
+  },
+  muted:false,
+  volume:0.8,
+  audioCtx:null,
+  ensureCtx(){
+    if(!this.audioCtx){
+      try{ this.audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ /* no-op offline fallback */ }
+    }
+  },
+  play(slotId){
+    const slot = this.slots[slotId];
+    if(!slot) return;
+    showToast(slot.subtitle);
+    if(this.muted) return;
+    // 100% offline via lokale Data-URI; aktuell leer -> reiner Untertitel-Fallback.
+    if(slot.audio){
+      this.ensureCtx();
+      try{
+        const a = new Audio(slot.audio);
+        a.volume = this.volume;
+        a.playbackRate = 0.95 + Math.random()*0.10; // leichte organische Variation
+        a.play().catch(()=>{ /* Autoplay evtl. blockiert - Untertitel bleibt Fallback */ });
+      }catch(e){ /* stiller Fallback */ }
+    }
+  }
+};
+
+/* ---------------------------------------------------------------------
+   0b. Meister Bruno — alleiniger, liebenswerter Regel-Erklärer & Tüftler-
+   Kommentator. Großes rundes Charakter-Badge (84–96px, als Data-URI
+   eingebettetes meister_bruno_avatar.jpg, 160×160px komprimiert) mit CSS-
+   Zustandsanimationen (idle/speaking/react_good/react_clumsy), sauberem
+   <img>-Fallback auf ein gezeichnetes "MB"-Abzeichen als defensive
+   Absicherung, optionalen weichen WebAudio-Tönen (kein .m4a nötig, jederzeit
+   stummschaltbar) und einer Spruch-Leiste mit Auto-Ausblenden nach ca.
+   3.5–4s (reine Opacity-Transition, keine Layout-Verschiebung). Tonfall
+   immer gemütlich-tüftlerisch und liebenswert, niemals schroff.
+   --------------------------------------------------------------------- */
+const BrunoSFX = {
+  ctx: null,
+  ensureCtx(){
+    if(!this.ctx){
+      try{ this.ctx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ /* offline-Fallback: stumm */ }
+    }
+    return this.ctx;
+  },
+  tone(freqs, dur, gainPeak){
+    if(VoiceBank.muted) return;
+    const ctx = this.ensureCtx();
+    if(!ctx) return;
+    try{
+      const now = ctx.currentTime;
+      freqs.forEach((f, i)=>{
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = f;
+        const t0 = now + i*dur*0.42;
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.linearRampToValueAtTime((gainPeak||0.08)*VoiceBank.volume, t0+0.04);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(t0); osc.stop(t0+dur+0.02);
+      });
+    }catch(e){ /* stiller Fallback */ }
+  },
+  greet(){ this.tone([392,523.25], 0.32, 0.07); },
+  good(){ this.tone([523.25,659.25,783.99], 0.26, 0.08); },
+  clumsy(){ this.tone([349.23,392.00], 0.30, 0.07); },
+  win(){ this.tone([523.25,659.25,783.99,1046.5], 0.24, 0.09); }
+};
+
+const Bruno = {
+  wraps: [],      // alle Avatar-Wrapper (Leiste + Regeln-Modal-Kopf)
+  textEl: null,
+  hideTimer: null,
+  state: 'idle',
+  firstLines: [
+    'Na, Lust auf eine Partie Domino?',
+    'Ich bin Meister Bruno – frag mich jederzeit über „❓ Regeln“!'
+  ],
+  placeLines: [
+    'Gleiche Augenzahl anlegen – ganz entspannt!',
+    'Schön angelegt, weiter so!',
+    'Passt gut – die Kette wächst gemütlich weiter.'
+  ],
+  paschLines: [
+    'Schön angelegt, der Pasch sitzt!',
+    'Ha, ein Doppelstein! Der öffnet dir später so manche Tür.',
+    'Pasch gelegt – da freut sich der Tüftler in mir.'
+  ],
+  drawLines: [
+    'Nanu, da muss ich wohl einen Stein ziehen!',
+    'Nachziehen ist auch eine Strategie – Geduld zahlt sich aus.',
+    'Nichts Passendes dabei – ab zum Stapel damit.'
+  ],
+  blockLines: [
+    'Nanu, da hakt es bei mir im Kopf – es geht gerade gar nichts, aussetzen!',
+    'Hmm, verzwickte Lage – niemand kann gerade legen.',
+    'Festgefahren! Das nennt man eine klassische Domino-Blockade.'
+  ],
+  winLines: [
+    'Alle Steine abgelegt – hervorragend gespielt!',
+    'Das war eine runde Sache – Glückwunsch zum Sieg!'
+  ],
+  lossLines: [
+    'Diesmal nicht – aber die nächste Partie wartet schon!',
+    'Nanu, das kam anders als gedacht – Kopf hoch, nächstes Mal klappt es!'
+  ],
+  drawGameLines: [
+    'Unentschieden – ein ausgeglichenes Tüftler-Duell!'
+  ],
+  init(){
+    this.wraps = Array.prototype.slice.call(document.querySelectorAll('#brunoAvatarWrap, #brunoAvatarWrapModal'));
+    this.textEl = $('brunoText');
+    // Sauberer Fallback (defensive Absicherung): sollte das eingebettete
+    // Data-URI-Bild aus irgendeinem Grund nicht laden, wird das <img> durch
+    // ein gezeichnetes "MB"-Abzeichen ersetzt - Layout/Badge-Form bleibt
+    // identisch erhalten.
+    document.querySelectorAll('img.bruno-avatar').forEach(img=>{
+      img.addEventListener('error', function onErr(){
+        img.removeEventListener('error', onErr);
+        const fb = document.createElement('div');
+        fb.className = 'bruno-fallback';
+        fb.textContent = 'MB';
+        fb.setAttribute('aria-label', 'Meister Bruno');
+        img.replaceWith(fb);
+      }, { once:true });
+    });
+    this.setState('idle');
+  },
+  setState(state){
+    this.state = state;
+    this.wraps.forEach(w=>{ if(w) w.className = 'bruno-wrap ' + state; });
+  },
+  pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; },
+  say(text, state, sfx){
+    if(!this.textEl) return;
+    this.textEl.textContent = text;
+    this.textEl.classList.add('show');
+    this.setState(state||'speaking');
+    if(sfx && typeof BrunoSFX[sfx]==='function') BrunoSFX[sfx]();
+    clearTimeout(this.hideTimer);
+    this.hideTimer = setTimeout(()=>{
+      this.textEl.classList.remove('show');
+      this.setState('idle');
+    }, 3600 + Math.random()*300); // ~3.5-4s Auto-Ausblenden, Layout-Höhe bleibt stabil
+  },
+  greetFirstStart(){ this.say(this.pick(this.firstLines), 'speaking', 'greet'); },
+  placeNormal(){ this.say(this.pick(this.placeLines), 'speaking'); },
+  pasch(){ this.say(this.pick(this.paschLines), 'react_good', 'good'); },
+  mustDraw(){ this.say(this.pick(this.drawLines), 'speaking'); },
+  blockade(){ this.say(this.pick(this.blockLines), 'react_clumsy', 'clumsy'); },
+  roundWin(){ this.say(this.pick(this.winLines), 'react_good', 'win'); },
+  roundLoss(){ this.say(this.pick(this.lossLines), 'react_clumsy', 'clumsy'); },
+  roundDraw(){ this.say(this.pick(this.drawGameLines), 'speaking'); }
+};
+
+/* ---------------------------------------------------------------------
+   1. Grund-Setup, DOM-Referenzen
+   --------------------------------------------------------------------- */
+const $ = (id)=>document.getElementById(id);
+const canvas = $('gameCanvas');
+const ctx = canvas.getContext('2d');
+let DPR = Math.max(1, window.devicePixelRatio||1);
+
+const screens = {
+  menu: $('screenMenu'),
+  game: $('screenGame'),
+  online: $('screenOnline')
+};
+function showScreen(name){
+  Object.values(screens).forEach(s=>s.classList.remove('active'));
+  screens[name].classList.add('active');
+}
+
+function showToast(text){
+  const t = $('toast');
+  t.textContent = text;
+  t.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+/* ---------------------------------------------------------------------
+   2. Domino-Engine (geteilt von Mensch / KI / Online-Peer)
+   --------------------------------------------------------------------- */
+const PIP_PATTERNS = {
+  0: [],
+  1: [[0.5,0.5]],
+  2: [[0.25,0.25],[0.75,0.75]],
+  3: [[0.25,0.25],[0.5,0.5],[0.75,0.75]],
+  4: [[0.25,0.25],[0.75,0.25],[0.25,0.75],[0.75,0.75]],
+  5: [[0.25,0.25],[0.75,0.25],[0.5,0.5],[0.25,0.75],[0.75,0.75]],
+  6: [[0.25,0.18],[0.75,0.18],[0.25,0.5],[0.75,0.5],[0.25,0.82],[0.75,0.82]]
+};
+
+function buildSet(){
+  const set=[];
+  for(let i=0;i<=6;i++) for(let j=i;j<=6;j++) set.push([i,j]);
+  return set; // 28 Steine
+}
+function shuffle(arr){
+  for(let i=arr.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]]=[arr[j],arr[i]];
+  }
+  return arr;
+}
+function pipSum(tile){ return tile[0]+tile[1]; }
+
+function freshState(mode, kids, level){
+  const set = shuffle(buildSet());
+  const hand0 = set.splice(0,7);
+  const hand1 = set.splice(0,7);
+  return {
+    mode: mode||'ai',           // 'ai' | 'local' | 'online'
+    kids: !!kids,
+    level: (typeof level==='number' && level>=0 && level<=10) ? level : 5, // Gegnerstärke 0-10, neutral
+    takebackUsed: false,        // faires Zurücknehmen: max. 1x pro Partie, nur Modus 'ai'
+    players:[
+      {id:0, name: mode==='local' ? 'Spieler 1' : 'Du', isAI:false, hand:hand0},
+      {id:1, name: mode==='local' ? 'Spieler 2' : (mode==='online' ? 'Mitspieler:in' : 'Computer'), isAI: mode==='ai', hand:hand1}
+    ],
+    boneyard: set,
+    seq: [],          // Kette: {left,right}
+    startOffset: 0,
+    leftEnd: null,
+    rightEnd: null,
+    turn: 0,
+    finished: false,
+    winnerIdx: null,
+    passCount: 0,
+    history: []        // Undo-Snapshots (Kindermodus)
+  };
+}
+
+function snapshotState(s){
+  // Tiefe Kopie der relevanten Felder für Undo / Export
+  return JSON.parse(JSON.stringify({
+    mode:s.mode, kids:s.kids, players:s.players, boneyard:s.boneyard,
+    seq:s.seq, startOffset:s.startOffset, leftEnd:s.leftEnd, rightEnd:s.rightEnd,
+    turn:s.turn, finished:s.finished, winnerIdx:s.winnerIdx, passCount:s.passCount
+  }));
+}
+function restoreFromSnapshot(s, snap){
+  s.mode=snap.mode; s.kids=snap.kids; s.players=snap.players; s.boneyard=snap.boneyard;
+  s.seq=snap.seq; s.startOffset=snap.startOffset; s.leftEnd=snap.leftEnd; s.rightEnd=snap.rightEnd;
+  s.turn=snap.turn; s.finished=snap.finished; s.winnerIdx=snap.winnerIdx; s.passCount=snap.passCount;
+}
+
+function validEndsForTile(s, tile){
+  const ends=[];
+  if(s.seq.length===0){ ends.push('center'); return ends; }
+  if(tile[0]===s.leftEnd || tile[1]===s.leftEnd) ends.push('left');
+  if(tile[0]===s.rightEnd || tile[1]===s.rightEnd) ends.push('right');
+  return ends;
+}
+function handHasValidMove(s, playerIdx){
+  const hand = s.players[playerIdx].hand;
+  for(let i=0;i<hand.length;i++){
+    if(validEndsForTile(s, hand[i]).length>0) return true;
+  }
+  return false;
+}
+function firstValidMove(s, playerIdx){
+  const hand = s.players[playerIdx].hand;
+  for(let i=0;i<hand.length;i++){
+    const ends = validEndsForTile(s, hand[i]);
+    if(ends.length>0) return {tileIdx:i, end:ends[0], tile:hand[i]};
+  }
+  return null;
+}
+
+/** Legt einen Stein aus der Hand playerIdx an ein Ende an. Mutiert state. */
+function placeTile(s, playerIdx, tileIdx, end){
+  const hand = s.players[playerIdx].hand;
+  const tile = hand[tileIdx];
+  if(!tile) return false;
+  const ends = validEndsForTile(s, tile);
+  if(ends.indexOf(end)===-1) return false;
+
+  hand.splice(tileIdx,1);
+
+  if(s.seq.length===0){
+    s.seq.push({left:tile[0], right:tile[1]});
+    s.leftEnd = tile[0];
+    s.rightEnd = tile[1];
+  } else if(end==='right'){
+    const v = s.rightEnd;
+    if(tile[0]===v){ s.seq.push({left:tile[0], right:tile[1]}); s.rightEnd = tile[1]; }
+    else { s.seq.push({left:tile[1], right:tile[0]}); s.rightEnd = tile[0]; }
+  } else { // left
+    const v = s.leftEnd;
+    if(tile[1]===v){ s.seq.unshift({left:tile[0], right:tile[1]}); s.leftEnd = tile[0]; s.startOffset -= 1; }
+    else { s.seq.unshift({left:tile[1], right:tile[0]}); s.leftEnd = tile[1]; s.startOffset -= 1; }
+  }
+  s.passCount = 0;
+  return true;
+}
+
+function drawFromBoneyard(s, playerIdx){
+  if(s.boneyard.length===0) return null;
+  const tile = s.boneyard.pop();
+  s.players[playerIdx].hand.push(tile);
+  return tile;
+}
+
+function checkGameEnd(s){
+  for(let p=0;p<2;p++){
+    if(s.players[p].hand.length===0){
+      s.finished = true; s.winnerIdx = p; return true;
+    }
+  }
+  const p0 = handHasValidMove(s,0), p1 = handHasValidMove(s,1);
+  if(!p0 && !p1 && s.boneyard.length===0){
+    const sum0 = s.players[0].hand.reduce((a,t)=>a+pipSum(t),0);
+    const sum1 = s.players[1].hand.reduce((a,t)=>a+pipSum(t),0);
+    s.finished = true;
+    s.winnerIdx = sum0===sum1 ? -1 : (sum0<sum1 ? 0 : 1);
+    return true;
+  }
+  return false;
+}
+
+/* ---------------------------------------------------------------------
+   3. Globaler Laufzeit-State
+   --------------------------------------------------------------------- */
+let G = null;                 // aktueller Spielzustand (siehe freshState)
+let reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let selectedHandIdx = -1;
+let highlightEnds = [];
+let hintTimer = null;
+let scrollX = 0, scrollTargetX = 0;
+let dragging = false, dragStartX=0, dragStartScroll=0, dragMoved=false;
+let animPulse = 0;
+let landingWiggle = null; // {idx, t}
+let aiHighlightSeqIndex = -1; // immersion: zeigt kurz an, welchen Stein die KI gerade anlegte
+let aiHighlightTimer = null;
+let passGateActive = false;
+let takebackPending = false; // faires Zurücknehmen: Angebot sichtbar, Zugwechsel noch ausstehend
+// v0.1.1: p2p haelt nur noch Rollen-/Verbindungs-Flags - die eigentliche
+// Peer-Verbindung/DataChannel-Verdrahtung uebernimmt window.WoopP2PCopyPaste.
+let p2p = { isHost:false, connected:false };
+
+// b008: feste Maximalgrößen - die tatsächlich gezeichneten Werte (TILE_W/H/GAP,
+// HAND_TILE_W/H/GAP) werden pro Frame in applyDynamicTileSizes() ggf. verkleinert,
+// damit auf schmalen/kurzen Handys nie ein Stein über den Canvas-Rand hinausragt.
+const TILE_W_MAX = 64, TILE_H_MAX = 96, TILE_GAP_MAX = 10; // Kette (horizontal, lang=Breite)
+const HAND_TILE_W_MAX = 46, HAND_TILE_H_MAX = 86, HAND_GAP_MAX = 8; // Hand (vertikal)
+const TILE_SAFE_MARGIN = 12; // Mindestabstand zum Canvas-Rand (Clipping-Schutz)
+let TILE_W = TILE_W_MAX, TILE_H = TILE_H_MAX, TILE_GAP = TILE_GAP_MAX;
+let HAND_TILE_W = HAND_TILE_W_MAX, HAND_TILE_H = HAND_TILE_H_MAX, HAND_GAP = HAND_GAP_MAX;
+
+/** b008: berechnet die tatsächlichen Stein-Größen für diesen Frame.
+ *  - Kette: Höhe wird an boardH gekoppelt, damit Steine nie oben/unten über
+ *    den Spielfeldbereich hinausragen.
+ *  - Hand: Höhe wird an die Handzeile gekoppelt (inkl. Anheben beim Auswählen
+ *    + Highlight-Ring), Breite an die Gesamtzahl der Handsteine, damit bei
+ *    vielen Steinen nichts seitlich über den Canvas-Rand hinausragt. */
+function applyDynamicTileSizes(W, boardH, handH, handCount){
+  // --- Kette ---
+  const chainDrawH = TILE_H_MAX*0.62;
+  const chainVertBudget = boardH - TILE_SAFE_MARGIN*2;
+  const chainScale = chainDrawH>0 ? Math.min(1, Math.max(0.35, chainVertBudget/chainDrawH)) : 1;
+  TILE_W = TILE_W_MAX*chainScale;
+  TILE_H = TILE_H_MAX*chainScale;
+  TILE_GAP = TILE_GAP_MAX*chainScale;
+
+  // --- Hand ---
+  // Anheben bei Auswahl (yy -= 10) + Highlight-Ring-Breite (~6px) müssen innerhalb
+  // der Sicherheitsmarge Platz haben, nicht nur der nackte Stein.
+  const liftAndRingBuffer = 10 + 6;
+  const handVertBudget = handH - TILE_SAFE_MARGIN*2 - liftAndRingBuffer;
+  let handScale = Math.min(1, Math.max(0.3, handVertBudget/HAND_TILE_H_MAX));
+  if(handCount>0){
+    const horizBudget = Math.max(20, W - TILE_SAFE_MARGIN*2);
+    const neededW = handCount*(HAND_TILE_W_MAX+HAND_GAP_MAX) - HAND_GAP_MAX;
+    if(neededW*handScale > horizBudget){
+      handScale = Math.max(0.22, horizBudget/neededW);
+    }
+  }
+  HAND_TILE_W = HAND_TILE_W_MAX*handScale;
+  HAND_TILE_H = HAND_TILE_H_MAX*handScale;
+  HAND_GAP = HAND_GAP_MAX*handScale;
+}
+
+/* ---------------------------------------------------------------------
+   4. Rendering
+   --------------------------------------------------------------------- */
+function resizeCanvas(){
+  const wrap = $('gameCanvasWrap');
+  const FRAME_INSET = 10; // passend zum CSS-Rahmen (Gold-Border + Schatten wie WOOP-CHESS-Brett)
+  const w = Math.max(50, wrap.clientWidth - FRAME_INSET*2);
+  const h = Math.max(50, wrap.clientHeight - FRAME_INSET*2);
+  DPR = Math.max(1, window.devicePixelRatio||1);
+  canvas.width = Math.round(w*DPR);
+  canvas.height = Math.round(h*DPR);
+  canvas.style.width = w+'px';
+  canvas.style.height = h+'px';
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+window.addEventListener('resize', ()=>{ resizeCanvas(); });
+
+/* Hellt/dunkelt einen #rrggbb-Farbwert um amount (-1..1) ab, fuer die
+   dezente Elfenbeinton-Varianz je Stein (reale Steine sehen nie 100%
+   identisch aus). */
+function shadeColor(hex, amount){
+  const n = parseInt(hex.slice(1),16);
+  const r = Math.max(0,Math.min(255, (n>>16)+Math.round(amount*40)));
+  const g = Math.max(0,Math.min(255, ((n>>8)&0xff)+Math.round(amount*40)));
+  const b = Math.max(0,Math.min(255, (n&0xff)+Math.round(amount*40)));
+  return '#'+(1<<24 | r<<16 | g<<8 | b).toString(16).slice(1);
+}
+
+function drawPips(cx, cy, w, h, value, color){
+  const pts = PIP_PATTERNS[value]||[];
+  const r = Math.min(w,h)*0.085;
+  ctx.fillStyle = color;
+  pts.forEach(([px,py])=>{
+    ctx.beginPath();
+    ctx.arc(cx - w/2 + px*w, cy - h/2 + py*h, r, 0, Math.PI*2);
+    ctx.fill();
+  });
+}
+
+/* Jeder Stein (eindeutig durch sein Augenpaar bestimmt, da im Satz jede
+   Kombination nur einmal vorkommt) bekommt einen stabilen "Look"-Seed, damit
+   er bei jedem Neuzeichnen GLEICH aussieht, aber nicht wie aus einem Guss mit
+   den anderen: leichte Schräglage, Elfenbeinton-Variante, Eckenrundung. */
+function tileLookSeed(a,b){
+  const lo=Math.min(a,b), hi=Math.max(a,b);
+  return (lo*131 + hi*17 + lo*hi*7 + 11) % 997;
+}
+
+/** Zeichnet einen Domino-Stein. orient: 'h' (zwei Hälften links/rechts) oder 'v' (oben/unten)
+ *  2.5D-Look analog WOOP-CHESS-Figuren: Bodenschatten, warmer Verlauf, dunkle
+ *  Außenkontur, dezente Gold-/Bernstein-Innenakzente (Mittellinie, Highlight-Ring). */
+function drawTile(cx, cy, w, h, a, b, orient, opts){
+  opts = opts||{};
+  const seed = (typeof opts.lookSeed==='number') ? opts.lookSeed : tileLookSeed(a,b);
+  // -2.4..+2.4° statische Schräglage, ~±4% Ton-/Helligkeitsvarianz, Eckenradius 8-12px
+  const staticTilt = ((seed%49)-24)/24 * 0.042;
+  const toneShift = ((seed%23)-11)/11 * 0.05;
+  const cornerR = 8 + (seed%5);
+  const lift = opts.selected ? 1.12 : 1;
+
+  // Bodenschatten
+  ctx.save();
+  const shGrad = ctx.createRadialGradient(cx, cy+h*0.44, h*0.04, cx, cy+h*0.44, w*0.5*lift);
+  shGrad.addColorStop(0, 'rgba(20,14,8,0.38)');
+  shGrad.addColorStop(1, 'rgba(20,14,8,0)');
+  ctx.fillStyle = shGrad;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy+h*0.44, w*0.46*lift, h*0.16, 0, 0, Math.PI*2);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(cx,cy);
+  const rot = (opts.wiggle||0) + (opts.noTilt ? 0 : staticTilt);
+  if(rot) ctx.rotate(rot);
+  const rx = -w/2, ry=-h/2;
+  ctx.beginPath();
+  if(ctx.roundRect) ctx.roundRect(rx,ry,w,h,cornerR); else ctx.rect(rx,ry,w,h);
+
+  const grad = ctx.createLinearGradient(0, ry, 0, ry+h);
+  grad.addColorStop(0, opts.face ? '#FFFDF8' : shadeColor('#FFFDF8', toneShift));
+  grad.addColorStop(1, opts.face ? '#ECD9BC' : shadeColor('#ECD9BC', toneShift));
+  ctx.fillStyle = opts.face || grad;
+  ctx.fill();
+  ctx.lineWidth = opts.selected? 3.5 : 2;
+  ctx.strokeStyle = opts.highlight? (opts.highlightColor||'#5AA9A3') : '#2B2017';
+  ctx.stroke();
+
+  ctx.beginPath();
+  if(orient==='h'){
+    ctx.moveTo(0, ry+4); ctx.lineTo(0, ry+h-4);
+  } else {
+    ctx.moveTo(rx+4, 0); ctx.lineTo(rx+w-4, 0);
+  }
+  ctx.strokeStyle = 'rgba(63,125,120,0.45)'; ctx.lineWidth=1.4; ctx.stroke();
+
+  if(orient==='h'){
+    drawPips(rx+w*0.25, 0, w*0.46, h*0.9, a, '#2B2017');
+    drawPips(rx+w*0.75, 0, w*0.46, h*0.9, b, '#2B2017');
+  } else {
+    drawPips(0, ry+h*0.25, w*0.9, h*0.46, a, '#2B2017');
+    drawPips(0, ry+h*0.75, w*0.9, h*0.46, b, '#2B2017');
+  }
+
+  if(opts.highlight){
+    ctx.globalAlpha = 0.35 + 0.25*Math.sin(animPulse);
+    ctx.lineWidth=5; ctx.strokeStyle=opts.highlightColor||'#5AA9A3';
+    ctx.stroke();
+    ctx.globalAlpha=1;
+  }
+  ctx.restore();
+}
+
+let handRects = [];   // {x,y,w,h,idx}
+let boardTileRects = [];
+let endZones = {left:null, right:null, center:null};
+let boneRect = null;
+
+function layoutAndDraw(){
+  if(!G) return;
+  const W = canvas.width/DPR, H = canvas.height/DPR;
+  ctx.clearRect(0,0,W,H);
+
+  const boardH = H*0.68;
+  const handY0 = boardH;
+  const handH = H - boardH;
+
+  // b008: Stein-Größen (Kette + Hand) an diesen Frame anpassen, BEVOR irgendetwas
+  // mit TILE_W/HAND_TILE_W gezeichnet wird, damit auf schmalen/kurzen Handys kein
+  // Stein oben/unten/seitlich über den Canvas-Rand hinausragt.
+  const sizingActiveIdx = currentHandOwnerForDisplay();
+  const sizingHandCount = sizingActiveIdx!==-1 ? G.players[sizingActiveIdx].hand.length : 0;
+  applyDynamicTileSizes(W, boardH, handH, sizingHandCount);
+
+  // Hintergrund Spielfeld: warmer Verlauf statt Flachfarbe (feine Tiefe)
+  const bgGrad = ctx.createLinearGradient(0,0,0,boardH);
+  bgGrad.addColorStop(0, '#f8f0e4');
+  bgGrad.addColorStop(1, '#e8d9c0');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0,0,W,boardH);
+
+  // --- Boneyard (Nachziehstapel) oben rechts ---
+  const bw=46, bh=68;
+  boneRect = {x:W-bw-16, y:14, w:bw, h:bh};
+  ctx.save();
+  ctx.translate(boneRect.x+bw/2, boneRect.y+bh/2);
+  ctx.beginPath();
+  if(ctx.roundRect) ctx.roundRect(-bw/2,-bh/2,bw,bh,8); else ctx.rect(-bw/2,-bh/2,bw,bh);
+  ctx.fillStyle = '#d9cdb4'; ctx.fill();
+  ctx.lineWidth=2; ctx.strokeStyle='#23272E'; ctx.stroke();
+  ctx.fillStyle='#23272E'; ctx.font='bold 14px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(String(G.boneyard.length), 0, 4);
+  ctx.restore();
+  ctx.fillStyle='#23272E'; ctx.font='10px sans-serif'; ctx.textAlign='center';
+  ctx.fillText('Stapel', boneRect.x+bw/2, boneRect.y+bh+12);
+
+  const noMoveForHuman = (!handHasValidMove(G, humanTurnIdx()) ) && isHumanTurn();
+  if(noMoveForHuman && G.boneyard.length>0 && !G.finished){
+    ctx.save();
+    ctx.globalAlpha = 0.4+0.3*Math.sin(animPulse*1.4);
+    ctx.lineWidth=4; ctx.strokeStyle='#5AA9A3';
+    ctx.beginPath();
+    if(ctx.roundRect) ctx.roundRect(boneRect.x-3,boneRect.y-3,bw+6,bh+6,10); else ctx.rect(boneRect.x-3,boneRect.y-3,bw+6,bh+6);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // --- Kette zeichnen ---
+  boardTileRects = [];
+  const centerY = boardH/2 + 10;
+  const baseX = W/2 - scrollX;
+  for(let i=0;i<G.seq.length;i++){
+    const idx = G.startOffset + i;
+    const x = baseX + idx*(TILE_W+TILE_GAP);
+    if(x < -TILE_W-40 || x > W+40) continue; // simple culling
+    const t = G.seq[i];
+    let wig = 0;
+    if(landingWiggle && landingWiggle.kind==='board' && landingWiggle.seqIndex===i){
+      wig = Math.sin(landingWiggle.t*18) * 0.12 * Math.max(0,1-landingWiggle.t*2.2);
+    }
+    drawTile(x, centerY, TILE_W, TILE_H*0.62, t.left, t.right, 'h', {
+      wiggle: reducedMotion?0:wig,
+      highlight: i===aiHighlightSeqIndex,
+      highlightColor:'#D98F3B'
+    });
+    boardTileRects.push({x:x-TILE_W/2, y:centerY-TILE_H*0.31, w:TILE_W, h:TILE_H*0.62, i});
+  }
+  if(G.seq.length===0){
+    ctx.fillStyle='rgba(35,39,46,.45)';
+    ctx.font='15px sans-serif'; ctx.textAlign='center';
+    ctx.fillText('Lege den ersten Stein in die Mitte', W/2, centerY);
+  }
+
+  // --- Anlege-Zonen ---
+  endZones = {left:null, right:null, center:null};
+  if(selectedHandIdx>=0 && !G.finished && isHumanTurn()){
+    const tile = currentHand()[selectedHandIdx];
+    const ends = tile ? validEndsForTile(G, tile) : [];
+    if(ends.indexOf('center')!==-1){
+      // b008: Mitte-Zone auf sehr schmalen Canvas-Breiten clampen, damit sie nie
+      // links/rechts über den Rand hinausragt (geprüft wie von Kette/Hand gefordert).
+      const cw = Math.min(110, Math.max(60, W - TILE_SAFE_MARGIN*2));
+      const cx = Math.min(Math.max(W/2 - cw/2, TILE_SAFE_MARGIN), W - TILE_SAFE_MARGIN - cw);
+      const z = {x:cx, y:centerY-40, w:cw, h:80};
+      endZones.center = z;
+      drawEndZoneHint(z, 'Hier ablegen');
+    }
+    if(ends.indexOf('left')!==-1){
+      const z = {x:14, y:centerY-44, w:70, h:88};
+      endZones.left = z;
+      drawEndZoneHint(z, '⟵ legen');
+    }
+    if(ends.indexOf('right')!==-1){
+      const z = {x:W-84, y:centerY-44, w:70, h:88};
+      endZones.right = z;
+      drawEndZoneHint(z, 'legen ⟶');
+    }
+  }
+
+  // --- Trennlinie (dezenter Gold-/Bernstein-Ton statt reinem Ink) ---
+  ctx.strokeStyle='rgba(63,125,120,0.35)'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(0,boardH); ctx.lineTo(W,boardH); ctx.stroke();
+
+  // --- Hand (aktiver Spieler) ---
+  const handGrad = ctx.createLinearGradient(0,handY0,0,H);
+  handGrad.addColorStop(0, '#e8d9c0');
+  handGrad.addColorStop(1, '#ddc9a8');
+  ctx.fillStyle = handGrad;
+  ctx.fillRect(0,handY0,W,handH);
+  handRects = [];
+  const activeIdx = currentHandOwnerForDisplay();
+  if(activeIdx!==-1){
+    const hand = G.players[activeIdx].hand;
+    const totalW = hand.length*(HAND_TILE_W+HAND_GAP)-HAND_GAP;
+    let startX = Math.max(TILE_SAFE_MARGIN, W/2 - totalW/2);
+    // b008: zusätzliche Rand-Absicherung - falls totalW trotz Skalierung (z.B. sehr
+    // viele Handsteine nach mehrfachem Nachziehen) knapp zu breit wäre, nach links
+    // schieben statt rechts über den Canvas-Rand hinausragen zu lassen.
+    if(startX + totalW > W - TILE_SAFE_MARGIN){
+      startX = Math.max(TILE_SAFE_MARGIN, W - TILE_SAFE_MARGIN - totalW);
+    }
+    const yMid = handY0 + handH/2;
+    const isSelectable = isHumanTurn() && !G.finished;
+    const kidAutoHighlight = G.kids && isSelectable;
+    for(let i=0;i<hand.length;i++){
+      const x = startX + i*(HAND_TILE_W+HAND_GAP) + HAND_TILE_W/2;
+      const tile = hand[i];
+      const valid = isSelectable ? validEndsForTile(G, tile).length>0 : false;
+      const hl = (kidAutoHighlight && valid) || (hintTimer && hand===currentHand() && hintIdx===i);
+      let wig=0, yy=yMid;
+      if(landingWiggle && landingWiggle.kind==='hand' && landingWiggle.handIdx===i){
+        wig = Math.sin(landingWiggle.t*20)*0.1*Math.max(0,1-landingWiggle.t*2.2);
+      }
+      if(selectedHandIdx===i && activeIdx===humanTurnIdxRaw()) yy -= 10;
+      drawTile(x, yy, HAND_TILE_W, HAND_TILE_H, tile[0], tile[1], 'v', {
+        selected: selectedHandIdx===i,
+        highlight: !!hl,
+        wiggle: reducedMotion?0:wig
+      });
+      handRects.push({x:x-HAND_TILE_W/2, y:yy-HAND_TILE_H/2, w:HAND_TILE_W, h:HAND_TILE_H, idx:i});
+    }
+  } else {
+    ctx.fillStyle='#23272E'; ctx.font='14px sans-serif'; ctx.textAlign='center';
+    ctx.fillText('Gegner:in ist am Zug ...', W/2, handY0+handH/2);
+  }
+}
+
+function drawEndZoneHint(z, label){
+  ctx.save();
+  ctx.globalAlpha = 0.5+0.3*Math.sin(animPulse*1.6);
+  ctx.setLineDash([6,5]);
+  ctx.lineWidth=3; ctx.strokeStyle='#5AA9A3';
+  ctx.beginPath();
+  if(ctx.roundRect) ctx.roundRect(z.x,z.y,z.w,z.h,10); else ctx.rect(z.x,z.y,z.w,z.h);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.globalAlpha=1;
+  ctx.fillStyle='#23272E'; ctx.font='bold 11px sans-serif'; ctx.textAlign='center';
+  ctx.fillText(label, z.x+z.w/2, z.y+z.h+14);
+  ctx.restore();
+}
+
+let hintIdx = -1;
+
+function currentHand(){ return G.players[G.turn].hand; }
+function isHumanTurn(){
+  if(G.mode==='ai') return G.turn===0;
+  if(G.mode==='local') return true; // beide lokal "menschlich", via Pass&Play
+  if(G.mode==='online') return G.turn===myOnlineIdx();
+  return true;
+}
+function humanTurnIdx(){ return G.turn; }
+function humanTurnIdxRaw(){ return G.turn; }
+function currentHandOwnerForDisplay(){
+  if(G.mode==='ai') return G.turn===0 ? 0 : -1;
+  if(G.mode==='online') return G.turn===myOnlineIdx() ? G.turn : -1;
+  return G.turn; // local pass&play: wir zeigen die Hand des aktiven Spielers (Pass-Gate sorgt für Fairness)
+}
+function myOnlineIdx(){ return p2p.isHost ? 0 : 1; }
+
+function renderLoop(){
+  animPulse += 0.07;
+  if(Math.abs(scrollTargetX-scrollX)>0.5 && !reducedMotion){
+    scrollX += (scrollTargetX-scrollX)*0.18;
+  } else {
+    scrollX = scrollTargetX;
+  }
+  if(landingWiggle){
+    landingWiggle.t += 0.03;
+    if(landingWiggle.t>1) landingWiggle=null;
+  }
+  if(screens.game.classList.contains('active')) layoutAndDraw();
+  requestAnimationFrame(renderLoop);
+}
+
+/* ---------------------------------------------------------------------
+   5. Statusanzeige / Topbar
+   --------------------------------------------------------------------- */
+function refreshStatus(){
+  if(!G){ $('statusText').textContent=''; return; }
+  if(G.finished){
+    if(G.winnerIdx===-1) $('statusText').textContent='Unentschieden!';
+    else $('statusText').textContent = (G.players[G.winnerIdx].name)+' gewinnt!';
+    return;
+  }
+  const p = G.players[G.turn];
+  $('statusText').textContent = 'Am Zug: '+p.name+' · Stapel: '+G.boneyard.length;
+}
+
+/* ---------------------------------------------------------------------
+   6. Spielzüge: Mensch / KI / Undo
+   --------------------------------------------------------------------- */
+function pushHistory(){
+  if(!G.kids) return;
+  G.history.push(snapshotState(G));
+  if(G.history.length>6) G.history.shift();
+}
+
+function humanPlace(tileIdx, end){
+  if(!isHumanTurn() || G.finished) return;
+  const playerIdx = G.turn;
+  const hand = G.players[playerIdx].hand;
+  const tile = hand[tileIdx];
+  if(!tile) return;
+  pushHistory();
+
+  // v0.1.1: Rollback-Schnappschuss fuer den Online-Modus - falls der Versand
+  // ueber WoopP2PCopyPaste scheitert, darf der lokale Zustand NICHT vom
+  // Zustand des Mitspielers abweichen.
+  const isOnline = G.mode==='online';
+  const snap = isOnline ? snapshotState(G) : null;
+  const counterBefore = isOnline ? G.p2pActionCounter : null;
+
+  // Faires Zurücknehmen (max. 1x/Partie, nur vs. KI, nie im P2P-Duell):
+  // Schnappschuss VOR dem Zug, damit ein kurzes, unaufdringliches Angebot
+  // ("↺ Zurück" / "Nein, passt!") erscheinen kann, bevor die KI reagiert.
+  const canOfferTakeback = (G.mode==='ai' && !G.takebackUsed);
+  const preMoveSnap = canOfferTakeback ? snapshotState(G) : null;
+
+  const ok = placeTile(G, playerIdx, tileIdx, end);
+  if(!ok){ VoiceBank.play('error_01'); return; }
+  landingWiggle = {kind:'board', seqIndex: end==='left'?0:G.seq.length-1, t:0};
+  selectedHandIdx=-1;
+  if(tile[0]===tile[1]){ VoiceBank.play('special_01'); Bruno.pasch(); }
+  else if(Math.random()<0.45){ Bruno.placeNormal(); }
+
+  if(isOnline){
+    G.p2pActionCounter++;
+    try{
+      window.WoopP2PCopyPaste.sendMove({ kind:'move', action:'place', tileIdx, end, tile, turn:counterBefore });
+    }catch(e){
+      restoreFromSnapshot(G, snap);
+      selectedHandIdx=-1;
+      recenterScroll(); refreshStatus();
+      p2pSetActionStatus('⚠️ Zug konnte nicht gesendet werden (Kanal getrennt?) – Zug zurückgenommen.');
+      void (0, '[WOOP-DOMINO P2P] sendMove fehlgeschlagen, Zug zurückgenommen:', e);
+      return;
+    }
+    p2pSetActionStatus('✅ Zug gesendet – warte auf Mitspieler:in...');
+    afterMoveCommitted();
+    return;
+  }
+
+  // b008: Beim allerersten Zug der gesamten Partie (Eröffnungszug, G.seq.length<=1)
+  // gibt es für die KI noch nichts zu reagieren - das Angebot direkt hier aufzudrängen
+  // wirkt wie eine Pflichtabfrage. Flüssig weiterspielen und das Angebot erst ab dem
+  // zweiten eigenen Zug (oder nach einem gezielt zurückgenommenen/ausgesetzten Zug)
+  // zeigen, ohne das einmalige Kontingent (G.takebackUsed) dafür zu verbrauchen.
+  const isOpeningMove = G.seq.length <= 1;
+  if(canOfferTakeback && !isOpeningMove && !checkGameEnd(G)){
+    G.takebackUsed = true; // Angebot verbraucht sich durch das Anzeigen, nicht erst durch Nutzung
+    offerTakeback(preMoveSnap);
+    return;
+  }
+  afterMoveCommitted();
+}
+
+/* ---------------------------------------------------------------------
+   6b. Faires Zurücknehmen: kurzes, nicht-erzwingendes Angebot
+   --------------------------------------------------------------------- */
+let takebackSnap = null;
+let takebackTimer = null;
+
+function offerTakeback(snap){
+  takebackSnap = snap;
+  takebackPending = true;
+  recenterScroll(); refreshStatus();
+  clearTimeout(takebackTimer);
+  $('takebackBar').classList.add('show');
+  takebackTimer = setTimeout(()=>resolveTakeback(false), 4200);
+}
+function resolveTakeback(doUndo){
+  takebackPending = false;
+  $('takebackBar').classList.remove('show');
+  clearTimeout(takebackTimer); takebackTimer=null;
+  const snap = takebackSnap;
+  takebackSnap = null;
+  if(doUndo && snap){
+    restoreFromSnapshot(G, snap);
+    selectedHandIdx=-1;
+    recenterScroll(); refreshStatus();
+    VoiceBank.play('undo_01');
+    return; // bleibt am Zug - keine KI-Reaktion, kein Zugwechsel
+  }
+  afterMoveCommitted();
+}
+
+function afterMoveCommitted(){
+  recenterScroll();
+  if(checkGameEnd(G)){ onGameFinished(); refreshStatus(); return; }
+  advanceTurn();
+}
+
+function advanceTurn(){
+  G.turn = 1-G.turn;
+  refreshStatus();
+  if(G.mode==='local'){
+    passGateActive = true;
+    $('passGateText').textContent = G.players[G.turn].name+' ist dran';
+    $('passGate').classList.add('show');
+  } else {
+    maybeAITurn();
+  }
+}
+
+function maybeAITurn(){
+  if(G.mode!=='ai' || G.turn!==1 || G.finished) return;
+  VoiceBank.play('turn_ai');
+  const delay = AI_THINK_MIN_MS+Math.random()*(AI_THINK_MAX_MS-AI_THINK_MIN_MS);
+  setTimeout(runAIStep, delay);
+}
+
+/* Gegnerstärke 0-10 (neutral, ohne Namen): bewertet Zugkandidaten nach
+   Augensumme/Pasch (wie bisher) und entscheidet dann je nach Stufe, wie
+   verlässlich der beste bewertete Zug tatsächlich gespielt wird - Stufe 0
+   spielt komplett zufällig, Stufe 10 praktisch immer den besten Zug,
+   dazwischen wird stufenweise verlässlicher statt eines festen Umschaltens. */
+function aiTileScore(tile){ return pipSum(tile) + (tile[0]===tile[1] ? 3 : 0); }
+function pickByAiLevel(sortedCandidates, level){
+  const n = sortedCandidates.length;
+  if(n<=1) return sortedCandidates[0];
+  const lvl = Math.max(0, Math.min(10, (typeof level==='number')?level:5));
+  if(Math.random() < lvl/10) return sortedCandidates[0];
+  const weakPoolSize = Math.max(1, n - Math.floor(lvl/3));
+  const pool = sortedCandidates.slice(n - weakPoolSize);
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+
+function runAIStep(){
+  if(G.finished) return;
+  const idx=1;
+  const hand = G.players[idx].hand;
+  // Zugkandidaten sammeln
+  let candidates=[];
+  for(let i=0;i<hand.length;i++){
+    const ends = validEndsForTile(G, hand[i]);
+    ends.forEach(e=>candidates.push({tileIdx:i, end:e, tile:hand[i]}));
+  }
+  if(candidates.length===0){
+    if(G.boneyard.length>0){
+      drawFromBoneyard(G, idx);
+      showToast('Gegner:in zieht einen Stein vom Stapel ...');
+      // b008: von 110ms auf 420ms erhöht, damit jeder Nachzieh-Schritt der KI
+      // (ggf. mehrfach hintereinander) klar als eigener Schritt erkennbar bleibt
+      // statt im selben ruhigen Tempo wie der restliche KI-Zug zu verschwimmen.
+      setTimeout(runAIStep, 420);
+      return;
+    } else {
+      // Aussetzen (Blockade)
+      G.passCount++;
+      Bruno.blockade();
+      showToast('Gegner:in kann nicht legen und setzt aus.');
+      if(checkGameEnd(G)){ onGameFinished(); refreshStatus(); return; }
+      advanceTurn();
+      return;
+    }
+  }
+  let choice;
+  if(G.kids){
+    choice = candidates[Math.floor(Math.random()*candidates.length)]; // nachsichtig/zufällig
+  } else {
+    candidates.sort((a,b)=> aiTileScore(b.tile) - aiTileScore(a.tile));
+    choice = pickByAiLevel(candidates, G.level);
+  }
+  placeTile(G, idx, choice.tileIdx, choice.end);
+  const placedSeqIndex = choice.end==='left'?0:G.seq.length-1;
+  landingWiggle = {kind:'board', seqIndex: placedSeqIndex, t:0};
+  // Immersion: kurze Bernstein-Hervorhebung + Statusmeldung, damit gut
+  // sichtbar bleibt, was genau die KI gerade angelegt hat.
+  aiHighlightSeqIndex = placedSeqIndex;
+  clearTimeout(aiHighlightTimer);
+  aiHighlightTimer = setTimeout(()=>{ aiHighlightSeqIndex = -1; }, 1400);
+  showToast('Gegner:in legt '+choice.tile[0]+'|'+choice.tile[1]+' an ('+(choice.end==='left'?'links':choice.end==='right'?'rechts':'Mitte')+').');
+  if(choice.tile[0]===choice.tile[1]){ VoiceBank.play('special_01'); Bruno.pasch(); }
+  recenterScroll();
+  if(checkGameEnd(G)){ onGameFinished(); refreshStatus(); return; }
+  advanceTurn();
+}
+
+function humanDraw(){
+  if(!isHumanTurn() || G.finished) return;
+  if(handHasValidMove(G, G.turn)) return;
+  if(G.boneyard.length===0) return;
+  pushHistory();
+
+  const isOnline = G.mode==='online';
+  const snap = isOnline ? snapshotState(G) : null;
+  const counterBefore = isOnline ? G.p2pActionCounter : null;
+
+  drawFromBoneyard(G, G.turn);
+  Bruno.mustDraw();
+
+  if(isOnline){
+    G.p2pActionCounter++;
+    try{
+      window.WoopP2PCopyPaste.sendMove({ kind:'move', action:'draw', turn:counterBefore });
+    }catch(e){
+      restoreFromSnapshot(G, snap);
+      refreshStatus();
+      p2pSetActionStatus('⚠️ Ziehen konnte nicht gesendet werden – zurückgenommen.');
+      void (0, '[WOOP-DOMINO P2P] sendMove fehlgeschlagen, Ziehen zurückgenommen:', e);
+      return;
+    }
+    p2pSetActionStatus('✅ Stein gezogen – gesendet.');
+  }
+  refreshStatus();
+}
+
+function humanPass(){
+  if(!isHumanTurn() || G.finished) return;
+  if(handHasValidMove(G, G.turn)) return;
+  if(G.boneyard.length>0) return;
+
+  const isOnline = G.mode==='online';
+  const snap = isOnline ? snapshotState(G) : null;
+  const counterBefore = isOnline ? G.p2pActionCounter : null;
+
+  G.passCount++;
+  Bruno.blockade();
+
+  if(isOnline){
+    G.p2pActionCounter++;
+    try{
+      window.WoopP2PCopyPaste.sendMove({ kind:'move', action:'pass', turn:counterBefore });
+    }catch(e){
+      restoreFromSnapshot(G, snap);
+      refreshStatus();
+      p2pSetActionStatus('⚠️ Aussetzen konnte nicht gesendet werden – zurückgenommen.');
+      void (0, '[WOOP-DOMINO P2P] sendMove fehlgeschlagen, Aussetzen zurückgenommen:', e);
+      return;
+    }
+    p2pSetActionStatus('✅ Ausgesetzt – gesendet.');
+  }
+  if(checkGameEnd(G)){ onGameFinished(); refreshStatus(); return; }
+  advanceTurn();
+}
+
+function undoLastMove(){
+  if(!G.kids || G.history.length===0) return;
+  const snap = G.history.pop();
+  restoreFromSnapshot(G, snap);
+  selectedHandIdx=-1;
+  VoiceBank.play('undo_01');
+  recenterScroll();
+  refreshStatus();
+}
+
+function onGameFinished(){
+  let msg;
+  if(G.winnerIdx===-1){ VoiceBank.play('draw_01'); Bruno.roundDraw(); msg='Unentschieden – niemand kann mehr legen.'; }
+  else if(G.winnerIdx===0){ VoiceBank.play('win_01'); Bruno.roundWin(); msg='Du gewinnst diese Partie! 🎉'; }
+  else { VoiceBank.play('loss_01'); Bruno.roundLoss(); msg = G.players[G.winnerIdx].name+' gewinnt diese Partie.'; }
+  $('endDialogText').textContent = msg;
+  // kurze Pause, damit Brunos Reaktion zuerst wirkt, dann ruhig mittig einblenden
+  setTimeout(()=>{ if(G.finished) $('endDialog').classList.add('show'); }, 650);
+}
+
+function recenterScroll(){
+  // Zentriert die Kette grob auf das zuletzt gezogene Ende
+  const n = G.seq.length;
+  if(n===0){ scrollTargetX=0; return; }
+  const minIdx=G.startOffset, maxIdx=G.startOffset+n-1;
+  const centerIdx=(minIdx+maxIdx)/2;
+  scrollTargetX = centerIdx*(TILE_W+TILE_GAP);
+}
+
+/* ---------------------------------------------------------------------
+   7. Pointer-Interaktion
+   --------------------------------------------------------------------- */
+function pointInRect(x,y,r){ return r && x>=r.x && x<=r.x+r.w && y>=r.y && y<=r.y+r.h; }
+
+// v0.1.1: Schutz gegen echte Doppel-Auslösung DESSELBEN physischen Drucks
+// (z.B. doppelt feuernde Pointer-Events bei manchen Touch-/Stift-Geräten,
+// die typischerweise <16ms auseinanderliegen) - bewusst kurz gehalten, damit
+// ein schnelles, absichtliches zweites Antippen nie verschluckt wird.
+let lastCanvasPointerTs = 0;
+
+canvas.addEventListener('pointerdown', (ev)=>{
+  if(!G || passGateActive) return;
+  const nowTs = ev.timeStamp || performance.now();
+  if(nowTs - lastCanvasPointerTs < 40) return;
+  lastCanvasPointerTs = nowTs;
+  // Brettklick waehrend des Zurücknehmen-Angebots: bestaetigt "passt so",
+  // ohne eine Entscheidung zu erzwingen - der Tipp selbst loest keine
+  // weitere Aktion mehr aus.
+  if(takebackPending){ resolveTakeback(false); return; }
+  const rect = canvas.getBoundingClientRect();
+  const x = ev.clientX-rect.left, y = ev.clientY-rect.top;
+
+  if(pointInRect(x,y,boneRect)){
+    humanDraw();
+    return;
+  }
+  // Grosszuegige Greifzone: Hand-Steine reagieren auch knapp daneben (Touch-Ergonomie)
+  const HAND_HIT_PAD = 6;
+  for(const hr of handRects){
+    const hrPadded = {x:hr.x-HAND_HIT_PAD, y:hr.y-HAND_HIT_PAD, w:hr.w+HAND_HIT_PAD*2, h:hr.h+HAND_HIT_PAD*2};
+    if(pointInRect(x,y,hrPadded)){
+      if(!isHumanTurn() || G.finished) return;
+      selectedHandIdx = (selectedHandIdx===hr.idx) ? -1 : hr.idx;
+      return;
+    }
+  }
+  if(selectedHandIdx>=0){
+    if(pointInRect(x,y,endZones.center)){ humanPlace(selectedHandIdx,'center'); return; }
+    if(pointInRect(x,y,endZones.left)){ humanPlace(selectedHandIdx,'left'); return; }
+    if(pointInRect(x,y,endZones.right)){ humanPlace(selectedHandIdx,'right'); return; }
+  }
+  // sonst: Drag-Pan starten
+  dragging=true; dragMoved=false; dragStartX=x; dragStartScroll=scrollX;
+});
+canvas.addEventListener('pointermove', (ev)=>{
+  if(!dragging) return;
+  const rect = canvas.getBoundingClientRect();
+  const x = ev.clientX-rect.left;
+  const dx = x-dragStartX;
+  if(Math.abs(dx)>4) dragMoved=true;
+  if(dragMoved){ scrollTargetX = dragStartScroll - dx; scrollX = scrollTargetX; }
+});
+window.addEventListener('pointerup', ()=>{ dragging=false; });
+
+/* ---------------------------------------------------------------------
+   8. Topbar-Buttons / Modals
+   --------------------------------------------------------------------- */
+function goToMenu(){
+  if(G && G.mode==='online'){ try{ window.WoopP2PCopyPaste.disconnect(); }catch(e){} p2p.connected=false; updateTopbarP2pIndicator(); }
+  $('endDialog').classList.remove('show');
+  showScreen('menu');
+}
+$('btnMenu').addEventListener('pointerdown', goToMenu);
+$('endDialogMenu').addEventListener('pointerdown', goToMenu);
+$('endDialogReplay').addEventListener('pointerdown', ()=>{
+  if(!G) return;
+  if(G.mode==='online'){ $('endDialog').classList.remove('show'); showToast('Im Online-Modus: neu verbinden über „← Menü“.'); return; }
+  startGame(G.mode, G.kids, G.level);
+});
+$('btnRules').addEventListener('pointerdown', ()=>{ $('modalRules').hidden=false; });
+$('rulesClose').addEventListener('pointerdown', ()=>{ $('modalRules').hidden=true; });
+
+function giveTip(){
+  if(!G || !isHumanTurn() || G.finished) return;
+  const mv = firstValidMove(G, G.turn);
+  if(!mv){ VoiceBank.play('error_01'); return; }
+  hintIdx = mv.tileIdx;
+  VoiceBank.play(Math.random()<0.5?'hint_01':'hint_02');
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(()=>{ hintIdx=-1; hintTimer=null; }, 2600);
+}
+$('btnTip').addEventListener('pointerdown', giveTip);
+$('btnTipSettings').addEventListener('pointerdown', ()=>{ $('modalSettings').hidden=true; giveTip(); });
+
+let soundOn = true;
+$('btnSound').addEventListener('pointerdown', ()=>{
+  soundOn = !soundOn;
+  VoiceBank.muted = !soundOn;
+  $('chkMute').checked = !soundOn;
+  showToast(soundOn? 'Ton an' : 'Ton aus');
+});
+
+$('btnRestart').addEventListener('pointerdown', ()=>{
+  if(!G) return;
+  if(G.mode==='online'){ showToast('Im Online-Modus: neu verbinden über „← Menü“.'); return; }
+  startGame(G.mode, G.kids, G.level);
+});
+
+$('btnSettings').addEventListener('pointerdown', ()=>{
+  $('chkReducedMotion').checked = reducedMotion;
+  $('chkMute').checked = VoiceBank.muted;
+  $('rngVolume').value = Math.round(VoiceBank.volume*100);
+  $('chkKidsInGame').checked = G? G.kids : false;
+  $('rngAiLevel').value = G ? G.level : (+$('aiLevelMenu').value);
+  setAiLevelDisplays(+$('rngAiLevel').value);
+  $('modalSettings').hidden=false;
+});
+$('settingsClose').addEventListener('pointerdown', ()=>{ $('modalSettings').hidden=true; });
+$('chkReducedMotion').addEventListener('change', (e)=>{ reducedMotion = e.target.checked; });
+$('chkMute').addEventListener('change', (e)=>{ VoiceBank.muted = e.target.checked; soundOn = !e.target.checked; });
+$('rngVolume').addEventListener('input', (e)=>{ VoiceBank.volume = (+e.target.value)/100; });
+$('chkKidsInGame').addEventListener('change', (e)=>{ if(G) G.kids = e.target.checked; });
+
+$('btnStateExport').addEventListener('pointerdown', ()=>{
+  if(!G) return;
+  $('stateExportBox').value = JSON.stringify(snapshotState(G));
+});
+$('btnStateCopy').addEventListener('pointerdown', ()=>{
+  const box=$('stateExportBox');
+  box.select();
+  try{ document.execCommand('copy'); showToast('Kopiert!'); }
+  catch(e){ if(navigator.clipboard){ navigator.clipboard.writeText(box.value); showToast('Kopiert!'); } }
+});
+$('btnStateImport').addEventListener('pointerdown', ()=>{
+  try{
+    const snap = JSON.parse($('stateImportBox').value);
+    if(!G) G = freshState('ai', false);
+    restoreFromSnapshot(G, snap);
+    selectedHandIdx=-1; recenterScroll(); refreshStatus();
+    showScreen('game');
+    showToast('Spielstand geladen.');
+  }catch(e){ showToast('Ungültiger Spielstand.'); }
+});
+
+$('passGateBtn').addEventListener('pointerdown', ()=>{
+  passGateActive=false;
+  $('passGate').classList.remove('show');
+});
+
+$('takebackYes').addEventListener('pointerdown', ()=>{ resolveTakeback(true); });
+$('takebackNo').addEventListener('pointerdown', ()=>{ resolveTakeback(false); });
+
+function setAiLevelDisplays(level){
+  $('aiLevelMenuVal').textContent = level+' / 10';
+  $('aiLevelGameVal').textContent = level+' / 10';
+}
+$('aiLevelMenu').addEventListener('input', (e)=>{ setAiLevelDisplays(+e.target.value); });
+$('rngAiLevel').addEventListener('input', (e)=>{
+  const lvl = +e.target.value;
+  setAiLevelDisplays(lvl);
+  $('aiLevelMenu').value = lvl; // Menü-Regler bleibt fuer den naechsten Start synchron
+  if(G) G.level = lvl; // sofort aktiv, auch mitten in der laufenden Partie
+});
+
+/* ---------------------------------------------------------------------
+   9. Menü / Spielstart
+   --------------------------------------------------------------------- */
+document.querySelectorAll('.mode-card').forEach(card=>{
+  card.addEventListener('pointerdown', ()=>{
+    const mode = card.getAttribute('data-mode');
+    const kids = $('kidToggle').checked;
+    const level = +$('aiLevelMenu').value;
+    if(mode==='online'){
+      resetP2pOnlineUI();
+      p2pSetOverlayStatus('ready','Bereit','Wähle deine Rolle, um den Verbindungsaufbau zu starten.');
+      showScreen('online');
+      return;
+    }
+    startGame(mode, kids, level);
+  });
+});
+
+function startGame(mode, kids, level){
+  G = freshState(mode, kids, level);
+  selectedHandIdx=-1; hintIdx=-1; passGateActive=false; takebackPending=false; takebackSnap=null;
+  aiHighlightSeqIndex=-1; clearTimeout(aiHighlightTimer);
+  clearTimeout(takebackTimer);
+  $('takebackBar').classList.remove('show');
+  $('passGate').classList.remove('show');
+  $('endDialog').classList.remove('show');
+  scrollX=0; scrollTargetX=0;
+  VoiceBank.play(Math.random()<0.5?'greet_01':'greet_02');
+  Bruno.greetFirstStart();
+  refreshStatus();
+  showScreen('game');
+  resizeCanvas();
+  if(mode==='ai') maybeAITurn();
+}
+
+/* ---------------------------------------------------------------------
+   10. WoopRoomP2P — serverloser WebRTC-P2P-Modus via WoopP2PCopyPaste
+   (WOOP1:-Copy/Paste-Codes, Host-Sync-Autorität, Rollback bei Sendefehlern)
+   --------------------------------------------------------------------- */
+function p2pSetOverlayStatus(kind, text, hint){
+  const dot = $('p2pStatusDot'); if(dot) dot.className = 'p2p-status-dot ' + kind;
+  const txt = $('p2pStatusText'); if(txt) txt.textContent = text;
+  if(hint!==undefined){ const h=$('p2pStatusHint'); if(h) h.textContent = hint; }
+}
+function p2pSetActionStatus(text){
+  const el = $('p2pActionStatus');
+  if(el) el.textContent = text;
+}
+function resetP2pOnlineUI(){
+  $('p2pRoleChoice').style.display='flex';
+  $('p2pHostFlow').style.display='none';
+  $('p2pGuestFlow').style.display='none';
+  $('p2pOfferCode').value=''; $('p2pAnswerInput').value='';
+  $('p2pOfferInput').value=''; $('p2pGuestAnswerCode').value='';
+  $('p2pHostCopyFeedback').style.display='none';
+  $('p2pGuestCopyFeedback').style.display='none';
+  p2pSetActionStatus('');
+}
+function p2pCopyToClipboard(text, feedbackEl){
+  const show = function(){
+    feedbackEl.style.display='inline';
+    setTimeout(()=>{ feedbackEl.style.display='none'; }, 2000);
+  };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(show).catch(()=>{ p2pFallbackCopy(text); show(); });
+  } else { p2pFallbackCopy(text); show(); }
+}
+function p2pFallbackCopy(text){
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); }catch(e){}
+  document.body.removeChild(ta);
+}
+function updateTopbarP2pIndicator(){
+  const grp = $('tbOnlineGroup');
+  if(!grp) return;
+  if(G && G.mode==='online'){
+    grp.style.display='flex';
+    const dot = $('p2pGameStatusDot');
+    dot.className = 'p2p-status-dot ' + (!p2p.connected ? 'err' : (p2p.isHost ? 'host' : 'guest'));
+  } else {
+    grp.style.display='none';
+  }
+}
+
+function p2pHandleStateChange(s){
+  switch(s){
+    case 'idle':
+      p2pSetOverlayStatus('ready', 'Bereit', 'Wähle deine Rolle, um den Verbindungsaufbau zu starten.');
+      p2p.connected=false; updateTopbarP2pIndicator();
+      break;
+    case 'creating_offer': case 'joining': case 'connecting':
+      p2pSetOverlayStatus('progress', 'Verbinde...');
+      break;
+    case 'offer_ready':
+      p2pSetOverlayStatus('progress', 'Code bereit', 'Einladungscode kopieren und an Mitspieler:in senden.');
+      break;
+    case 'answer_ready':
+      p2pSetOverlayStatus('progress', 'Antwort bereit', 'Antwortcode kopieren und an den Host senden.');
+      break;
+    case 'connected_host':
+      p2p.isHost = true; p2p.connected = true;
+      p2pSetOverlayStatus('host', 'Verbunden als Host');
+      p2pOnConnected();
+      break;
+    case 'connected_guest':
+      p2p.isHost = false; p2p.connected = true;
+      p2pSetOverlayStatus('guest', 'Verbunden als Gast');
+      p2pOnConnected();
+      break;
+    case 'disconnected':
+      p2p.connected = false;
+      p2pSetOverlayStatus('err', 'Getrennt', 'Keine Verbindung möglich? Prüfe Firewall/NAT oder ein anderes Netzwerk.');
+      updateTopbarP2pIndicator();
+      if(G && G.mode==='online' && screens.game.classList.contains('active')){
+        showToast('Verbindung getrennt.');
+        p2pSetActionStatus('🔌 Kanal getrennt.');
+      }
+      break;
+    default:
+      p2pSetOverlayStatus('progress', s);
+  }
+}
+window.WoopP2PCopyPaste.onStateChange(p2pHandleStateChange);
+window.WoopP2PCopyPaste.onMove(function(data){
+  if(!data || typeof data !== 'object') return;
+  if(data.kind==='init'){ p2pHandleInit(data); }
+  else if(data.kind==='move'){ p2pHandleIncomingMove(data); }
+  else if(data.kind==='sync_request'){ p2pHandleSyncRequest(); }
+  else if(data.kind==='sync_state'){ p2pHandleSyncState(data); }
+});
+
+function p2pOnConnected(){
+  updateTopbarP2pIndicator();
+  if(p2p.isHost){
+    const kids = $('kidToggle').checked;
+    G = freshState('online', kids);
+    G.p2pActionCounter = 0;
+    try{
+      window.WoopP2PCopyPaste.sendMove({ kind:'init', state: snapshotState(G), actionCounter: 0 });
+    }catch(e){ void (0, '[WOOP-DOMINO P2P] init-Versand fehlgeschlagen:', e); }
+    startOnlineLocal();
+    p2pSetActionStatus('✅ Verbunden – du (Host) beginnst!');
+  } else {
+    p2pSetActionStatus('✅ Verbunden – warte auf Spielstart vom Host...');
+  }
+}
+
+function p2pHandleInit(data){
+  if(p2p.isHost) return; // nur der Gast übernimmt den init-Zustand vom Host
+  if(!data.state) return;
+  G = freshState('online', !!data.state.kids);
+  restoreFromSnapshot(G, data.state);
+  G.p2pActionCounter = typeof data.actionCounter==='number' ? data.actionCounter : 0;
+  startOnlineLocal();
+  p2pSetActionStatus('✅ Partie gestartet.');
+}
+
+function startOnlineLocal(){
+  selectedHandIdx=-1; scrollX=0; scrollTargetX=0;
+  refreshStatus(); showScreen('game'); resizeCanvas(); updateTopbarP2pIndicator();
+}
+
+// Reine Validierungsfunktion (keine Mutation) für eingehende Zug-Nachrichten.
+function validateP2pMoveMessage(data, expectedTurn, expectedActorIdx, actualTurnIdx){
+  if(!data || typeof data !== 'object') return false;
+  if(typeof data.turn !== 'number' || data.turn !== expectedTurn) return false;
+  if(actualTurnIdx !== expectedActorIdx) return false; // nur der Gegner darf gerade diesen Zug gesendet haben
+  return true;
+}
+
+function p2pHandleIncomingMove(data){
+  if(!G || G.mode!=='online') return;
+  const opponentIdx = 1 - myOnlineIdx();
+  if(!validateP2pMoveMessage(data, G.p2pActionCounter, opponentIdx, G.turn)){
+    const reason = (typeof data.turn==='number' && data.turn!==G.p2pActionCounter)
+      ? 'Zugnummer '+data.turn+' erwartet '+G.p2pActionCounter
+      : 'unerwartete Zug-Nachricht';
+    p2pOnDesyncDetected(reason);
+    return;
+  }
+  if(data.action==='place'){
+    const ok = placeTile(G, opponentIdx, data.tileIdx, data.end);
+    if(!ok){ p2pOnDesyncDetected('ungültiger Zug empfangen'); return; }
+    landingWiggle = {kind:'board', seqIndex: data.end==='left'?0:G.seq.length-1, t:0};
+    if(data.tile && data.tile[0]===data.tile[1]) Bruno.pasch();
+    recenterScroll();
+    G.p2pActionCounter++;
+    p2pSetActionStatus('↙️ Mitspieler:in hat einen Stein gelegt. Du bist dran!');
+    if(checkGameEnd(G)){ onGameFinished(); refreshStatus(); return; }
+    advanceTurn();
+  } else if(data.action==='draw'){
+    drawFromBoneyard(G, opponentIdx);
+    G.p2pActionCounter++;
+    p2pSetActionStatus('↙️ Mitspieler:in hat einen Stein gezogen.');
+    refreshStatus();
+  } else if(data.action==='pass'){
+    G.passCount++;
+    Bruno.blockade();
+    G.p2pActionCounter++;
+    p2pSetActionStatus('↙️ Mitspieler:in hat ausgesetzt.');
+    if(checkGameEnd(G)){ onGameFinished(); refreshStatus(); return; }
+    advanceTurn();
+  }
+}
+
+// --- Sync-Abgleich mit Host-Sync-Autorität -----------------------------
+// Wird ausgeloest, wenn eine eingehende Nachricht nicht zum erwarteten
+// lokalen Zustand passt (z.B. durch eine zuvor verlorene Nachricht). Statt
+// die Nachricht still zu verwerfen und die Bretter dauerhaft auseinander-
+// laufen zu lassen, wird der Zustand zwischen Host und Gast abgeglichen:
+//   - Nur der HOST antwortet jemals auf 'sync_request' (mit seinem eigenen,
+//     massgeblichen Stand als 'sync_state').
+//   - Der HOST sendet 'sync_state' ausschliesslich aus seinem EIGENEN Stand
+//     heraus und uebernimmt selbst nie einen eingehenden sync_state.
+//   - Der GAST sendet bei einer Abweichung AUSSCHLIESSLICH 'sync_request' an
+//     den Host und uebernimmt dessen Antwort - der Gast sendet selbst nie
+//     'sync_state' und beantwortet auch nie 'sync_request'.
+function p2pBroadcastAuthoritativeState(reasonLabel){
+  try{
+    window.WoopP2PCopyPaste.sendMove({
+      kind:'sync_state', state: snapshotState(G), actionCounter: G.p2pActionCounter
+    });
+    p2pSetActionStatus('🔄 Maßgeblicher Zustand gesendet' + (reasonLabel ? ' (' + reasonLabel + ')' : '') + '.');
+  }catch(e){ p2pSetActionStatus('🔌 Kanal getrennt – Sync nicht möglich.'); }
+}
+function p2pOnDesyncDetected(reason){
+  void (0, '[WOOP-DOMINO P2P] Sync-Problem erkannt:', reason);
+  if(window.WoopP2PCopyPaste.getRole()==='host'){
+    p2pSetActionStatus('⚠️ Sync-Problem erkannt (' + reason + ') – sende maßgeblichen Stand...');
+    p2pBroadcastAuthoritativeState(reason);
+  } else {
+    p2pSetActionStatus('⚠️ Sync-Problem erkannt (' + reason + ') – frage Host-Stand an...');
+    try{ window.WoopP2PCopyPaste.sendMove({ kind:'sync_request' }); }
+    catch(e){ p2pSetActionStatus('🔌 Kanal getrennt – Sync nicht möglich.'); }
+  }
+}
+function p2pHandleSyncRequest(){
+  if(window.WoopP2PCopyPaste.getRole() !== 'host'){
+    void (0, '[WOOP-DOMINO P2P] sync_request ignoriert – nur der Host antwortet (Host-Sync-Autorität).');
+    return;
+  }
+  p2pBroadcastAuthoritativeState('Anfrage vom Gast');
+}
+function p2pHandleSyncState(data){
+  if(!G || G.mode!=='online') return;
+  if(window.WoopP2PCopyPaste.getRole()==='host'){
+    void (0, '[WOOP-DOMINO P2P] eingehender sync_state ignoriert – Host bleibt autoritativ.');
+    return;
+  }
+  if(!data.state || typeof data.actionCounter !== 'number') return;
+  restoreFromSnapshot(G, data.state);
+  G.p2pActionCounter = data.actionCounter;
+  selectedHandIdx=-1;
+  recenterScroll(); refreshStatus();
+  p2pSetActionStatus('✅ Zustand vom Host übernommen.');
+}
+function p2pManualSync(){
+  if(!G || G.mode!=='online' || !p2p.connected) return;
+  p2pOnDesyncDetected('manuell angefordert');
+}
+
+$('btnP2pRoleHost').addEventListener('pointerdown', ()=>{
+  $('p2pRoleChoice').style.display='none';
+  $('p2pHostFlow').style.display='block';
+});
+$('btnP2pRoleGuest').addEventListener('pointerdown', ()=>{
+  $('p2pRoleChoice').style.display='none';
+  $('p2pGuestFlow').style.display='block';
+});
+$('btnP2pCreateOffer').addEventListener('pointerdown', async function(){
+  this.disabled = true;
+  try{
+    const code = await window.WoopP2PCopyPaste.createHostOffer();
+    $('p2pOfferCode').value = code;
+    p2pCopyToClipboard(code, $('p2pHostCopyFeedback'));
+  }catch(e){ p2pSetOverlayStatus('err', 'Fehler beim Erstellen', e.message || String(e)); }
+  finally{ this.disabled = false; }
+});
+$('btnP2pConfirmAnswer').addEventListener('pointerdown', async function(){
+  const answerCode = $('p2pAnswerInput').value;
+  this.disabled = true;
+  try{ await window.WoopP2PCopyPaste.completeHostHandshake(answerCode); }
+  catch(e){ p2pSetOverlayStatus('err', 'Ungültiger Antwortcode', e.message || String(e)); }
+  finally{ this.disabled = false; }
+});
+$('btnP2pCreateAnswer').addEventListener('pointerdown', async function(){
+  const offerCode = $('p2pOfferInput').value;
+  this.disabled = true;
+  try{
+    const answer = await window.WoopP2PCopyPaste.joinWithOffer(offerCode);
+    $('p2pGuestAnswerCode').value = answer;
+    p2pCopyToClipboard(answer, $('p2pGuestCopyFeedback'));
+  }catch(e){ p2pSetOverlayStatus('err', 'Ungültiger Host-Code', e.message || String(e)); }
+  finally{ this.disabled = false; }
+});
+$('p2pBack').addEventListener('pointerdown', ()=>{
+  try{ window.WoopP2PCopyPaste.disconnect(); }catch(e){}
+  p2p.connected=false; p2p.isHost=false;
+  resetP2pOnlineUI();
+  showScreen('menu');
+});
+$('btnP2pSync').addEventListener('pointerdown', ()=>{ p2pManualSync(); });
+
+/* ---------------------------------------------------------------------
+   11. Tastatur (Escape schliesst Modals) & Keyboard-Zugaenglichkeit
+   --------------------------------------------------------------------- */
+window.addEventListener('keydown', (e)=>{
+  if(e.key==='Escape'){
+    $('modalRules').hidden=true;
+    $('modalSettings').hidden=true;
+  }
+  if(e.key==='z' && e.ctrlKey && G && G.kids){ undoLastMove(); }
+});
+
+/* ---------------------------------------------------------------------
+   13. Init
+   --------------------------------------------------------------------- */
+function init(){
+  resizeCanvas();
+  showScreen('menu');
+  Bruno.init();
+  // Erststart: Meister Bruno erklärt automatisch einmalig die Regeln.
+  try{
+    if(!localStorage.getItem('woopDominoBrunoIntroSeen')){
+      $('modalRules').hidden = false;
+      localStorage.setItem('woopDominoBrunoIntroSeen', '1');
+    }
+  }catch(e){ /* localStorage evtl. gesperrt (privates Fenster) - kein Blocker */ }
+  requestAnimationFrame(renderLoop);
+}
+window.addEventListener('DOMContentLoaded', init);
+if(document.readyState==='complete' || document.readyState==='interactive') init();
+
+})();
+</script>
+<footer style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">© Bernhard Stiegler / Wooptastic Entertainment</footer>
+</body>
+</html>

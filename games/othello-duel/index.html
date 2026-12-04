@@ -1,0 +1,1777 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="author" content="Bernhard Stiegler / Wooptastic Entertainment">
+<meta name="version" content="0.1.2">
+<!-- Bernhard Stiegler / Wooptastic Entertainment -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>OTHELLO-DUEL · Bernhard Stiegler / Wooptastic Entertainment</title>
+<style>
+  :root{
+    --wt-anthrazit-1:#23272E;
+    --wt-anthrazit-2:#2E3440;
+    --wt-parchment:#F4E9D8;
+    --wt-parchment-alt:#ECEFF4;
+    --wt-accent:#D98F3B; /* Bernstein/Gold */
+    --wt-ink:#2B2017;
+    --wt-good:#5AA9A3;
+    --wt-bad:#E8935A;
+    --wt-board-line: rgba(43,32,23,0.35);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;background:var(--wt-anthrazit-1);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--wt-parchment-alt); overflow:hidden; touch-action:manipulation;}
+  #app{display:flex;flex-direction:column;height:100%;}
+
+  /* ---------- Topbar ---------- */
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;
+    background:linear-gradient(180deg,var(--wt-anthrazit-2),var(--wt-anthrazit-1));
+    padding:8px 10px;border-bottom:2px solid #15181d;gap:8px;flex-wrap:wrap;
+    min-height:54px;
+  }
+  .tb-left,.tb-right{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+  /* v0.1.2_b005: feste Breite statt variabler Textbreite, damit ein längerer/
+     kürzerer Statustext die Topbar nicht neu umbrechen lässt und das Spielfeld
+     dadurch "hüpft" - min-width:0 erlaubt der Ellipsis unten, innerhalb des
+     Flex-Items zu greifen statt den Container aufzublähen. */
+  .tb-center{display:flex;align-items:center;gap:8px;font-weight:600;flex:1;justify-content:center;min-width:140px;max-width:100%;overflow:hidden;}
+  /* v0.1.2_b007: Logo und Titel „OTHELLO-DUEL" dürfen nie schrumpfen/umbrechen.
+     Ohne white-space:nowrap konnte der Browser den Titel am Bindestrich in
+     "OTHELLO-" / "DUEL" trennen, sobald der (längere) Statustext daneben
+     Platz brauchte - das verdoppelte die Zeilenhöhe der Topbar und schob das
+     Spielfeld sichtbar nach unten. Jetzt bleibt einzig die Statuszeile
+     flexibel (schrumpft/kürzt per Ellipsis), Logo und Titel bleiben fix. */
+  .logo-svg,.tb-title{flex-shrink:0;}
+  .tb-title{white-space:nowrap;}
+  .tb-btn{
+    background:#30363f;border:1px solid #454c56;color:var(--wt-parchment-alt);
+    padding:7px 10px;border-radius:8px;font-size:14px;cursor:pointer;line-height:1;
+    user-select:none;-webkit-user-select:none;touch-action:manipulation;
+  }
+  .tb-btn:active{background:var(--wt-accent);color:#23272E;}
+  .tb-btn.toggled{background:var(--wt-accent);color:#23272E;border-color:var(--wt-accent);}
+  /* v0.1.2_b008: feste (nicht nur gedeckelte) Breite statt max-width - die
+     Statuszeile nimmt jetzt IMMER denselben Platz ein, egal ob sie leer ist
+     oder Text enthält. Vorher schrumpfte/wuchs die Box mit der Textlänge,
+     und weil die ganze tb-center-Gruppe (Logo+Titel+Status) als Ganzes
+     zentriert wird (justify-content:center), wanderte der "OTHELLO-DUEL"-
+     Titel bei jedem Statuswechsel sichtbar mit. Mit fester Breite bleibt die
+     Gruppe als Ganzes immer gleich breit - der Titel steht still. */
+  #statusLine{
+    font-size:12px;opacity:0.85;font-weight:400;
+    display:inline-block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    width:34vw;max-width:170px;min-width:0;vertical-align:middle;
+  }
+  .logo-svg{width:22px;height:22px;vertical-align:middle;}
+  /* v0.1.2_b008: kleines, ruhiges Roboter-Icon statt des Texts "KI überlegt…" -
+     erscheint nur während die KI tatsächlich am Zug ist (sanftes Ein-/
+     Ausblenden per opacity, Platz bleibt dabei immer reserviert, keine
+     Größenänderung). So "steht" nichts mehr mit, weil gar kein variabler Text
+     mehr nötig ist - das Icon sagt alles. */
+  #statusIcon{
+    width:20px;height:20px;flex-shrink:0;vertical-align:middle;
+    opacity:0;transition:opacity .25s ease;
+  }
+  #statusIcon.show{opacity:1;animation:wt-think 1.4s ease-in-out infinite;}
+  @keyframes wt-think{0%,100%{opacity:0.55;}50%{opacity:1;}}
+
+  /* ---------- Main layout ---------- */
+  main{flex:1;display:flex;align-items:center;justify-content:center;gap:18px;
+    padding:10px;flex-wrap:wrap;overflow:auto;}
+  #boardWrap{position:relative;flex:0 0 auto;}
+  #board{
+    background:var(--wt-parchment);
+    border:10px solid var(--wt-anthrazit-2);
+    border-radius:10px;
+    box-shadow:0 8px 24px rgba(0,0,0,0.45);
+    touch-action:manipulation;
+    max-width:min(92vw,560px);
+    max-height:min(60vh,560px);
+  }
+  #sidepanel{
+    background:var(--wt-anthrazit-2);border:1px solid #3a4049;border-radius:12px;
+    padding:14px;min-width:220px;max-width:260px;display:flex;flex-direction:column;gap:10px;
+  }
+  .score-row{display:flex;justify-content:space-between;align-items:center;gap:8px;
+    background:#1c1f24;border-radius:8px;padding:8px 10px;}
+  .disc-dot{width:18px;height:18px;border-radius:50%;display:inline-block;margin-right:6px;vertical-align:middle;}
+  .disc-dot.black{background:#1b1d20;border:1px solid #000;}
+  .disc-dot.white{background:#f4e9d8;border:1px solid #9a8a73;}
+  .side-btn{
+    background:#30363f;border:1px solid #454c56;color:var(--wt-parchment-alt);
+    padding:9px 10px;border-radius:8px;font-size:13px;cursor:pointer;text-align:left;
+  }
+  .side-btn:active{background:var(--wt-accent);color:#23272E;}
+  .side-btn.primary{background:var(--wt-accent);color:#23272E;border-color:var(--wt-accent);font-weight:600;}
+  .side-btn[disabled]{opacity:0.4;cursor:default;}
+  /* v0.1.2_b006: feste Höhe statt min-height, damit ein länger/kürzer
+     werdender Tipp-Text die Box nie wachsen/schrumpfen lässt (fest
+     reservierter Platzhalter statt variabler Höhe). */
+  .hintline{font-size:12px;opacity:0.75;height:2.6em;overflow:hidden;}
+  select{background:#1c1f24;color:var(--wt-parchment-alt);border:1px solid #454c56;border-radius:6px;padding:6px;font-size:13px;}
+
+  /* ---------- Overlays ---------- */
+  .overlay{
+    position:fixed;inset:0;background:rgba(15,17,20,0.72);
+    display:flex;align-items:center;justify-content:center;z-index:50;padding:16px;
+  }
+  .overlay.hidden{display:none;}
+  .panel{
+    background:var(--wt-parchment);color:var(--wt-ink);border-radius:14px;
+    max-width:460px;width:100%;max-height:85vh;overflow:auto;padding:18px 20px;
+    box-shadow:0 10px 40px rgba(0,0,0,0.5);border:3px solid var(--wt-anthrazit-2);
+  }
+  .panel h2{margin-top:0;display:flex;align-items:center;gap:8px;}
+  .panel h3{margin-bottom:4px;}
+  .panel .close-row{display:flex;justify-content:flex-end;margin-top:14px;}
+  .step{display:flex;gap:10px;align-items:flex-start;margin:10px 0;}
+  .step-num{
+    background:var(--wt-accent);color:#23272E;font-weight:700;border-radius:50%;
+    width:26px;height:26px;display:flex;align-items:center;justify-content:center;flex:0 0 auto;
+  }
+  .mini-diagram{display:flex;gap:4px;margin:8px 0;}
+  .mini-cell{width:26px;height:26px;border:1px solid var(--wt-board-line);border-radius:4px;
+    display:flex;align-items:center;justify-content:center;background:#fff6ea;}
+  .mini-disc{width:18px;height:18px;border-radius:50%;}
+  .mini-disc.b{background:#1b1d20;}
+  .mini-disc.w{background:#f4e9d8;border:1px solid #9a8a73;}
+  .mini-disc.flip{background:repeating-linear-gradient(90deg,#1b1d20 0 9px,#f4e9d8 9px 18px);border:1px solid #9a8a73;}
+  label.opt{display:flex;align-items:center;gap:8px;margin:10px 0;font-size:14px;}
+  .modebtn{display:block;width:100%;text-align:left;background:#fff6ea;border:2px solid var(--wt-board-line);
+    border-radius:10px;padding:12px 14px;margin:8px 0;cursor:pointer;font-size:14px;color:var(--wt-ink);}
+  .modebtn:active{border-color:var(--wt-accent);background:#fce9cf;}
+  .modebtn b{display:block;font-size:15px;margin-bottom:2px;}
+  textarea{width:100%;font-family:monospace;font-size:11px;min-height:70px;border-radius:6px;border:1px solid var(--wt-board-line);padding:6px;}
+
+  #subtitleToast{
+    position:fixed;left:50%;bottom:18px;transform:translateX(-50%) translateY(20px);
+    background:rgba(35,39,46,0.92);color:var(--wt-parchment-alt);padding:9px 16px;border-radius:20px;
+    font-size:13px;opacity:0;transition:opacity .25s ease, transform .25s ease;pointer-events:none;z-index:80;
+    max-width:80vw;text-align:center;border:1px solid var(--wt-accent);
+  }
+  #subtitleToast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  /* ---------- WoopRoomP2P (v0.1.1) ---------- */
+  .p2p-status-dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:6px;vertical-align:middle;background:#888;}
+  .p2p-status-dot.ready{background:#888;}
+  .p2p-status-dot.progress{background:var(--wt-accent);}
+  .p2p-status-dot.host{background:#1b1d20;border:1px solid #000;}
+  .p2p-status-dot.guest{background:#f4e9d8;border:1px solid #9a8a73;}
+  .p2p-status-dot.err{background:#E8935A;}
+  #p2pActionStatus{min-height:1.4em;}
+
+  @media (max-width:640px){
+    #sidepanel{order:2;width:100%;max-width:none;}
+    /* v0.1.2_b006: im gestapelten Mobil-Layout ist justify-content die
+       vertikale Hauptachse - mit "center" verschob jede Höhenänderung des
+       Seitenpanels (Statuszeile, Tipp-Text, Bestätigungs-Reihe) den
+       gesamten Block und damit auch das Spielfeld sichtbar nach oben/unten.
+       "flex-start" verankert das Spielfeld (erstes Element) ortsfest ganz
+       oben, unabhängig davon, wie hoch das Seitenpanel darunter wird. */
+    main{flex-direction:column;justify-content:flex-start;}
+  }
+
+  /* ---------- Classic-Baukasten-Standard: Auswahl/Bestätigen, Zurück-Bestätigung, Regler ---------- */
+  .confirm-row{display:none;gap:8px;margin:2px 0;}
+  .confirm-row.show{display:flex;}
+  .confirm-row .side-btn{flex:1;text-align:center;}
+  .range-row{display:flex;flex-direction:column;gap:4px;margin:10px 0;}
+  .range-row input[type="range"]{width:100%;accent-color:var(--wt-accent);}
+  .range-row .range-label{display:flex;justify-content:space-between;font-size:13px;font-weight:600;}
+  .range-row .range-desc{font-size:12px;opacity:0.75;}
+  #strengthPanel{display:none;margin-top:6px;border-top:1px solid var(--wt-board-line);padding-top:10px;}
+  #strengthPanel.show{display:block;}
+
+  /* ---------- v0.1.2_b004: aufgeräumtes Mobil-Layout & Spielende-Overlay ---------- */
+  #p2pActionStatus.hide{display:none;}
+  .gameover-panel{text-align:center;max-width:320px;}
+  .gameover-score{font-size:18px;margin:10px 0;}
+  .gameover-actions{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap;}
+  .gameover-actions .side-btn{flex:0 1 160px;text-align:center;}
+  @media (max-width:640px){
+    #sidepanel{padding:10px;gap:8px;}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header class="topbar">
+    <div class="tb-left">
+      <button class="tb-btn" id="btnMenu" title="Zurück zur Spielauswahl">← Menü</button>
+    </div>
+    <div class="tb-center">
+      <svg class="logo-svg" viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="16" cy="16" r="14" fill="#1b1d20"/>
+        <path d="M16 2 A14 14 0 0 1 16 30 Z" fill="#F4E9D8"/>
+        <circle cx="16" cy="16" r="14" fill="none" stroke="#D98F3B" stroke-width="1.5"/>
+      </svg>
+      <span class="tb-title">OTHELLO-DUEL</span>
+      <svg id="statusIcon" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="4" y="10" width="2" height="5" rx="1" fill="var(--wt-accent)"/>
+        <rect x="18" y="10" width="2" height="5" rx="1" fill="var(--wt-accent)"/>
+        <rect x="6" y="3" width="2" height="4" fill="var(--wt-accent)"/>
+        <circle cx="7" cy="2.4" r="1.4" fill="var(--wt-accent)"/>
+        <rect x="6" y="8" width="12" height="11" rx="3.5" fill="var(--wt-accent)"/>
+        <circle cx="10.2" cy="13" r="1.3" fill="#23272E"/>
+        <circle cx="13.8" cy="13" r="1.3" fill="#23272E"/>
+        <rect x="10" y="16" width="4" height="1.3" rx="0.6" fill="#23272E"/>
+      </svg>
+      <span id="statusLine">—</span>
+    </div>
+    <div class="tb-right">
+      <button class="tb-btn" id="btnRules" title="Regeln anzeigen">❓ Regeln</button>
+      <button class="tb-btn" id="btnHint" title="Tipp anzeigen">💡 Tipp</button>
+      <button class="tb-btn" id="btnSound" title="Ton ein/aus">🔊 Ton</button>
+      <button class="tb-btn" id="btnNew" title="Neue Partie">↻ Neu</button>
+      <button class="tb-btn" id="btnSettings" title="Einstellungen">⚙ Einstellungen</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="boardWrap">
+      <canvas id="board" width="560" height="560"></canvas>
+    </div>
+    <div id="sidepanel">
+      <div class="score-row"><span><span class="disc-dot black"></span>Schwarz</span><b id="scoreBlack">2</b></div>
+      <div class="score-row"><span><span class="disc-dot white"></span>Weiß</span><b id="scoreWhite">2</b></div>
+      <div class="hintline hide" id="p2pActionStatus"></div>
+      <button class="side-btn primary" id="btnPass" disabled>Zug aussetzen (Pass)</button>
+      <button class="side-btn" id="btnUndo" disabled>↶ 1 Zug zurück</button>
+      <div class="confirm-row" id="undoConfirmRow">
+        <button class="side-btn primary" id="btnUndoConfirm">↶ Ja, zurück</button>
+        <button class="side-btn" id="btnUndoCancel">Nein, passt!</button>
+      </div>
+      <label class="opt"><input type="checkbox" id="chkCoach" checked> Gültige Züge anzeigen</label>
+      <div class="hintline" id="hintLine"></div>
+    </div>
+  </main>
+
+  <!-- Menü / Moduswahl -->
+  <div class="overlay hidden" id="overlayMenu">
+    <div class="panel">
+      <h2>🔘 Spielmodus wählen</h2>
+      <button class="modebtn" id="btnOpenStrength" data-mode="ai"><b>Gegen Computer</b>Gegnerstärke frei einstellbar (0–10).</button>
+      <div id="strengthPanel">
+        <div class="range-row">
+          <div class="range-label"><span>Gegnerstärke</span><span id="strengthValue">3</span></div>
+          <input type="range" id="sldStrength" min="0" max="10" step="1" value="3">
+          <div class="range-desc" id="strengthDesc">Entspannt – nachsichtig, „1 Zug zurück" jederzeit erlaubt.</div>
+        </div>
+        <button class="side-btn primary" id="btnStartAi">▶ Partie starten</button>
+      </div>
+      <button class="modebtn" data-mode="pvp"><b>👥 2 Spieler (Pass & Play)</b>Abwechselnd am selben Gerät spielen.</button>
+      <button class="modebtn" data-mode="p2p"><b>🌐 WoopRoomP2P (Online-Raum)</b>Verbindung über Copy-Paste-Einladungscode.</button>
+      <button class="modebtn" data-mode="puzzle"><b>🧩 Mini-Taktikrätsel</b>Finde den Zug, der eine Ecke erobert.</button>
+      <div class="close-row"><button class="side-btn" id="btnMenuClose">Schließen</button></div>
+    </div>
+  </div>
+
+  <!-- Regeln -->
+  <div class="overlay hidden" id="overlayRules">
+    <div class="panel">
+      <h2>❓ Spielregeln in 30 Sekunden</h2>
+      <div class="step"><div class="step-num">1</div><div>
+        <b>Ziel:</b> Am Ende hat gewonnen, wer die meisten Steine in seiner Farbe auf dem Brett hat.
+      </div></div>
+      <div class="step"><div class="step-num">2</div><div>
+        <b>So bist du dran:</b> Du setzt einen Stein so, dass eine gegnerische Reihe zwischen deinem neuen und einem vorhandenen eigenen Stein eingeschlossen wird – alle eingeschlossenen Steine drehen sich in deine Farbe.
+        <div class="mini-diagram">
+          <div class="mini-cell"><div class="mini-disc b"></div></div>
+          <div class="mini-cell"><div class="mini-disc w"></div></div>
+          <div class="mini-cell"><div class="mini-disc w"></div></div>
+          <div class="mini-cell"><div class="mini-disc b"></div></div>
+        </div>
+        <span style="font-size:12px;opacity:0.8;">Beispiel: Schwarz setzt rechts → beide weißen Steine werden schwarz.</span>
+      </div></div>
+      <div class="step"><div class="step-num">3</div><div>
+        <b>Sonderregel & Profi-Tipp:</b> Kannst du nirgends einschließen, musst du passen. <u>Ecken</u> kann dir niemand mehr abnehmen – kämpfe früh um sie statt um viele Steine in der Mitte!
+      </div></div>
+      <label class="opt"><input type="checkbox" id="chkCoachFromRules"> Gültige Züge während des Spiels einblenden</label>
+      <div class="close-row"><button class="side-btn primary" id="btnRulesClose">Verstanden, los geht's!</button></div>
+    </div>
+  </div>
+
+  <!-- Einstellungen -->
+  <div class="overlay hidden" id="overlaySettings">
+    <div class="panel">
+      <h2>⚙ Einstellungen</h2>
+      <label class="opt"><input type="checkbox" id="chkReducedMotion"> Animationen reduzieren (reducedMotion)</label>
+      <div class="range-row">
+        <div class="range-label"><span>🔊 Lautstärke</span><span id="volumeValue">80%</span></div>
+        <input type="range" id="sldVolume" min="0" max="100" step="5" value="80">
+      </div>
+      <label class="opt"><input type="checkbox" id="chkMute"> Ton stummschalten</label>
+      <h3>Spielstand</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="side-btn" id="btnExport">⇩ Spielstand exportieren</button>
+        <button class="side-btn" id="btnImport">⇧ Spielstand importieren</button>
+      </div>
+      <textarea id="stateBox" placeholder="Exportierter Spielstand erscheint hier. Zum Importieren Text einfügen und 'Importieren' klicken."></textarea>
+      <div class="close-row"><button class="side-btn primary" id="btnSettingsClose">Schließen</button></div>
+    </div>
+  </div>
+
+  <!-- WoopRoomP2P (v0.1.1: serverloses WOOP1:-Copy/Paste-Modul, Host/Gast-Flow) -->
+  <div class="overlay hidden" id="overlayP2P">
+    <div class="panel">
+      <h2>🌐 WoopRoomP2P – Online-Raum</h2>
+      <p style="font-size:13px;">Verbindung direkt zwischen zwei Geräten (WebRTC-Datenkanal, serverlos). Kein Tracking: die Einladung wird als Text kopiert und eingefügt.</p>
+
+      <div id="p2pRoleChoice" style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="side-btn primary" id="btnP2pRoleHost">⚫ Host werden (Schwarz, beginnt)</button>
+        <button class="side-btn" id="btnP2pRoleGuest">⚪ Einladung annehmen (Weiß)</button>
+      </div>
+
+      <div id="p2pHostFlow" style="display:none;">
+        <h3>Schritt 1: Einladungscode erstellen</h3>
+        <button class="side-btn" id="btnP2pCreateOffer">📋 Code erstellen &amp; kopieren</button>
+        <textarea id="p2pOfferCode" readonly placeholder="Einladungscode erscheint hier…"></textarea>
+        <h3>Schritt 2: Antwortcode der Gastperson einfügen</h3>
+        <textarea id="p2pAnswerInput" placeholder="WOOP1:…"></textarea>
+        <button class="side-btn primary" id="btnP2pConfirmAnswer">✅ Antwortcode bestätigen &amp; verbinden</button>
+      </div>
+
+      <div id="p2pGuestFlow" style="display:none;">
+        <h3>Host-Code einfügen</h3>
+        <textarea id="p2pOfferInput" placeholder="WOOP1:…"></textarea>
+        <button class="side-btn" id="btnP2pCreateAnswer">📋 Antwortcode erzeugen &amp; kopieren</button>
+        <textarea id="p2pGuestAnswerCode" readonly placeholder="Antwortcode erscheint hier…"></textarea>
+        <p style="font-size:12px;opacity:0.75;">Sende diesen Code an den Host.</p>
+      </div>
+
+      <p><span class="p2p-status-dot" id="p2pStatusDot"></span><span id="p2pStatus">Status: nicht verbunden.</span></p>
+      <p class="hintline" id="p2pStatusHint"></p>
+      <div class="close-row"><button class="side-btn" id="btnP2pClose">Schließen</button></div>
+    </div>
+  </div>
+
+  <!-- Spielende (v0.1.2_b004): kompakte, mittig platzierte Aktionen -->
+  <div class="overlay hidden" id="overlayGameOver">
+    <div class="panel gameover-panel">
+      <h2 id="gameOverTitle">🏁 Partie beendet</h2>
+      <div class="gameover-score">
+        <span class="disc-dot black"></span><b id="goScoreBlack">0</b>
+        &nbsp;:&nbsp;
+        <b id="goScoreWhite">0</b><span class="disc-dot white"></span>
+      </div>
+      <div class="gameover-actions">
+        <button class="side-btn primary" id="btnGameOverReplay">↻ Nochmal spielen</button>
+        <button class="side-btn" id="btnGameOverMenu">☰ Menü</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="subtitleToast"></div>
+</div>
+<script>
+(function(){
+"use strict";
+
+/* ============================================================
+   WOOPTASTIC · OTHELLO-DUEL v0.1.2_b004
+   Single-File HTML5/Canvas/WebAudio – 0% Ads/MTX/Tracker, 100% Offline
+   Studio: Wooptastic Entertainment · Urheber: Bernhard Stiegler
+   Änderung v0.1.2_b004: (1) Sofortiges Setzen statt Schatten-Umschalten –
+   ein gültiger Brettklick platziert/wendet den Stein direkt, die frühere
+   Auswahl-Vorschau mit „✓ Stein setzen"/„✖ Abbrechen" entfällt (gilt für
+   Solo-gegen-KI und Pass & Play; WoopRoomP2P/Puzzle setzten ohnehin schon
+   direkt); (2) aufgeräumtes Mobil-Layout: die P2P-Statuszeile („Kanal
+   getrennt?" u.ä.) ist außerhalb des Online-Raum-Modus ausgeblendet, damit
+   das Spielfeld im Vordergrund steht; (3) neues, mittig platziertes
+   Spielende-Panel mit Endstand sowie „↻ Nochmal spielen"/„☰ Menü" statt
+   reinem Statustext in der Titelzeile.
+   Änderung v0.1.2 (weiterhin erhalten): Classic-Baukasten-Qualitätsstandard –
+   echter Lautstärkeregler (0–100%) zusätzlich zum Mute-Schalter; die drei
+   früheren KI-Stufen zu einer neutralen, stufenlosen „Gegnerstärke" (0–10)
+   zusammengeführt, inkl. nachvollziehbarer Zug-/Wendelogik; „1 Zug zurück"
+   bei entspannter Gegnerstärke ist abbrechbar bestätigt („Nein, passt!"
+   oder Brettklick).
+   Änderung v0.1.1 (weiterhin erhalten): WoopRoomP2P auf serverloses
+   WOOP1:-Copy/Paste-Modul (WoopP2PCopyPaste, aus 4-IN-A-ROW-DUEL übernommen)
+   umgestellt: echte Host/Gast-Rollen, Host-Sync-Autorität, Zugvalidierung
+   mit Turn-Zähler, deterministische Pass-Synchronisierung, Rollback bei
+   Sendefehler.
+   Bestehende Modi (Pass & Play, Puzzles, Coach, Export/Import, Sound,
+   WoopRoomP2P) unverändert erhalten.
+   ============================================================ */
+
+// ---------- Feature-Flags (Kill-Switches) ----------
+const FLAGS = {
+  woopRoomP2P: true // Online-Raum UI und WebRTC-Datenkanal
+};
+
+// ---------- Konstanten ----------
+const SIZE = 8;
+const EMPTY = 0, BLACK = 1, WHITE = 2;
+const DIRS = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+const PREFERS_REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------- VoiceBank (vorbereitete Schnittstelle, 16 Slots) ----------
+const VoiceBank = {
+  slots: {
+    greet_01:    { audio:'', subtitle:'Willkommen zur Partie!' },
+    greet_02:    { audio:'', subtitle:'Auf ein gutes Spiel!' },
+    turn_player: { audio:'', subtitle:'Du bist am Zug.' },
+    turn_ai:     { audio:'', subtitle:'Der Computer überlegt…' },
+    win_01:      { audio:'', subtitle:'Hervorragend gewonnen!' },
+    win_02:      { audio:'', subtitle:'Glückwunsch zum Sieg!' },
+    loss_01:     { audio:'', subtitle:'Gutes Spiel! Neuer Versuch?' },
+    loss_02:     { audio:'', subtitle:'Knappe Partie!' },
+    draw_01:     { audio:'', subtitle:'Unentschieden!' },
+    draw_02:     { audio:'', subtitle:'Remis – ausgeglichenes Duell.' },
+    hint_01:     { audio:'', subtitle:'Achte auf die Ecken.' },
+    hint_02:     { audio:'', subtitle:'Guter Zug möglich!' },
+    undo_01:     { audio:'', subtitle:'Zug zurückgenommen.' },
+    special_01:  { audio:'', subtitle:'Tolle Kombination!' },
+    special_02:  { audio:'', subtitle:'Sonderregel angewendet!' },
+    error_01:    { audio:'', subtitle:'Hier nicht möglich.' }
+  },
+  muted:false,
+  volume:0.8, // 0–1, über Lautstärkeregler in den Einstellungen steuerbar
+  play(slotId){
+    const slot = this.slots[slotId];
+    if(!slot) return;
+    if(!this.muted && slot.audio){
+      try{
+        const a = new Audio(slot.audio);
+        a.volume = this.volume;
+        a.playbackRate = 0.95 + Math.random()*0.10;
+        a.play().catch(()=>{});
+      }catch(e){/* Fallback still shows subtitle below */}
+    }
+    showSubtitle(slot.subtitle);
+  }
+};
+
+function showSubtitle(text){
+  const el = document.getElementById('subtitleToast');
+  el.textContent = text;
+  el.classList.add('show');
+  clearTimeout(showSubtitle._t);
+  showSubtitle._t = setTimeout(()=>el.classList.remove('show'), 2200);
+}
+
+// ---------- WebAudio SFX (kurze, lokal synthetisierte Klicks – kein externer Content) ----------
+let actx = null;
+function getActx(){ if(!actx){ try{ actx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ actx=null; } } return actx; }
+function sfx(type){
+  if(VoiceBank.muted) return;
+  const ctx = getActx(); if(!ctx) return;
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.connect(g); g.connect(ctx.destination);
+  const now = ctx.currentTime;
+  let freq=440, dur=0.08;
+  if(type==='place'){ freq=520; dur=0.06; }
+  else if(type==='flip'){ freq=330; dur=0.05; }
+  else if(type==='invalid'){ freq=140; dur=0.12; o.type='square'; }
+  else if(type==='pass'){ freq=220; dur=0.15; }
+  else if(type==='win'){ freq=660; dur=0.3; }
+  o.type = o.type || 'sine';
+  o.frequency.setValueAtTime(freq, now);
+  const peak = Math.max(0.0002, 0.18 * VoiceBank.volume);
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.exponentialRampToValueAtTime(peak, now+0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, now+dur);
+  o.start(now); o.stop(now+dur+0.02);
+}
+
+// ---------- Spiellogik (unverändert) ----------
+function freshBoard(){
+  const b = Array.from({length:SIZE},()=>Array(SIZE).fill(EMPTY));
+  b[3][3]=WHITE; b[3][4]=BLACK; b[4][3]=BLACK; b[4][4]=WHITE;
+  return b;
+}
+function cloneBoard(b){ return b.map(row=>row.slice()); }
+function inBounds(r,c){ return r>=0&&r<SIZE&&c>=0&&c<SIZE; }
+function opponent(color){ return color===BLACK?WHITE:BLACK; }
+
+function getFlips(board,r,c,color){
+  if(board[r][c]!==EMPTY) return [];
+  const opp = opponent(color);
+  let flips = [];
+  for(const [dr,dc] of DIRS){
+    let rr=r+dr, cc=c+dc, line=[];
+    while(inBounds(rr,cc) && board[rr][cc]===opp){
+      line.push([rr,cc]); rr+=dr; cc+=dc;
+    }
+    if(line.length && inBounds(rr,cc) && board[rr][cc]===color){
+      flips = flips.concat(line);
+    }
+  }
+  return flips;
+}
+function validMoves(board,color){
+  const moves = [];
+  for(let r=0;r<SIZE;r++) for(let c=0;c<SIZE;c++){
+    const f = getFlips(board,r,c,color);
+    if(f.length) moves.push({r,c,flips:f});
+  }
+  return moves;
+}
+function applyMove(board,r,c,color){
+  const flips = getFlips(board,r,c,color);
+  const nb = cloneBoard(board);
+  nb[r][c] = color;
+  for(const [fr,fc] of flips) nb[fr][fc] = color;
+  return {board:nb, flips};
+}
+function countDiscs(board){
+  let b=0,w=0;
+  for(let r=0;r<SIZE;r++) for(let c=0;c<SIZE;c++){ if(board[r][c]===BLACK)b++; else if(board[r][c]===WHITE)w++; }
+  return {black:b,white:w};
+}
+const CORNERS = [[0,0],[0,7],[7,0],[7,7]];
+function isCorner(r,c){ return CORNERS.some(([cr,cc])=>cr===r&&cc===c); }
+
+// ---------- Heuristik & KI (unverändert) ----------
+const WEIGHTS = (()=>{
+  const w = Array.from({length:8},()=>Array(8).fill(1));
+  for(let r=0;r<8;r++) for(let c=0;c<8;c++){
+    if(isCorner(r,c)) w[r][c]=20;
+    else if((r===0||r===7)&&(c===1||c===6)) w[r][c]=-6;
+    else if((c===0||c===7)&&(r===1||r===6)) w[r][c]=-6;
+    else if((r===1||r===6)&&(c===1||c===6)) w[r][c]=-8;
+    else if(r===0||r===7||c===0||c===7) w[r][c]=5;
+  }
+  return w;
+})();
+function evalBoard(board,color){
+  const opp = opponent(color);
+  let score=0;
+  for(let r=0;r<8;r++) for(let c=0;c<8;c++){
+    if(board[r][c]===color) score += WEIGHTS[r][c];
+    else if(board[r][c]===opp) score -= WEIGHTS[r][c];
+  }
+  const myMoves = validMoves(board,color).length;
+  const oppMoves = validMoves(board,opp).length;
+  score += (myMoves-oppMoves)*2;
+  return score;
+}
+function minimax(board,color,depth,alpha,beta,maximizing,rootColor){
+  const moves = validMoves(board,color);
+  if(depth===0 || moves.length===0){
+    if(moves.length===0){
+      const oppMoves = validMoves(board,opponent(color));
+      if(oppMoves.length===0) {
+        const {black,white} = countDiscs(board);
+        const diff = rootColor===BLACK ? black-white : white-black;
+        return diff*100;
+      }
+    }
+    return evalBoard(board,rootColor);
+  }
+  if(maximizing){
+    let best = -Infinity;
+    for(const m of moves){
+      const {board:nb} = applyMove(board,m.r,m.c,color);
+      const val = minimax(nb,opponent(color),depth-1,alpha,beta,false,rootColor);
+      best = Math.max(best,val);
+      alpha = Math.max(alpha,best);
+      if(beta<=alpha) break;
+    }
+    return best;
+  } else {
+    let best = Infinity;
+    for(const m of moves){
+      const {board:nb} = applyMove(board,m.r,m.c,color);
+      const val = minimax(nb,opponent(color),depth-1,alpha,beta,true,rootColor);
+      best = Math.min(best,val);
+      beta = Math.min(beta,best);
+      if(beta<=alpha) break;
+    }
+    return best;
+  }
+}
+// ---------- Gegnerstärke 0–10 (Classic-Baukasten-Standard: neutrale, stufenlose Bezeichnung) ----------
+// 0–1: rein zufällig mit leichter Eckenvorliebe (Kindermodus-nachsichtig)
+// 2–3: kurze Vorausschau, unter den besten Zügen wird noch ausgewürfelt
+// 4–5: moderate Vorausschau, kaum noch Zufall
+// 6–7: solide Vorausschau, praktisch deterministisch
+// 8–10: tiefe Vorausschau, spielt nahezu optimal
+function strengthToSearch(strength){
+  const s = Math.max(0, Math.min(10, strength|0));
+  if(s<=1) return {depth:0, randomPick:true, epsilon:Infinity};
+  if(s<=3) return {depth:1, randomPick:true, epsilon:14};
+  if(s<=5) return {depth:2, randomPick:true, epsilon:5};
+  if(s<=7) return {depth:3, randomPick:false, epsilon:0};
+  if(s<=9) return {depth:4, randomPick:false, epsilon:0};
+  return {depth:5, randomPick:false, epsilon:0};
+}
+function strengthLabel(strength){
+  const s = Math.max(0, Math.min(10, strength|0));
+  if(s<=1) return 'Entspannt – nachsichtig, „1 Zug zurück" jederzeit erlaubt.';
+  if(s<=3) return 'Locker – verzeiht kleine Fehler, „1 Zug zurück" weiterhin erlaubt.';
+  if(s<=5) return 'Ausgewogen – achtet auf Ecken & Mobilität.';
+  if(s<=7) return 'Fordernd – plant mehrere Züge voraus.';
+  if(s<=9) return 'Stark – verteidigt Ecken konsequent.';
+  return 'Meisterhaft – schaut tief voraus, kaum Fehler.';
+}
+function aiChooseMove(board,color,strength){
+  const moves = validMoves(board,color);
+  if(!moves.length) return null;
+  const cfg = strengthToSearch(strength);
+  if(cfg.depth===0){
+    const weighted = moves.map(m=>({m, w: isCorner(m.r,m.c)? 2 : 1}));
+    const total = weighted.reduce((s,x)=>s+x.w,0);
+    let roll = Math.random()*total;
+    for(const x of weighted){ roll-=x.w; if(roll<=0) return x.m; }
+    return moves[Math.floor(Math.random()*moves.length)];
+  }
+  const scored = moves.map(m=>{
+    const {board:nb} = applyMove(board,m.r,m.c,color);
+    const val = minimax(nb,opponent(color),cfg.depth-1,-Infinity,Infinity,false,color);
+    return {m,val};
+  });
+  let bestVal = -Infinity;
+  for(const x of scored) if(x.val>bestVal) bestVal=x.val;
+  if(cfg.randomPick){
+    const candidates = scored.filter(x=>bestVal-x.val<=cfg.epsilon);
+    return candidates[Math.floor(Math.random()*candidates.length)].m;
+  }
+  return scored.find(x=>x.val===bestVal).m;
+}
+
+// ---------- Mini-Taktikrätsel (unverändert) ----------
+const PUZZLES = [
+  {
+    name:'Ecke erkämpfen I',
+    board:(()=>{
+      const b = Array.from({length:8},()=>Array(8).fill(EMPTY));
+      b[0][1]=WHITE;b[0][2]=WHITE;b[0][3]=WHITE;
+      b[1][1]=BLACK;b[1][2]=BLACK;
+      return b;
+    })(),
+    color:BLACK,
+    goal:[0,0]
+  },
+  {
+    name:'Ecke erkämpfen II',
+    board:(()=>{
+      const b = Array.from({length:8},()=>Array(8).fill(EMPTY));
+      b[6][6]=WHITE;b[5][6]=WHITE;b[6][5]=WHITE;
+      b[5][5]=BLACK;
+      return b;
+    })(),
+    color:BLACK,
+    goal:[7,7]
+  }
+];
+
+/* =========================================================================
+   window.WoopP2PCopyPaste — geprüftes P2P-Modul (unverändert übernommen aus
+   4-IN-A-ROW-DUEL_v0.1.4_b005.html, Wooptastic Entertainment)
+   ========================================================================= */
+window.WoopP2PCopyPaste = (function(){
+
+
+  const PREFIX = "WOOP1:";
+  const MAX_CODE_LENGTH = 20000;        // Längenlimit gegen Missbrauch
+  // von 3500ms auf 1400ms verkürzt (siehe waitForIceGathering() unten, die
+  // zusätzlich frühzeitig beendet, sobald ein nutzbarer Kandidat vorliegt) -
+  // spürbar schnellerer Verbindungsaufbau statt stures Warten auf das volle Timeout.
+  const ICE_GATHER_TIMEOUT_MS = 1400;   // Timeout-Fallback fuers ICE-Gathering
+  const DANGEROUS_KEYS = ["__proto__", "constructor", "prototype"];
+  const BASE64_CHARSET_RE = /^[A-Za-z0-9+/=]+$/;
+
+  let pc = null;
+  let dataChannel = null;
+  let role = null;           // 'host' | 'guest' | null
+  let currentState = "idle";
+  let onMoveCb = null;
+  let onStateChangeCb = null;
+
+
+  function setState(next){
+    currentState = next;
+    if (typeof onStateChangeCb === "function") {
+      try { onStateChangeCb(next); } catch(e){ /* consumer error, ignore */ }
+    }
+  }
+
+  // --- Codierung (Base64 + Praefix) -----------------------------------
+
+  function encode(obj){
+    const json = JSON.stringify(obj);
+    const b64 = btoa(unescape(encodeURIComponent(json)));
+    return PREFIX + b64;
+  }
+
+  function assertSafeObject(value, depth){
+    depth = depth || 0;
+    if (depth > 12) throw new Error("payload_too_deep");
+    if (value === null || typeof value !== "object") return;
+    const keys = Object.keys(value);
+    for (let i = 0; i < keys.length; i++){
+      if (DANGEROUS_KEYS.indexOf(keys[i]) !== -1){
+        throw new Error("prototype_pollution_key:" + keys[i]);
+      }
+      assertSafeObject(value[keys[i]], depth + 1);
+    }
+  }
+
+  function decode(input){
+    if (typeof input !== "string") throw new Error("invalid_type");
+    const trimmed = input.trim();
+    if (trimmed.length === 0) throw new Error("empty_input");
+    if (trimmed.length > MAX_CODE_LENGTH) throw new Error("code_too_long");
+    if (trimmed.indexOf(PREFIX) !== 0) throw new Error("missing_prefix");
+    const b64 = trimmed.slice(PREFIX.length);
+    if (b64.length === 0) throw new Error("empty_payload");
+    if (!BASE64_CHARSET_RE.test(b64)) throw new Error("invalid_base64_charset");
+    let json;
+    try {
+      json = decodeURIComponent(escape(atob(b64)));
+    } catch(e){
+      throw new Error("invalid_base64_decode");
+    }
+    let parsed;
+    try {
+      parsed = JSON.parse(json);
+    } catch(e){
+      throw new Error("invalid_json");
+    }
+    assertSafeObject(parsed);
+    return parsed;
+  }
+
+  // --- ICE-Gathering mit Timeout-Fallback -----------------------------
+
+  function waitForIceGathering(peerConnection){
+    return new Promise(function(resolve){
+      if (peerConnection.iceGatheringState === "complete"){
+        resolve();
+        return;
+      }
+      let finished = false;
+      const finish = function(){
+        if (finished) return;
+        finished = true;
+        peerConnection.removeEventListener("icegatheringstatechange", onChange);
+        peerConnection.removeEventListener("icecandidate", onCandidate);
+        resolve();
+      };
+      const onChange = function(){
+        if (peerConnection.iceGatheringState === "complete") finish();
+      };
+      // frühzeitiger Ausstieg, sobald mindestens ein nutzbarer (srflx- oder
+      // host-)Kandidat gesammelt wurde, statt immer auf "complete" oder das
+      // volle Timeout zu warten - das genügt für eine funktionsfähige
+      // Verbindung und verkürzt den Verbindungsaufbau spürbar.
+      const onCandidate = function(ev){
+        if (ev && ev.candidate && typeof ev.candidate.candidate === "string"
+            && /\btyp (host|srflx)\b/.test(ev.candidate.candidate)){
+          finish();
+        }
+      };
+      peerConnection.addEventListener("icegatheringstatechange", onChange);
+      peerConnection.addEventListener("icecandidate", onCandidate);
+      setTimeout(finish, ICE_GATHER_TIMEOUT_MS);
+    });
+  }
+  function getIceGatherTimeoutMs(){ return ICE_GATHER_TIMEOUT_MS; }
+
+  // --- Peer-Connection / DataChannel Verdrahtung ----------------------
+
+  // BUGFIX (aus 4-IN-A-ROW-DUEL übernommen): Race Condition zwischen
+  // Peer-Verbindung.connectionState und RTCDataChannel.readyState - connectionState
+  // kann bereits "connected" melden (ICE/DTLS steht), WAEHREND die SCTP-Assoziation
+  // des DataChannels noch nicht fertig ist (readyState "connecting"). Fix:
+  // "connected_<role>" wird NUR noch vom DataChannel-"open"-Event ausgeloest
+  // (das ist der einzige verlaessliche Zeitpunkt, an dem sendMove() tatsaechlich
+  // funktioniert). connectionstatechange dient nur noch der Verbindungsabbruch-Erkennung.
+  function createPeerConnection(){
+    const conn = new RTCPeerConnection({ iceServers: [] });
+    conn.addEventListener("connectionstatechange", function(){
+      if (conn.connectionState === "disconnected" ||
+          conn.connectionState === "failed" ||
+          conn.connectionState === "closed"){
+        setState("disconnected");
+      }
+    });
+    return conn;
+  }
+
+  function isChannelOpen(){
+    return !!dataChannel && dataChannel.readyState === "open";
+  }
+
+  function wireDataChannel(channel){
+    const markOpen = function(){ setState("connected_" + role); };
+    channel.addEventListener("open", markOpen);
+    // Verteidigung gegen eine zweite Race Condition: falls das "open"-Event
+    // bereits gefeuert hat, BEVOR wir hier unsere Listener angehaengt haben,
+    // pruefen wir den Zustand direkt synchron nach.
+    if (channel.readyState === "open"){ markOpen(); }
+    channel.addEventListener("close", function(){
+      setState("disconnected");
+    });
+    channel.addEventListener("message", function(ev){
+      let data;
+      try {
+        data = JSON.parse(ev.data);
+        assertSafeObject(data);
+      } catch(e){
+        return; // fehlerhafte/boesartige Nachricht stillschweigend verwerfen
+      }
+      if (typeof onMoveCb === "function"){
+        try { onMoveCb(data); } catch(e){ /* consumer error, ignore */ }
+      }
+    });
+  }
+
+  // --- Oeffentliche API ------------------------------------------------
+
+  async function createHostOffer(){
+    role = "host";
+    setState("creating_offer");
+    pc = createPeerConnection();
+    dataChannel = pc.createDataChannel("woop");
+    wireDataChannel(dataChannel);
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    await waitForIceGathering(pc);
+    setState("offer_ready");
+    return encode({ type: "offer", sdp: pc.localDescription.sdp });
+  }
+
+  async function joinWithOffer(offerCode){
+    const parsed = decode(offerCode);
+    if (parsed.type !== "offer" || typeof parsed.sdp !== "string"){
+      throw new Error("invalid_offer_payload");
+    }
+    role = "guest";
+    setState("joining");
+    pc = createPeerConnection();
+    pc.addEventListener("datachannel", function(ev){
+      dataChannel = ev.channel;
+      wireDataChannel(dataChannel);
+    });
+    await pc.setRemoteDescription({ type: "offer", sdp: parsed.sdp });
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+    await waitForIceGathering(pc);
+    setState("answer_ready");
+    return encode({ type: "answer", sdp: pc.localDescription.sdp });
+  }
+
+  async function completeHostHandshake(answerCode){
+    if (role !== "host" || !pc) throw new Error("not_host_or_no_offer");
+    const parsed = decode(answerCode);
+    if (parsed.type !== "answer" || typeof parsed.sdp !== "string"){
+      throw new Error("invalid_answer_payload");
+    }
+    setState("connecting");
+    await pc.setRemoteDescription({ type: "answer", sdp: parsed.sdp });
+  }
+
+  function sendMove(moveObj){
+    if (!dataChannel || dataChannel.readyState !== "open"){
+      throw new Error("channel_not_open");
+    }
+    dataChannel.send(JSON.stringify(moveObj));
+  }
+
+  function onMove(cb){ onMoveCb = cb; }
+  function onStateChange(cb){ onStateChangeCb = cb; }
+
+  function disconnect(){
+    if (dataChannel){ try { dataChannel.close(); } catch(e){} }
+    if (pc){ try { pc.close(); } catch(e){} }
+    dataChannel = null;
+    pc = null;
+    role = null;
+    setState("idle");
+  }
+
+  function getState(){ return currentState; }
+  function getRole(){ return role; }
+
+  // --- Selbsttests (keine Netzwerkvoraussetzung) ----------------------
+
+
+  return {
+    createHostOffer: createHostOffer,
+    joinWithOffer: joinWithOffer,
+    completeHostHandshake: completeHostHandshake,
+    sendMove: sendMove,
+    onMove: onMove,
+    onStateChange: onStateChange,
+    disconnect: disconnect,
+    getState: getState,
+    getRole: getRole,
+    isChannelOpen: isChannelOpen,
+    getIceGatherTimeoutMs: getIceGatherTimeoutMs
+  };
+})();
+
+// ---------- Zustand ----------
+const state = {
+  board: freshBoard(),
+  turn: BLACK,
+  mode: 'ai',
+  humanColor: BLACK,
+  difficulty: 3,     // Gegnerstärke 0–10 (Classic-Baukasten-Standard)
+  history: [],       // für abbrechbares „1 Zug zurück" bei entspannter Gegnerstärke
+  coach: true,
+  reducedMotion: PREFERS_REDUCED,
+  gameOver: false,
+  puzzle: null,
+  anims: [],         // laufende Flip-Animationen {r,c,from,to,start,dur}
+  lastPlaced: null,
+  undoPending: false,     // Bestätigungsschritt für „1 Zug zurück" (abbrechbar)
+  // --- WoopRoomP2P (v0.1.1) ---
+  p2pRole: null,        // 'host' | 'guest'
+  p2pMyColor: null,     // BLACK (Host) | WHITE (Gast)
+  p2pTurnCounter: 0,    // naechste erwartete Zug-Nachrichtennummer (0-indexiert)
+  p2pConnected: false
+};
+
+function pushHistory(){
+  state.history.push({board:cloneBoard(state.board), turn:state.turn, gameOver:state.gameOver});
+  if(state.history.length>20) state.history.shift();
+}
+function undoMove(){
+  if(!state.history.length) return;
+  const prev = state.history.pop();
+  state.board = prev.board;
+  state.turn = prev.turn;
+  state.gameOver = prev.gameOver;
+  state.anims = [];
+  VoiceBank.play('undo_01');
+  refreshAll();
+}
+
+// ---------- Rendering (unverändert) ----------
+const canvas = document.getElementById('board');
+const ctx = canvas.getContext('2d');
+let cell = canvas.width/SIZE;
+
+function resizeCanvasForDPR(){
+  const cssSize = Math.min(560, Math.min(window.innerWidth*0.9, window.innerHeight*0.56));
+  const dpr = window.devicePixelRatio||1;
+  canvas.style.width = cssSize+'px';
+  canvas.style.height = cssSize+'px';
+  canvas.width = cssSize*dpr;
+  canvas.height = cssSize*dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  cell = cssSize/SIZE;
+}
+window.addEventListener('resize', resizeCanvasForDPR);
+resizeCanvasForDPR();
+
+function boardToRender(){ return state.puzzle ? state.puzzle.board : state.board; }
+
+function drawBoard(){
+  const b = boardToRender();
+  const size = cell*SIZE;
+  ctx.clearRect(0,0,size,size);
+  ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--wt-parchment');
+  ctx.fillRect(0,0,size,size);
+  ctx.strokeStyle = 'rgba(43,32,23,0.35)';
+  ctx.lineWidth = 1;
+  for(let i=0;i<=SIZE;i++){
+    ctx.beginPath(); ctx.moveTo(i*cell,0); ctx.lineTo(i*cell,size); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0,i*cell); ctx.lineTo(size,i*cell); ctx.stroke();
+  }
+  for(const [cr,cc] of CORNERS){
+    ctx.save();
+    ctx.strokeStyle = 'rgba(217,143,59,0.55)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(cc*cell+3, cr*cell+3, cell-6, cell-6);
+    ctx.restore();
+  }
+  if(state.coach && !state.gameOver && !state.puzzle && state.mode!=='p2p'){
+    const moves = validMoves(state.board, state.turn);
+    for(const m of moves){
+      ctx.beginPath();
+      const extra = isCorner(m.r,m.c) ? 1.0 : 0;
+      ctx.fillStyle = isCorner(m.r,m.c) ? 'rgba(217,143,59,0.75)' : 'rgba(90,169,163,0.6)';
+      ctx.arc(m.c*cell+cell/2, m.r*cell+cell/2, cell*0.16+extra*2, 0, Math.PI*2);
+      ctx.fill();
+    }
+  }
+  if(state.puzzle && state.puzzleShowHint){
+    ctx.beginPath();
+    ctx.fillStyle = 'rgba(217,143,59,0.55)';
+    const [gr,gc]=state.puzzle.goal;
+    ctx.arc(gc*cell+cell/2, gr*cell+cell/2, cell*0.15, 0, Math.PI*2);
+    ctx.fill();
+  }
+  const now = performance.now();
+  state.anims = state.anims.filter(a=>now - a.start < a.dur);
+  for(let r=0;r<SIZE;r++) for(let c=0;c<SIZE;c++){
+    const v = b[r][c];
+    if(v===EMPTY) continue;
+    drawDisc(r,c,v);
+  }
+  if(state.anims.length) requestAnimationFrame(drawBoard);
+}
+
+function drawDisc(r,c,color){
+  const now = performance.now();
+  const anim = state.anims.find(a=>a.r===r&&a.c===c);
+  const cx = c*cell+cell/2, cy = r*cell+cell/2;
+  const radius = cell*0.38;
+  let scaleX = 1, wiggle = 0;
+  let col = color===BLACK ? '#1b1d20' : '#f4e9d8';
+  if(anim && !state.reducedMotion){
+    const t = Math.min(1,(now-anim.start)/anim.dur);
+    scaleX = Math.cos(t*Math.PI);
+    col = t<0.5 ? (anim.from===BLACK?'#1b1d20':'#f4e9d8') : (anim.to===BLACK?'#1b1d20':'#f4e9d8');
+    if(t>0.85){ wiggle = Math.sin((t-0.85)*Math.PI*10) * (1-t)*4; }
+  } else if(anim){
+    col = color===BLACK?'#1b1d20':'#f4e9d8';
+  }
+  ctx.save();
+  ctx.translate(cx,cy+wiggle);
+  ctx.scale(Math.max(0.05,Math.abs(scaleX)),1);
+  ctx.beginPath();
+  ctx.fillStyle = col;
+  ctx.arc(0,0,radius,0,Math.PI*2);
+  ctx.fill();
+  ctx.lineWidth=1.5;
+  ctx.strokeStyle = color===BLACK ? '#000' : '#9a8a73';
+  ctx.stroke();
+  ctx.restore();
+  if(state.lastPlaced && state.lastPlaced.r===r && state.lastPlaced.c===c && !anim){
+    ctx.save();
+    ctx.strokeStyle='rgba(217,143,59,0.9)';
+    ctx.lineWidth=2;
+    ctx.beginPath();
+    ctx.arc(cx,cy,radius+3,0,Math.PI*2);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function updateHud(){
+  const {black,white} = countDiscs(state.board);
+  document.getElementById('scoreBlack').textContent = black;
+  document.getElementById('scoreWhite').textContent = white;
+  const turnLabel = state.turn===BLACK ? 'Schwarz' : 'Weiß';
+  // v0.1.2_b008: die KI-Denk-Anzeige ist jetzt das kleine Roboter-Icon
+  // (#statusIcon) statt des Texts "KI überlegt…" - dadurch ändert sich beim
+  // Umschalten zwischen "KI denkt" und "du bist dran" gar kein Textinhalt
+  // mehr, nichts muss mehr mitwandern. Ist die KI nicht am Zug, bleibt das
+  // Icon unsichtbar, sein Platz aber reserviert (siehe CSS .show/opacity).
+  const aiThinking = state.mode==='ai' && !state.puzzle && !state.gameOver && state.turn!==state.humanColor;
+  document.getElementById('statusIcon').classList.toggle('show', aiThinking);
+  if(state.puzzle){
+    document.getElementById('statusLine').textContent = 'Taktikrätsel: '+state.puzzle.name;
+  } else if(state.gameOver){
+    document.getElementById('statusLine').textContent = 'Partie beendet';
+  } else if(state.mode==='p2p'){
+    if(!state.p2pConnected){
+      document.getElementById('statusLine').textContent = '🔌 Nicht verbunden';
+    } else {
+      document.getElementById('statusLine').textContent = (state.turn===state.p2pMyColor)
+        ? 'Du bist dran ('+turnLabel+')'
+        : 'Mitspieler ist dran ('+turnLabel+')…';
+    }
+  } else if(state.mode==='pvp'){
+    document.getElementById('statusLine').textContent = turnLabel+' am Zug';
+  } else {
+    // Solo gegen KI: kein Text mehr nötig - das Icon oben zeigt "KI denkt",
+    // und wenn der Mensch dran ist, zeigt das Brett selbst (anklickbare
+    // Felder) klar genug, dass er am Zug ist.
+    document.getElementById('statusLine').textContent = '';
+  }
+  // Classic-Baukasten-Standard: „1 Zug zurück" bleibt der entspannten Gegnerstärke
+  // vorbehalten (Stufe 0–1, siehe strengthToSearch) und ist abbrechbar bestätigt.
+  const canUndo = (state.mode==='ai') && state.difficulty<=1 && state.history.length>0 && !state.puzzle;
+  document.getElementById('btnUndo').disabled = !canUndo;
+  if(!canUndo){ state.undoPending = false; }
+  document.getElementById('undoConfirmRow').classList.toggle('show', state.undoPending);
+  // v0.1.1: im P2P-Modus wird eine Pass-Situation deterministisch automatisch
+  // behandelt (siehe checkEndOrPass/p2pCheckEndOrPass unten) - der Pass-Button
+  // bleibt daher dort immer deaktiviert, es gibt nichts manuell zu bestätigen.
+  const hasPass = !state.puzzle && !state.gameOver && state.mode!=='p2p' && validMoves(state.board,state.turn).length===0;
+  document.getElementById('btnPass').disabled = !hasPass;
+  // v0.1.2_b004: aufgeräumtes Mobil-Layout - die P2P-Statuszeile (z.B. "Kanal
+  // getrennt?") wird außerhalb des Online-Raum-Modus ausgeblendet, statt leer
+  // oder verwirrend im Seitenpanel zu stehen.
+  document.getElementById('p2pActionStatus').classList.toggle('hide', state.mode!=='p2p');
+}
+
+function refreshAll(){
+  updateHud();
+  drawBoard();
+}
+
+// ---------- Spielablauf ----------
+function startGame(mode){
+  state.mode = mode;
+  state.puzzle = null;
+  state.board = freshBoard();
+  state.turn = BLACK;
+  state.history = [];
+  state.gameOver = false;
+  state.lastPlaced = null;
+  state.anims = [];
+  state.undoPending = false;
+  closeOverlay('overlayGameOver');
+  if(mode==='ai'){ state.humanColor=BLACK; /* state.difficulty bereits per Gegnerstärke-Regler gesetzt */ }
+  else if(mode==='pvp'){ state.humanColor=null; }
+  else if(mode==='p2p'){
+    state.humanColor=null;
+    state.p2pConnected=false; state.p2pRole=null; state.p2pMyColor=null; state.p2pTurnCounter=0;
+    resetP2pOverlayUI();
+    p2pSetOverlayStatus('ready','Bereit','Wähle deine Rolle, um den Verbindungsaufbau zu starten.');
+    p2pSetActionStatus('');
+    openOverlay('overlayP2P');
+  }
+  VoiceBank.play(Math.random()<0.5?'greet_01':'greet_02');
+  closeOverlay('overlayMenu');
+  refreshAll();
+  maybeTriggerAiTurn();
+}
+function startPuzzle(index){
+  state.puzzle = { ...PUZZLES[index], board: cloneBoard(PUZZLES[index].board) };
+  state.puzzleShowHint = false;
+  state.mode = 'puzzle';
+  state.undoPending = false;
+  closeOverlay('overlayMenu');
+  closeOverlay('overlayGameOver');
+  refreshAll();
+}
+
+function placeStone(r,c,color){
+  const {board:nb, flips} = applyMove(state.board,r,c,color);
+  const now = performance.now();
+  state.anims.push({r,c,from:EMPTY,to:color,start:now,dur:state.reducedMotion?1:260});
+  for(const [fr,fc] of flips){
+    state.anims.push({r:fr,c:fc,from:color===BLACK?WHITE:BLACK,to:color,start:now,dur:state.reducedMotion?1:260});
+  }
+  state.board = nb;
+  state.lastPlaced = {r,c};
+  sfx('place');
+  if(flips.length) sfx('flip');
+  state.turn = opponent(color);
+  checkEndOrPass();
+  refreshAll();
+}
+
+// v0.1.1: checkEndOrPass ist eine reine Funktion des Spielbretts (keine
+// Netzwerk-Nachricht nötig) und läuft deshalb auf Host und Gast IDENTISCH ab,
+// solange beide Seiten dasselbe (validierte) Brett haben - das ist die
+// "saubere Synchronisierung" der Pass-Züge: der P2P-Turn-Zähler zählt
+// ausschließlich tatsächlich gesendete 'move'-Nachrichten und wird von einem
+// automatischen Pass nie berührt, bleibt also auf beiden Seiten im Takt.
+function checkEndOrPass(){
+  const movesCurrent = validMoves(state.board,state.turn);
+  if(movesCurrent.length===0){
+    const movesOther = validMoves(state.board,opponent(state.turn));
+    if(movesOther.length===0){
+      state.gameOver = true;
+      announceResult();
+    } else {
+      sfx('pass');
+      showSubtitle((state.turn===BLACK?'Schwarz':'Weiß')+' muss passen.');
+      state.turn = opponent(state.turn);
+      const stillNone = validMoves(state.board,state.turn).length===0;
+      if(stillNone){ state.gameOver=true; announceResult(); }
+    }
+  }
+}
+function announceResult(){
+  const {black,white} = countDiscs(state.board);
+  if(black===white){
+    VoiceBank.play(Math.random()<0.5?'draw_01':'draw_02');
+    showGameOverPanel('🤝 Unentschieden!', black, white);
+    return;
+  }
+  const winner = black>white?BLACK:WHITE;
+  const winnerLabel = winner===BLACK ? 'Schwarz' : 'Weiß';
+  if(state.mode==='pvp'){
+    VoiceBank.play(Math.random()<0.5?'win_01':'win_02');
+    showGameOverPanel('🏆 '+winnerLabel+' gewinnt!', black, white);
+  } else if(state.mode==='p2p'){
+    if(winner===state.p2pMyColor){ sfx('win'); VoiceBank.play(Math.random()<0.5?'win_01':'win_02'); }
+    else { VoiceBank.play(Math.random()<0.5?'loss_01':'loss_02'); }
+    showGameOverPanel(winner===state.p2pMyColor ? '🏆 Du gewinnst!' : '😔 Mitspieler gewinnt', black, white);
+  } else if(winner===state.humanColor){
+    sfx('win');
+    VoiceBank.play(Math.random()<0.5?'win_01':'win_02');
+    showGameOverPanel('🏆 Du gewinnst!', black, white);
+  } else {
+    VoiceBank.play(Math.random()<0.5?'loss_01':'loss_02');
+    showGameOverPanel('😔 Der Computer gewinnt', black, white);
+  }
+}
+
+// v0.1.2_b004: mittig platziertes Spielende-Panel statt reinem Statustext -
+// zeigt Endstand plus "↻ Nochmal spielen"/"☰ Menü" kompakt am Spielfeld.
+function showGameOverPanel(title, black, white){
+  document.getElementById('gameOverTitle').textContent = title;
+  document.getElementById('goScoreBlack').textContent = black;
+  document.getElementById('goScoreWhite').textContent = white;
+  openOverlay('overlayGameOver');
+}
+
+// v0.1.2_b006: noch ruhigere, natürlich variierende KI-Denkzeit als in b005
+// (550-1450ms). Grundsätzlich 950-1950ms mit leichter Streuung, damit nach
+// jedem Zug genug Zeit bleibt, in Ruhe zu erkennen, was umgedreht wurde; eine
+// stärkere Gegnerstärke reagiert minimal zügiger (sie "überlegt" weniger
+// künstlich lange), bleibt aber immer im entspannten Bereich.
+function aiThinkDelay(){
+  const minD = 950, maxD = 1950;
+  const diff = Math.max(0, Math.min(10, state.difficulty||0));
+  const bias = (diff/10) * 250; // 0–250ms: stärkere KI kappt die Obergrenze leicht
+  const hi = maxD - bias;
+  return minD + Math.random()*(hi - minD);
+}
+
+function maybeTriggerAiTurn(){
+  if(state.gameOver || state.puzzle) return;
+  if(state.mode==='pvp' || state.mode==='p2p') return;
+  if(state.turn===state.humanColor) return;
+  VoiceBank.play('turn_ai');
+  const delay = aiThinkDelay(); // 950–1950 ms, siehe aiThinkDelay()
+  setTimeout(()=>{
+    if(state.gameOver) return;
+    const move = aiChooseMove(state.board, state.turn, state.difficulty);
+    if(move){
+      if(state.mode==='ai' && state.difficulty<=1) pushHistory();
+      placeStone(move.r, move.c, state.turn);
+      if(!state.gameOver && state.turn!==state.humanColor) maybeTriggerAiTurn();
+    }
+  }, delay);
+}
+
+// ---------- Direktes Setzen (v0.1.2_b004) ----------
+// Gilt für Solo-Gegen-KI und 2-Spieler-Pass&Play: ein Klick auf ein gültiges
+// Zugziel platziert und wendet den Stein sofort - kein Schatten-/Auswahl-
+// Zwischenschritt mehr. Ein Klick auf ein ungültiges Feld bleibt folgenlos
+// (nur Hinweiston), ohne das Spiel zu blockieren.
+function handleBoardDirectClick(r,c){
+  const flips = getFlips(state.board, r, c, state.turn);
+  if(!flips.length){ sfx('invalid'); VoiceBank.play('error_01'); return; }
+  if(state.mode==='ai' && state.difficulty<=1) pushHistory();
+  placeStone(r, c, state.turn);
+  if(!state.gameOver) maybeTriggerAiTurn();
+}
+
+// ---------- Eingabe (Brett) ----------
+// v0.1.1: Schutz gegen Doppel-Auslösung (z.B. doppelt feuernde Pointer-Events
+// bei manchen Touch-/Stift-Geräten, typischerweise <16ms auseinanderliegend) -
+// bewusst kurz gehalten (40ms), damit ein schnelles, absichtliches zweites
+// Antippen niemals verschluckt wird. #board nutzt touch-action:manipulation
+// (siehe CSS), damit pointerdown ohne verzögerten Doppel-Tap-Zoom sofort reagiert.
+function debounceGate(now, lastTs){ return (now - lastTs) < 40; }
+let lastBoardClickTs = 0;
+
+canvas.addEventListener('pointerdown', (ev)=>{
+  const now = ev.timeStamp || performance.now();
+  if(debounceGate(now, lastBoardClickTs)) return;
+  lastBoardClickTs = now;
+
+  const rect = canvas.getBoundingClientRect();
+  const x = ev.clientX-rect.left, y = ev.clientY-rect.top;
+  const c = Math.floor(x/cell), r = Math.floor(y/cell);
+  if(!inBounds(r,c)) return;
+
+  // Classic-Baukasten-Standard: ein Brettklick bricht eine offene
+  // „1 Zug zurück"-Bestätigung zwangfrei ab, statt sie stehen zu lassen.
+  if(state.undoPending){ state.undoPending = false; refreshAll(); return; }
+
+  if(state.puzzle){
+    const flips = getFlips(state.puzzle.board, r, c, state.puzzle.color);
+    if(!flips.length){ sfx('invalid'); return; }
+    const {board:nb} = applyMove(state.puzzle.board, r, c, state.puzzle.color);
+    state.puzzle.board = nb;
+    const solved = r===state.puzzle.goal[0] && c===state.puzzle.goal[1];
+    if(solved){ sfx('win'); VoiceBank.play('special_01'); showSubtitle('Gelöst! Die Ecke gehört dir.'); }
+    else { sfx('flip'); showSubtitle('Guter Zug – aber das war noch nicht die Ecke.'); }
+    refreshAll();
+    return;
+  }
+
+  // v0.1.1: eigener, strikt separater P2P-Klickpfad mit sofortigem
+  // Status-Feedback und Rollback bei Versandfehlern - siehe onCellClickP2P.
+  if(state.mode==='p2p'){ onCellClickP2P(r,c); return; }
+
+  if(state.gameOver) return;
+  if(state.mode!=='pvp' && state.turn!==state.humanColor) return;
+
+  // v0.1.2_b004: Sofortiges Setzen statt Schatten-Umschalten (siehe handleBoardDirectClick).
+  handleBoardDirectClick(r,c);
+});
+
+/* ============================================================
+   WoopRoomP2P – Integration (v0.1.1)
+   Host = Schwarz (beginnt immer), Gast = Weiß. Die Zug-Logik (Flip-Regeln,
+   Pass-Kaskade, Spielende) bleibt die EXAKT GLEICHE deterministische
+   Funktion (placeStone/checkEndOrPass) wie in KI-/Pass&Play-Modus - nur
+   echte Steinzüge ('move') werden über den Datenkanal validiert übertragen;
+   Pässe ergeben sich rein aus dem (synchron gehaltenen) Baumzustand auf
+   beiden Seiten und benötigen daher keine eigene Netzwerk-Nachricht.
+   ============================================================ */
+
+function p2pOpponentColor(){ return state.p2pMyColor===BLACK ? WHITE : BLACK; }
+function p2pColorForRole(role){ return role==='host' ? BLACK : WHITE; }
+
+// Reine Validierungsfunktion (keine Mutation) für eingehende Zug-Nachrichten -
+// so im Selbsttest ohne Live-Zustand/Netzwerk prüfbar.
+function validateP2pMoveMessage(data, board, currentColor, opponentColor, expectedTurn){
+  if(!data || typeof data !== 'object') return false;
+  if(typeof data.row !== 'number' || data.row<0 || data.row>=SIZE) return false;
+  if(typeof data.col !== 'number' || data.col<0 || data.col>=SIZE) return false;
+  if(typeof data.turn !== 'number' || data.turn !== expectedTurn) return false;
+  if(currentColor !== opponentColor) return false; // nur der Gegner darf gerade diesen Zug gesendet haben
+  const flips = getFlips(board, data.row, data.col, opponentColor);
+  if(!flips.length) return false; // kein gültiger Othello-Zug an dieser Stelle
+  return true;
+}
+
+// v0.1.1: zwei getrennte Status-Texte, da "state.turn===meineFarbe" nach einem
+// GESENDETEN eigenen Zug etwas anderes bedeutet als nach einem EMPFANGENEN
+// gegnerischen Zug (einfacher Rundenwechsel vs. automatischer Pass-Fall).
+function p2pStatusAfterLocalSend(){
+  // Aufgerufen direkt NACHDEM der lokale Spieler gezogen hat: normalerweise
+  // wechselt die Runde zum Gegner. Bleibt sie (per Pass-Kaskade) doch wieder
+  // bei mir, musste der Gegner automatisch passen.
+  if(state.gameOver) return 'Partie beendet.';
+  if(state.turn===state.p2pMyColor) return 'Mitspieler musste passen – du bist wieder dran!';
+  return 'Warte auf Mitspieler…';
+}
+function p2pStatusAfterIncoming(){
+  // Aufgerufen direkt NACHDEM eine eingehende Zug-Nachricht angewendet wurde:
+  // normalerweise wechselt die Runde zu mir (regulärer Rundenwechsel). Springt
+  // sie (per Pass-Kaskade) gleich wieder zurück zum Gegner, musste ich passen.
+  if(state.gameOver) return 'Partie beendet.';
+  if(state.turn===state.p2pMyColor) return 'Du bist dran!';
+  return 'Du musstest passen – Mitspieler ist wieder dran…';
+}
+
+// Separater P2P-Klickpfad: jede Blockade meldet sich explizit im Status, und
+// ein fehlgeschlagener Versand nimmt den lokalen Zug per Schnappschuss zurück,
+// statt die Bretter stillschweigend auseinanderlaufen zu lassen.
+function onCellClickP2P(r,c){
+  if(state.gameOver){ p2pSetActionStatus('🏁 Partie beendet – „Nochmal spielen" (↻ Neu) wählen.'); return; }
+  if(!state.p2pConnected){ p2pSetActionStatus('🔌 Kanal getrennt – kein Zug möglich.'); return; }
+  if(!window.WoopP2PCopyPaste.isChannelOpen()){ p2pSetActionStatus('⏳ Kanal noch nicht bereit – bitte kurz warten…'); return; }
+  if(state.turn !== state.p2pMyColor){ p2pSetActionStatus('⏳ Warte auf Mitspieler…'); return; }
+
+  const flips = getFlips(state.board, r, c, state.turn);
+  if(!flips.length){ sfx('invalid'); p2pSetActionStatus('Hier ist kein gültiger Zug möglich.'); return; }
+
+  // Rollback-Schnappschuss: falls der Versand scheitert, darf der lokale
+  // Zustand NICHT vom Zustand des Mitspielers abweichen.
+  const boardSnapshot = cloneBoard(state.board);
+  const turnSnapshot = state.turn;
+  const turnCounterSnapshot = state.p2pTurnCounter;
+  const gameOverSnapshot = state.gameOver;
+  const historySnapshotLen = state.history.length;
+  const lastPlacedSnapshot = state.lastPlaced;
+
+  const colorToSend = state.turn;
+  const turnToSend = state.p2pTurnCounter;
+
+  placeStone(r, c, colorToSend);
+
+  try{
+    window.WoopP2PCopyPaste.sendMove({ kind:'move', row:r, col:c, turn: turnToSend });
+  }catch(e){
+    // Rollback: Mitspieler hat den Zug nie erhalten -> lokal zurücknehmen.
+    state.board = boardSnapshot;
+    state.turn = turnSnapshot;
+    state.p2pTurnCounter = turnCounterSnapshot;
+    state.gameOver = gameOverSnapshot;
+    state.history.length = historySnapshotLen;
+    state.lastPlaced = lastPlacedSnapshot;
+    state.anims = [];
+    refreshAll();
+    p2pSetActionStatus('⚠️ Zug konnte nicht gesendet werden (Kanal getrennt?) – Zug zurückgenommen.');
+    void (0, '[OTHELLO-DUEL P2P] sendMove fehlgeschlagen, Zug zurückgenommen:', e);
+    return;
+  }
+
+  state.p2pTurnCounter++;
+  p2pSetActionStatus('✅ Zug gesendet – ' + p2pStatusAfterLocalSend());
+}
+
+function p2pHandleIncomingMove(data){
+  if(state.mode!=='p2p') return;
+  if(!validateP2pMoveMessage(data, state.board, state.turn, p2pOpponentColor(), state.p2pTurnCounter)){
+    const reason = (typeof data.turn==='number' && data.turn!==state.p2pTurnCounter)
+      ? 'Zugnummer '+data.turn+' erwartet '+state.p2pTurnCounter
+      : 'ungültige Zug-Nachricht';
+    p2pOnDesyncDetected(reason);
+    return;
+  }
+  const color = state.turn; // == Gegnerfarbe (bereits validiert)
+  placeStone(data.row, data.col, color);
+  state.p2pTurnCounter++;
+  p2pSetActionStatus('↙️ Mitspieler hat gesetzt – ' + p2pStatusAfterIncoming());
+}
+
+function p2pHandleIncomingRematch(){
+  if(state.mode!=='p2p') return;
+  p2pResetBoardForNewMatch();
+  refreshAll();
+  showSubtitle('Der Mitspieler hat eine neue Partie gestartet!');
+  p2pSetActionStatus('🔄 Neue Partie gestartet.');
+}
+function p2pSendRematch(){
+  try{ window.WoopP2PCopyPaste.sendMove({ kind:'rematch' }); }
+  catch(e){ p2pSetActionStatus('🔌 Kanal getrennt – „Nochmal spielen" konnte nicht gesendet werden.'); }
+  p2pResetBoardForNewMatch();
+  refreshAll();
+  p2pSetActionStatus('🔄 Neue Partie gestartet.');
+}
+
+// --- Sync-Abgleich mit striktem Host-Sync-Autoritätsprinzip -------------
+// Damit sich beide Seiten bei gleichzeitigem Sync-Versuch NIE gegenseitig
+// überschreiben können:
+//   - Nur der HOST antwortet jemals auf 'sync_request' (mit seinem eigenen,
+//     massgeblichen Stand als 'sync_state').
+//   - Der HOST sendet 'sync_state' ausschliesslich aus seinem EIGENEN Stand
+//     heraus und übernimmt selbst nie einen eingehenden sync_state.
+//   - Der GAST sendet bei einer Abweichung AUSSCHLIESSLICH 'sync_request' an
+//     den Host und übernimmt dessen Antwort - der Gast sendet selbst nie
+//     'sync_state' und beantwortet auch nie 'sync_request'.
+function p2pBroadcastAuthoritativeState(reasonLabel){
+  void (0, '[OTHELLO-DUEL P2P] Host sendet maßgeblichen Zustand:', reasonLabel, {
+    board: state.board, turn: state.turn, turnCounter: state.p2pTurnCounter, gameOver: state.gameOver
+  });
+  try{
+    window.WoopP2PCopyPaste.sendMove({
+      kind:'sync_state', board: state.board, turn: state.turn, turnCounter: state.p2pTurnCounter, gameOver: state.gameOver
+    });
+    p2pSetActionStatus('🔄 Maßgeblicher Zustand gesendet' + (reasonLabel ? ' (' + reasonLabel + ')' : '') + '.');
+  }catch(e){ p2pSetActionStatus('🔌 Kanal getrennt – Sync nicht möglich.'); }
+}
+function p2pOnDesyncDetected(reason){
+  void (0, '[OTHELLO-DUEL P2P] Sync-Problem erkannt:', reason, {
+    board: state.board, turn: state.turn, turnCounter: state.p2pTurnCounter,
+    role: window.WoopP2PCopyPaste.getRole()
+  });
+  if(window.WoopP2PCopyPaste.getRole()==='host'){
+    p2pSetActionStatus('⚠️ Sync-Problem erkannt (' + reason + ') – sende maßgeblichen Stand…');
+    p2pBroadcastAuthoritativeState(reason);
+  } else {
+    p2pSetActionStatus('⚠️ Sync-Problem erkannt (' + reason + ') – frage Host-Stand an…');
+    try{ window.WoopP2PCopyPaste.sendMove({ kind:'sync_request' }); }
+    catch(e){ p2pSetActionStatus('🔌 Kanal getrennt – Sync nicht möglich.'); }
+  }
+}
+function p2pHandleSyncRequest(){
+  // Host-Sync-Autorität - nur der Host darf auf sync_request antworten.
+  if(window.WoopP2PCopyPaste.getRole() !== 'host'){
+    void (0, '[OTHELLO-DUEL P2P] sync_request ignoriert – nur der Host antwortet (Host-Sync-Autorität).');
+    return;
+  }
+  p2pBroadcastAuthoritativeState('Anfrage vom Gast');
+}
+function p2pHandleSyncState(data){
+  if(state.mode!=='p2p') return;
+  // Der Host bleibt immer autoritativ und übernimmt daher nie einen fremden
+  // sync_state - das verhindert gegenseitiges Überschreiben bei gleichzeitigem
+  // Sync-Versuch beider Seiten.
+  if(window.WoopP2PCopyPaste.getRole()==='host'){
+    void (0, '[OTHELLO-DUEL P2P] eingehender sync_state ignoriert – Host bleibt autoritativ.');
+    return;
+  }
+  if(!Array.isArray(data.board) || typeof data.turn !== 'number' || typeof data.turnCounter !== 'number') return;
+  state.board = data.board.map(row => Array.isArray(row) ? row.slice() : []);
+  state.turn = data.turn;
+  state.p2pTurnCounter = data.turnCounter;
+  state.gameOver = !!data.gameOver;
+  state.lastPlaced = null;
+  state.anims = [];
+  refreshAll();
+  p2pSetActionStatus('✅ Zustand vom Host übernommen.');
+}
+
+function p2pResetBoardForNewMatch(){
+  state.mode='p2p';
+  state.board=freshBoard(); state.turn=BLACK;
+  state.history=[]; state.gameOver=false;
+  state.p2pTurnCounter=0;
+  state.lastPlaced=null; state.anims=[];
+  state.puzzle=null;
+  closeOverlay('overlayGameOver');
+}
+function p2pBeginMatchUI(){
+  p2pResetBoardForNewMatch();
+  closeOverlay('overlayP2P');
+  showSubtitle(state.p2pMyColor===BLACK
+    ? 'Online-Duell verbunden – du (Schwarz) beginnst!'
+    : 'Online-Duell verbunden – Schwarz beginnt, du bist Weiß!');
+  p2pSetActionStatus(state.p2pMyColor===BLACK ? '✅ Verbunden – du bist dran!' : '✅ Verbunden – warte auf Schwarz…');
+  refreshAll();
+}
+function p2pSetActionStatus(text){
+  const el = document.getElementById('p2pActionStatus');
+  if(el) el.textContent = text;
+}
+function p2pSetOverlayStatus(kind, text, hint){
+  const dot = document.getElementById('p2pStatusDot');
+  if(dot) dot.className = 'p2p-status-dot ' + kind;
+  document.getElementById('p2pStatus').textContent = 'Status: ' + text;
+  if(hint!==undefined) document.getElementById('p2pStatusHint').textContent = hint;
+}
+function p2pHandleStateChange(s){
+  switch(s){
+    case 'idle':
+      p2pSetOverlayStatus('ready', 'Bereit', 'Wähle deine Rolle, um den Verbindungsaufbau zu starten.');
+      state.p2pConnected=false;
+      break;
+    case 'creating_offer': case 'joining': case 'connecting':
+      p2pSetOverlayStatus('progress', 'Verbinde…');
+      break;
+    case 'offer_ready':
+      p2pSetOverlayStatus('progress', 'Code bereit', 'Einladungscode kopieren und an die Mitspieler-Person senden.');
+      break;
+    case 'answer_ready':
+      p2pSetOverlayStatus('progress', 'Antwort bereit', 'Antwortcode kopieren und an den Host senden.');
+      break;
+    case 'connected_host':
+      state.p2pRole='host'; state.p2pMyColor=p2pColorForRole('host'); state.p2pConnected=true;
+      p2pSetOverlayStatus('host', 'Verbunden als Host (Schwarz)');
+      p2pBeginMatchUI();
+      break;
+    case 'connected_guest':
+      state.p2pRole='guest'; state.p2pMyColor=p2pColorForRole('guest'); state.p2pConnected=true;
+      p2pSetOverlayStatus('guest', 'Verbunden als Gast (Weiß)');
+      p2pBeginMatchUI();
+      break;
+    case 'disconnected':
+      state.p2pConnected=false;
+      p2pSetOverlayStatus('err', 'Getrennt', 'Keine Verbindung möglich? Prüfe Firewall/NAT oder ein anderes Netzwerk.');
+      if(state.mode==='p2p'){
+        p2pSetActionStatus('🔌 Kanal getrennt.');
+        updateHud();
+      }
+      break;
+    default:
+      p2pSetOverlayStatus('progress', s);
+  }
+}
+window.WoopP2PCopyPaste.onStateChange(p2pHandleStateChange);
+window.WoopP2PCopyPaste.onMove(function(data){
+  if(!data || typeof data !== 'object') return;
+  if(data.kind === 'move'){ p2pHandleIncomingMove(data); }
+  else if(data.kind === 'rematch'){ p2pHandleIncomingRematch(); }
+  else if(data.kind === 'sync_request'){ p2pHandleSyncRequest(); }
+  else if(data.kind === 'sync_state'){ p2pHandleSyncState(data); }
+});
+
+function resetP2pOverlayUI(){
+  document.getElementById('p2pRoleChoice').style.display='flex';
+  document.getElementById('p2pHostFlow').style.display='none';
+  document.getElementById('p2pGuestFlow').style.display='none';
+  document.getElementById('p2pOfferCode').value='';
+  document.getElementById('p2pAnswerInput').value='';
+  document.getElementById('p2pOfferInput').value='';
+  document.getElementById('p2pGuestAnswerCode').value='';
+}
+function p2pCopyToClipboard(text){
+  const show = ()=>showSubtitle('Code kopiert.');
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(show).catch(()=>{ p2pFallbackCopyText(text); show(); });
+  } else { p2pFallbackCopyText(text); show(); }
+}
+function p2pFallbackCopyText(text){
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); }catch(e){}
+  document.body.removeChild(ta);
+}
+
+// ---------- UI-Verdrahtung ----------
+function openOverlay(id){ document.getElementById(id).classList.remove('hidden'); }
+function closeOverlay(id){ document.getElementById(id).classList.add('hidden'); }
+
+document.getElementById('btnMenu').addEventListener('pointerdown', ()=>{
+  document.getElementById('strengthPanel').classList.remove('show');
+  openOverlay('overlayMenu');
+});
+document.getElementById('btnMenuClose').addEventListener('pointerdown', ()=>closeOverlay('overlayMenu'));
+document.querySelectorAll('.modebtn').forEach(btn=>{
+  btn.addEventListener('pointerdown', ()=>{
+    const mode = btn.dataset.mode;
+    if(mode==='puzzle') startPuzzle(0);
+    else startGame(mode);
+  });
+});
+
+document.getElementById('btnOpenStrength').addEventListener('pointerdown', ()=>{
+  document.getElementById('strengthPanel').classList.add('show');
+});
+document.getElementById('sldStrength').addEventListener('input', (e)=>{
+  const v = parseInt(e.target.value,10);
+  document.getElementById('strengthValue').textContent = v;
+  document.getElementById('strengthDesc').textContent = strengthLabel(v);
+});
+document.getElementById('btnStartAi').addEventListener('pointerdown', ()=>{
+  state.difficulty = parseInt(document.getElementById('sldStrength').value,10);
+  document.getElementById('strengthPanel').classList.remove('show');
+  startGame('ai');
+});
+
+document.getElementById('btnRules').addEventListener('pointerdown', ()=>openOverlay('overlayRules'));
+document.getElementById('btnRulesClose').addEventListener('pointerdown', ()=>closeOverlay('overlayRules'));
+document.getElementById('chkCoachFromRules').addEventListener('change', (e)=>{
+  state.coach = e.target.checked;
+  document.getElementById('chkCoach').checked = e.target.checked;
+  refreshAll();
+});
+document.getElementById('chkCoach').addEventListener('change', (e)=>{
+  state.coach = e.target.checked;
+  document.getElementById('chkCoachFromRules').checked = e.target.checked;
+  refreshAll();
+});
+
+document.getElementById('btnHint').addEventListener('pointerdown', ()=>{
+  if(state.puzzle){ state.puzzleShowHint = true; VoiceBank.play('hint_01'); refreshAll(); return; }
+  const moves = validMoves(state.board, state.turn);
+  if(!moves.length){ showSubtitle('Kein Zug möglich – du musst passen.'); return; }
+  const cornerMove = moves.find(m=>isCorner(m.r,m.c));
+  const best = cornerMove || moves.reduce((a,b)=> b.flips.length>a.flips.length?b:a, moves[0]);
+  VoiceBank.play(Math.random()<0.5?'hint_01':'hint_02');
+  document.getElementById('hintLine').textContent = 'Tipp: Spalte '+(best.c+1)+', Reihe '+(best.r+1)+' schlägt '+best.flips.length+' Stein(e).';
+});
+
+document.getElementById('btnSound').addEventListener('pointerdown', (e)=>{
+  VoiceBank.muted = !VoiceBank.muted;
+  e.currentTarget.classList.toggle('toggled', VoiceBank.muted);
+  e.currentTarget.textContent = VoiceBank.muted ? '🔇 Ton' : '🔊 Ton';
+  document.getElementById('chkMute').checked = VoiceBank.muted;
+});
+
+// v0.1.2_b004: in eine benannte Funktion ausgelagert, damit sowohl der
+// Topbar-Knopf "↻ Neu" als auch der neue Spielende-Panel-Knopf
+// "↻ Nochmal spielen" dieselbe Logik nutzen.
+function handleNewOrRematch(){
+  if(state.puzzle){ startPuzzle(PUZZLES.indexOf(PUZZLES.find(p=>p.name===state.puzzle.name))); return; }
+  // v0.1.1: im P2P-Modus startet "↻ Neu" eine echte Revanche über den
+  // Datenkanal (p2pSendRematch), statt die Verbindung zu verwerfen und das
+  // Einladungs-Overlay erneut zu öffnen.
+  if(state.mode==='p2p'){
+    if(state.p2pConnected) p2pSendRematch();
+    else p2pSetActionStatus('🔌 Nicht verbunden.');
+    return;
+  }
+  startGame(state.mode);
+}
+document.getElementById('btnNew').addEventListener('pointerdown', handleNewOrRematch);
+document.getElementById('btnGameOverReplay').addEventListener('pointerdown', ()=>{
+  closeOverlay('overlayGameOver');
+  handleNewOrRematch();
+});
+document.getElementById('btnGameOverMenu').addEventListener('pointerdown', ()=>{
+  closeOverlay('overlayGameOver');
+  document.getElementById('strengthPanel').classList.remove('show');
+  openOverlay('overlayMenu');
+});
+
+document.getElementById('btnSettings').addEventListener('pointerdown', ()=>openOverlay('overlaySettings'));
+document.getElementById('btnSettingsClose').addEventListener('pointerdown', ()=>closeOverlay('overlaySettings'));
+document.getElementById('chkReducedMotion').addEventListener('change', (e)=>{ state.reducedMotion = e.target.checked; });
+document.getElementById('chkMute').addEventListener('change', (e)=>{
+  VoiceBank.muted = e.target.checked;
+  document.getElementById('btnSound').classList.toggle('toggled', VoiceBank.muted);
+  document.getElementById('btnSound').textContent = VoiceBank.muted ? '🔇 Ton' : '🔊 Ton';
+});
+document.getElementById('sldVolume').addEventListener('input', (e)=>{
+  const v = parseInt(e.target.value,10);
+  VoiceBank.volume = v/100;
+  document.getElementById('volumeValue').textContent = v+'%';
+});
+document.getElementById('btnExport').addEventListener('pointerdown', ()=>{
+  const dump = JSON.stringify({board:state.board, turn:state.turn, mode:state.mode, difficulty:state.difficulty, humanColor:state.humanColor});
+  document.getElementById('stateBox').value = dump;
+});
+document.getElementById('btnImport').addEventListener('pointerdown', ()=>{
+  try{
+    const data = JSON.parse(document.getElementById('stateBox').value);
+    state.board = data.board; state.turn = data.turn; state.mode = data.mode;
+    state.difficulty = data.difficulty; state.humanColor = data.humanColor;
+    state.gameOver=false; state.puzzle=null; state.history=[];
+    refreshAll();
+    showSubtitle('Spielstand geladen.');
+  }catch(e){ showSubtitle('Import fehlgeschlagen – ungültiges Format.'); }
+});
+
+document.getElementById('btnPass').addEventListener('pointerdown', ()=>{
+  if(state.mode==='p2p') return; // v0.1.1: Pässe werden im P2P-Modus automatisch/deterministisch behandelt
+  if(validMoves(state.board,state.turn).length>0) return;
+  checkEndOrPass();
+  refreshAll();
+  if(!state.gameOver) maybeTriggerAiTurn();
+});
+document.getElementById('btnUndo').addEventListener('pointerdown', ()=>{
+  state.undoPending = true;
+  refreshAll();
+});
+document.getElementById('btnUndoConfirm').addEventListener('pointerdown', ()=>{
+  state.undoPending = false;
+  undoMove();
+});
+document.getElementById('btnUndoCancel').addEventListener('pointerdown', ()=>{
+  state.undoPending = false;
+  refreshAll();
+});
+
+// ---------- WoopRoomP2P – Overlay-Verdrahtung (v0.1.1) ----------
+document.getElementById('btnP2pRoleHost').addEventListener('pointerdown', ()=>{
+  document.getElementById('p2pRoleChoice').style.display='none';
+  document.getElementById('p2pHostFlow').style.display='block';
+});
+document.getElementById('btnP2pRoleGuest').addEventListener('pointerdown', ()=>{
+  document.getElementById('p2pRoleChoice').style.display='none';
+  document.getElementById('p2pGuestFlow').style.display='block';
+});
+document.getElementById('btnP2pCreateOffer').addEventListener('pointerdown', async function(){
+  this.disabled = true;
+  try{
+    const code = await window.WoopP2PCopyPaste.createHostOffer();
+    document.getElementById('p2pOfferCode').value = code;
+    p2pCopyToClipboard(code);
+  }catch(e){ p2pSetOverlayStatus('err', 'Fehler beim Erstellen', e.message || String(e)); }
+  finally{ this.disabled = false; }
+});
+document.getElementById('btnP2pConfirmAnswer').addEventListener('pointerdown', async function(){
+  const answerCode = document.getElementById('p2pAnswerInput').value;
+  this.disabled = true;
+  try{ await window.WoopP2PCopyPaste.completeHostHandshake(answerCode); }
+  catch(e){ p2pSetOverlayStatus('err', 'Ungültiger Antwortcode', e.message || String(e)); }
+  finally{ this.disabled = false; }
+});
+document.getElementById('btnP2pCreateAnswer').addEventListener('pointerdown', async function(){
+  const offerCode = document.getElementById('p2pOfferInput').value;
+  this.disabled = true;
+  try{
+    const answer = await window.WoopP2PCopyPaste.joinWithOffer(offerCode);
+    document.getElementById('p2pGuestAnswerCode').value = answer;
+    p2pCopyToClipboard(answer);
+  }catch(e){ p2pSetOverlayStatus('err', 'Ungültiger Host-Code', e.message || String(e)); }
+  finally{ this.disabled = false; }
+});
+document.getElementById('btnP2pClose').addEventListener('pointerdown', ()=>{
+  closeOverlay('overlayP2P');
+  if(state.mode==='p2p' && !state.p2pConnected){
+    try{ window.WoopP2PCopyPaste.disconnect(); }catch(e){}
+    state.mode = null;
+    openOverlay('overlayMenu');
+  }
+});
+
+// ---------- Selbsttests ----------
+// ---------- Init ----------
+document.getElementById('chkReducedMotion').checked = state.reducedMotion;
+openOverlay('overlayMenu');
+refreshAll();
+
+})();
+</script>
+<footer style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">© Bernhard Stiegler / Wooptastic Entertainment</footer>
+</body>
+</html>
