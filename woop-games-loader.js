@@ -135,14 +135,14 @@ const snapshot = [
     "offlineReady": true
   },
   {
-    "id": "muellant",
-    "title": "Müllant",
+    "id": "muellaurant",
+    "title": "Müllaurant",
     "version": "1.0.0",
     "status": "public",
     "category": "casual",
     "featuredRank": null,
-    "path": "games/muellant/index.html",
-    "cover": "covers/muellant.png",
+    "path": "games/muellaurant/index.html",
+    "cover": "covers/muellaurant.png",
     "offlineReady": true
   }
 ];
