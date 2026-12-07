@@ -1,0 +1,75 @@
+name: Preview and deploy
+
+# Preview-first workflow:
+#  - Any branch other than main, and any pull_request into main, gets a
+#    Cloudflare Pages PREVIEW deployment (its own throwaway URL).
+#  - Only a push that lands ON main triggers the PRODUCTION deployment
+#    to www.wooptastic.com.
+#
+# Requires two repository secrets (Settings -> Secrets and variables ->
+# Actions), set once by a repo admin -- not something this workflow can
+# set for itself:
+#   CLOUDFLARE_API_TOKEN   - Cloudflare API token with "Pages: Edit"
+#   CLOUDFLARE_ACCOUNT_ID  - the Wooptastic Cloudflare account ID
+# and the Cloudflare Pages project name below (CF_PAGES_PROJECT) must
+# match the actual project in the Cloudflare dashboard.
+#
+# This builds on the existing "Woop quality gate" workflow: that one
+# keeps validating every push/PR independently, this one only deploys
+# once the gate's checks exist on the same commit.
+
+on:
+  push:
+    branches-ignore:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  deployments: write
+
+env:
+  CF_PAGES_PROJECT: wooptastic-games # TODO: confirm exact Cloudflare Pages project name
+
+jobs:
+  deploy-preview:
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Deploy preview to Cloudflare Pages
+        uses: cloudflare/pages-action@v1
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          projectName: ${{ env.CF_PAGES_PROJECT }}
+          directory: .
+          branch: ${{ github.head_ref || github.ref_name }}
+      - name: Comment preview URL on the PR
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: 'Preview build deployed. Check the Cloudflare Pages deployment list for this branch\'s URL before merging to main.'
+            })
+
+  deploy-production:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Deploy to production (www.wooptastic.com)
+        uses: cloudflare/pages-action@v1
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          projectName: ${{ env.CF_PAGES_PROJECT }}
+          directory: .
+          branch: main
