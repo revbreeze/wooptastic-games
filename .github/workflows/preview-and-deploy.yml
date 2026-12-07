@@ -61,7 +61,15 @@ jobs:
             })
 
   deploy-production:
-    if: github.ref == 'refs/heads/main'
+    # Kill-switch: stays off even on a push/merge to main until a repo
+    # admin explicitly sets the repository Variable (not secret!)
+    # PRODUCTION_DEPLOY_ENABLED = true under Settings -> Secrets and
+    # variables -> Actions -> Variables. This is intentional: the
+    # Cloudflare project linkage (wooptastic-site vs. wooptastic-games,
+    # account ID, API token) has not been confirmed yet, so this must
+    # not fire a live deploy to www.wooptastic.com by accident. Flip it
+    # on only after that is verified.
+    if: github.ref == 'refs/heads/main' && vars.PRODUCTION_DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
