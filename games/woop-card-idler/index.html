@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>Woop Card Idler</title>
+<link rel="stylesheet" href="ui/styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="title">
+    <h1>Woop Card Idler</h1>
+    <p class="gate">Beta-Test: klickbares Startbeet</p>
+  </div>
+  <div class="wallets" id="wallets" role="group" aria-label="Währungen"></div>
+</header>
+
+<div id="banner" class="banner" role="status" hidden></div>
+
+<div id="app">
+<div class="tabbar" role="tablist" aria-label="Bereiche">
+  <button type="button" role="tab" id="tab-bed" class="tab" data-tab="bed" aria-controls="panel-bed" aria-selected="true">Beet</button>
+  <button type="button" role="tab" id="tab-collection" class="tab" data-tab="collection" aria-controls="panel-collection" aria-selected="false" tabindex="-1">Sammlung</button>
+  <button type="button" role="tab" id="tab-shop" class="tab" data-tab="shop" aria-controls="panel-shop" aria-selected="false" tabindex="-1">Saatgut-Shop</button>
+  <button type="button" role="tab" id="tab-settings" class="tab" data-tab="settings" aria-controls="panel-settings" aria-selected="false" tabindex="-1">Einstellungen</button>
+</div>
+
+<main class="panels">
+
+  <!-- Beet -->
+  <section role="tabpanel" id="panel-bed" data-panel="bed" aria-labelledby="tab-bed" class="panel bed-panel">
+    <div class="col-main">
+      <section class="card-panel" aria-labelledby="handH">
+        <h2 id="handH">Deine Hand</h2>
+        <ul id="hand" class="hand"></ul>
+      </section>
+      <section class="card-panel" aria-labelledby="bedH">
+        <h2 id="bedH">Beet</h2>
+        <p class="meta">Tippe eine Karte an und dann ein Feld, oder ziehe sie mit Maus oder Finger auf ein Feld. Mit Tastatur oder Controller: Pfeile bewegen den Fokus, Enter oder A wählt, Escape oder B bricht ab.</p>
+        <div id="board" class="board" role="group" aria-label="Beet mit neun Feldern"></div>
+        <p id="message" class="message" role="status" aria-live="polite"></p>
+        <div class="row"><button type="button" class="btn" id="undoBtn" hidden>Letzte Änderung am Beet rückgängig</button></div>
+      </section>
+    </div>
+    <div class="col-side">
+      <section class="card-panel" aria-labelledby="inspH">
+        <h2 id="inspH">Auswahl und Vorschau</h2>
+        <div id="inspector" class="inspector" aria-live="polite"></div>
+      </section>
+      <section class="card-panel" id="layouts" aria-labelledby="layH">
+        <h2 id="layH">Vorlagen</h2>
+        <p class="meta">Speichern ist kostenlos. Eine Vorlage merkt sich nur, welche Pflanze auf welchem Feld liegt, nicht deinen Besitz. Beim Laden prüfe ich zuerst, ob alles da ist. Fehlt etwas, wird nichts geladen.</p>
+        <p class="meta" id="layoutSlotsInfo"></p>
+        <ul id="layoutList" class="layouts"></ul>
+        <label class="meta" for="layoutName">Name (höchstens 24 Zeichen), gilt zum Speichern und zum Umbenennen:</label>
+        <input id="layoutName" type="text" maxlength="24" autocomplete="off" spellcheck="false">
+        <div class="row">
+          <button type="button" class="btn primary" id="layoutSaveBtn">Aktuelles Beet speichern</button>
+          <button type="button" class="btn" id="clearBtn">Beet leeren (Karten zurück ins Lager)</button>
+        </div>
+        <div id="layoutErrors" role="alert"></div>
+      </section>
+    </div>
+  </section>
+
+  <!-- Sammlung -->
+  <section role="tabpanel" id="panel-collection" data-panel="collection" aria-labelledby="tab-collection" class="panel coll-panel" hidden>
+    <div class="col-main">
+      <section class="card-panel" aria-labelledby="colH">
+        <h2 id="colH">Sammlung</h2>
+        <div class="filters" role="search" aria-label="Sammlung durchsuchen">
+          <div class="field"><label for="fQuery">Suche</label><input id="fQuery" type="search" autocomplete="off" spellcheck="false" placeholder="Name"></div>
+          <div class="field"><label for="fRole">Rolle</label><select id="fRole"><option value="">Alle</option></select></div>
+          <div class="field"><label for="fRarity">Seltenheit</label><select id="fRarity"><option value="">Alle</option></select></div>
+          <div class="field"><label for="fSort">Sortierung</label><select id="fSort"></select></div>
+          <div class="field"><button type="button" class="btn" id="fReset">Filter zurücksetzen</button></div>
+        </div>
+        <p class="meta" id="fCount" role="status" aria-live="polite"></p>
+        <ul id="collection" class="collection"></ul>
+      </section>
+    </div>
+    <div class="col-side">
+      <section class="card-panel" aria-labelledby="detH">
+        <h2 id="detH">Detail</h2>
+        <div id="detail" class="inspector" aria-live="polite"></div>
+      </section>
+    </div>
+  </section>
+
+  <!-- Saatgut-Shop -->
+  <section role="tabpanel" id="panel-shop" data-panel="shop" aria-labelledby="tab-shop" class="panel shop-panel" hidden>
+    <section class="card-panel" aria-labelledby="shopH">
+      <h2 id="shopH">Saatgut-Shop</h2>
+      <p class="meta">Nur mit erspielten Währungen. Kein Echtgeld, keine zeitlich begrenzten Angebote. Die Chancen unten gelten genau so beim Kauf.</p>
+      <div id="shopList" class="shop"></div>
+    </section>
+  </section>
+
+  <!-- Einstellungen -->
+  <section role="tabpanel" id="panel-settings" data-panel="settings" aria-labelledby="tab-settings" class="panel settings-panel" hidden>
+    <section class="card-panel" aria-labelledby="setH">
+      <h2 id="setH">Einstellungen und Spielstand</h2>
+      <label class="check"><input type="checkbox" id="reducedMotion"> Alle Animationen aus</label>
+      <p class="meta">Dein System wird zusätzlich berücksichtigt (reduzierte Bewegung).</p>
+      <p class="meta" id="gpStatus"></p>
+      <div class="row">
+        <button type="button" class="btn" id="reportBtn">Letzten Offline-Bericht ansehen</button>
+        <button type="button" class="btn" id="exportBtn">Export anzeigen</button>
+      </div>
+      <label class="meta" for="saveText">Export-Text kopieren oder Import-Text einfügen:</label>
+      <textarea id="saveText" spellcheck="false" rows="4"></textarea>
+      <div class="row">
+        <button type="button" class="btn" id="checkImportBtn">Import prüfen</button>
+        <button type="button" class="btn primary" id="applyImportBtn" hidden>Import übernehmen</button>
+      </div>
+      <p class="meta" id="importNote" role="status"></p>
+      <div class="row">
+        <button type="button" class="btn danger" id="resetBtn">Neues Beet beginnen</button>
+        <button type="button" class="btn danger" id="resetYes" hidden>Ja, alles löschen</button>
+        <button type="button" class="btn" id="resetNo" hidden>Nein, behalten</button>
+      </div>
+    </section>
+  </section>
+
+</main>
+</div>
+
+<dialog id="reportDialog" aria-labelledby="reportH">
+  <h2 id="reportH">Willkommen zurück</h2>
+  <div id="reportBody"></div>
+  <form method="dialog"><button class="btn primary" id="reportOk" value="ok">OK</button></form>
+</dialog>
+
+<dialog id="packDialog" aria-labelledby="packH">
+  <h2 id="packH">Paket geöffnet</h2>
+  <div id="packBody"></div>
+  <div class="row">
+    <button type="button" class="btn" id="packSkip" hidden>Überspringen</button>
+    <form method="dialog"><button class="btn primary" id="packOk" value="ok">OK</button></form>
+  </div>
+</dialog>
+
+<footer class="foot">Läuft komplett offline, ohne Tracker, ohne externe Dienste. Alle Zahlen sind vorläufige Startparameter.</footer>
+
+<script type="module" src="app/controller.js"></script>
+</body>
+</html>
